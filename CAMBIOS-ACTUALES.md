@@ -1,5 +1,14 @@
 # Cambios actuales
 
+## 28/11/2026 — Actualización e integración del rediseño del equipo
+
+- Descargado `origin/Katriel-Cuidared-Desarrollo` hasta `3bce74f` y actualizada su referencia local. La rama `integracion-actualizacion-20261128` combina esa revisión con `0818e4d`; `feat/redisenio-pwa` conserva la revisión anterior sin modificaciones.
+- Incorporados el nuevo kit visual, marco operativo, perfil, inicio y pantallas de personas mayores. Se conservan la solicitud pública, programación personal e institucional, horarios de inicio y fin, confirmación posterior, aportes, evidencias, calendario de equipo y tablero de tareas de nuestra rama.
+- Conservados Miembros dentro del marco, los submenús de Visitas/Reportes y el soporte conectado al backoffice. El formulario compartido mantiene `tamanoAccion`; las ediciones de perfil utilizan el nuevo formulario. Los enlaces anteriores de notificaciones abren la nueva bandeja y el login conserva una variante compacta con regreso a portada mediante icono.
+- Sincronizadas dependencias con `npm ci`. Tipos, compilación y 196 pruebas de componentes correctos tras los ajustes finales; 50 pruebas de navegador correctas: visitas, soporte, marca, invitaciones, campana y dos comprobaciones de login compacto. Precache verificado: 2,75 MB de 50 MB.
+- La batería completa no queda certificada: el barrido de interfaz detectó expectativas de la versión anterior en `login-layout.spec.ts` y `mejoras-vistas.spec.ts`, incluyendo ancho/altura de registro y recuperación y el acceso a edición del perfil. Se mantienen visibles para revisión; no se omiten ni se eliminan. No se ejecutan pruebas con datos o mensajes reales.
+- Los archivos privados y las imágenes locales no se incluyen en la integración. No se publica esta rama ni se modifican el backend, el backoffice o la base de datos como parte de esta actualización.
+
 ## 25/11/2026 — Activación, calendario, tareas y navegación integrada
 
 - Activación con correo/código y contraseñas alineados, conservando la verificación y los datos de la invitación.

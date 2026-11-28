@@ -24,14 +24,14 @@ export default {
         // Marca
         navy: { DEFAULT: '#0c3b6e', 700: '#0a3160' },
         primary: '#003f9e',
-        blue: { DEFAULT: '#378add', bright: '#3b8de0', 100: '#e6f1fb' },
+        blue: { DEFAULT: '#378add', bright: '#3b8de0', 100: '#e6f1fb', principal: '#003f9e' },
         teal: { DEFAULT: '#14a085', 100: '#e1f5ee' },
         green: { DEFAULT: '#1d9e75' },
         // Superficies y texto
         bg: '#f7f9fc',
         surface: { DEFAULT: '#ffffff', 2: '#e2e8f0' },
-        line: { DEFAULT: '#64748b', soft: '#e2e8f0' },
-        ink: { DEFAULT: '#1a2b3c', 2: '#64748b' },
+        line: { DEFAULT: '#64748b', soft: '#cbd5e1' },
+        ink: { DEFAULT: '#1a2b3c', 2: '#434652' },
         muted: '#64748b',
         // Semánticos (verde = normal · amarillo = advertencia · rojo = crítico), contraste WCAG AA
         danger: { DEFAULT: '#c0392b', 100: '#faece7' },
@@ -41,26 +41,39 @@ export default {
         // Nivel de riesgo
         riesgo: { alto: '#c0392b', medio: '#d4880a', bajo: '#1d9e75' },
       },
+      // Escala tipográfica del rediseño (Figma «Sistema de diseño»): text-pantalla, text-seccion…
+      fontSize: {
+        // En rem (1rem = 16 px) para que «Tamaño del texto» (Accesibilidad, font-size de <html>) los escale.
+        pantalla: ['1.75rem', { lineHeight: '2.125rem', fontWeight: '700' }],
+        seccion: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600' }],
+        tarjeta: ['1.125rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+        cuerpo: ['1rem', { lineHeight: '1.5rem' }],
+        ayuda: ['0.875rem', { lineHeight: '1.25rem' }],
+        etiqueta: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.5px', fontWeight: '700' }],
+        nav: ['0.8125rem', { lineHeight: '1rem', fontWeight: '600' }],
+      },
       fontFamily: {
-        sans: ['"Open Sans Variable"', '"Open Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Inter Variable"', 'Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
         display: ['"Montserrat Variable"', 'Montserrat', 'system-ui', 'sans-serif'],
       },
-      fontSize: { xs: ['0.875rem', { lineHeight: '1.25rem' }] },
       borderRadius: {
-        sm: '12px',
+        sm: '7px',
         md: '12px',
-        lg: '24px',
+        lg: '20px',
         card: '16px',
         pill: '999px',
       },
       boxShadow: {
-        1: '0 1px 2px rgba(12,59,110,.06)',
-        2: '0 8px 24px rgba(12,59,110,.10)',
+        1: '0 1px 4px rgba(100, 116, 139, 0.42)',
+        2: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1)',
       },
       backgroundImage: {
         'grad-auth': 'linear-gradient(180deg, #1f6fd0 0%, #14a085 100%)',
         'grad-splash': 'linear-gradient(180deg, #e6f1fb 0%, #3b8de0 100%)',
         'grad-success': 'linear-gradient(180deg, #e6f1fb 0%, #3b8de0 100%)',
+        // Encabezados del rediseño: azul (general) y verde (recuperar contraseña); barra secundaria.
+        'grad-encabezado': 'linear-gradient(180deg, #378add 0%, #0c3b6e 100%)',
+        'grad-encabezado-verde': 'linear-gradient(180deg, #378add 0%, #14a085 100%)',
       },
       spacing: {
         gutter: 'var(--gutter)',

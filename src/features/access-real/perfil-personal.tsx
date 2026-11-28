@@ -1,12 +1,13 @@
 /* Perfil personal: consulta, edición y accesos de seguridad existentes. © 2026 Equipo CuidaRed – INTEC. */
 import { useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '@/components/icons'
 import type { Profile } from './client'
-import { ProfileForm } from './forms'
+import { FormularioPerfil } from './perfil-cuenta'
 
 export function InformacionPerfil({ token, profile, onSaved }: { token: string; profile: Profile; onSaved: () => void }) {
   const [parametros] = useSearchParams()
+  const navigate = useNavigate()
   const editar = parametros.get('editar') === 'perfil'
   const panel = useRef<HTMLElement>(null)
   useEffect(() => { if (editar) panel.current?.querySelector('input')?.focus() }, [editar])
@@ -16,7 +17,7 @@ export function InformacionPerfil({ token, profile, onSaved }: { token: string; 
     { titulo: 'Teléfono', valor: profile.telefono || 'No registrado', icono: 'call' },
   ]
   return <section ref={panel} id="informacion-personal" className="grid min-w-0 gap-3" aria-label="Información personal">
-    {editar ? <><ProfileForm token={token} profile={profile} onSaved={onSaved} /><Link to="/cuenta" className="inline-flex min-h-12 items-center justify-self-start font-semibold text-navy underline underline-offset-4">Terminar edición</Link></> : <>
+    {editar ? <FormularioPerfil token={token} perfil={profile} alGuardar={onSaved} alCancelar={() => navigate('/cuenta')} /> : <>
       <h2 className="text-lg font-semibold">Información personal</h2>
       <dl className="divide-y divide-line-soft overflow-hidden rounded-card border border-line-soft bg-white">
         {datos.map(dato => <div key={dato.titulo} className="flex min-w-0 items-center gap-3 p-4">

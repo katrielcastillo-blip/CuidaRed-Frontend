@@ -10,15 +10,14 @@
  * activación de una invitación). Quien ya tiene sesión salta los pasos de persona: solo elige tipo y datos de la cuenta.
  * Cada pantalla tiene como máximo 5 campos de texto, valida junto al campo y conserva lo escrito ante cualquier error.
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import type { AuthError, Session } from '@supabase/supabase-js'
-import { Button, ButtonLink, PasswordField, SelectField, StepBar, TextField } from '@/components/ui'
-import { Building2, Users } from '@/components/icons'
+import { Button, ButtonLink, Checkbox, Icono, Opcion, PasswordField, ProgresoRegistro, SelectField, TextField } from '@/components/ui'
 import { DIAS_PRUEBA_GRATUITA } from '@/domain/planes'
-import { cn } from '@/lib/cn'
 import { AuthScreen } from '../auth/components/AuthScreen'
-import { Aviso, CasillaLegal, ENLACE, RequisitosPassword } from '../auth/components/Piezas'
+import { LogoBadge } from '../auth/components/LogoBadge'
+import { Aviso, ENLACE, RequisitosPassword, TITULO_PASO } from '../auth/components/Piezas'
 import { crearCuenta } from './api/cuentas'
 import {
   listarCategoriasCuenta,
@@ -38,7 +37,7 @@ type Fallo = { tipo: 'texto'; texto: string } | { tipo: 'deshabilitado' } | { ti
 
 const PASOS_COMPLETOS: Paso[] = ['tipo', 'datos', 'clave', 'codigo', 'cuenta']
 const PASOS_CON_SESION: Paso[] = ['tipo', 'cuenta']
-const TITULO_PASO: Record<Paso, string> = {
+const TITULO_PASO_TEXTO: Record<Paso, string> = {
   tipo: '¿Para quién vas a usar CuidaRed?',
   datos: 'Tus datos personales',
   clave: 'Crea tu contraseña',
@@ -135,9 +134,6 @@ interface Props {
 
 export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCreada }: Props) {
   const navigate = useNavigate()
-  const location = useLocation()
-  const retorno = (location.state as { retornoPortada?: unknown } | null)?.retornoPortada
-  const portada = typeof retorno === 'string' && /^\/(?:#[a-z][a-z0-9-]*)?$/.test(retorno) ? retorno : '/'
   const [conSesionPrevia] = useState(() => !!session)
   const pasos = conSesionPrevia ? PASOS_CON_SESION : PASOS_COMPLETOS
   const [temporal] = useState(temporaryClient)
@@ -223,7 +219,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   }
   const siguienteDeTipo = (): Paso => (conSesionPrevia || sesionTemporal ? 'cuenta' : 'datos')
   const atras = () => {
-    if (paso === 'tipo') return navigate(conSesionPrevia ? '/cuenta' : portada)
+    if (paso === 'tipo') return navigate(conSesionPrevia ? '/cuenta' : '/')
     // Con el correo ya verificado no tiene sentido volver a pedir la persona: desde la cuenta se vuelve al tipo.
     // Desde el código se vuelve a los datos para corregir el correo si hizo falta.
     irA(paso === 'datos' || paso === 'cuenta' ? 'tipo' : 'datos')
@@ -409,44 +405,56 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
 
   /* ───────────── Presentación ───────────── */
 
+  const elegirTipo = (opcion: TipoCuenta) => {
+    if (opcion !== tipo) setCuenta((actual) => ({ ...actual, categoria: '' }))
+    setTipo(opcion)
+    setErrores({})
+  }
+  /** Grupo de radio: las flechas mueven la selección y el foco entre las dos opciones. */
+  const moverTipoConFlechas = (evento: KeyboardEvent<HTMLDivElement>) => {
+    const sentido = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key]
+    if (!sentido) return
+    evento.preventDefault()
+    const opciones: TipoCuenta[] = ['familia', 'organizacion']
+    const siguiente = opciones[(Math.max(opciones.indexOf(tipo as TipoCuenta), 0) + sentido + opciones.length) % opciones.length]!
+    elegirTipo(siguiente)
+    evento.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[opciones.indexOf(siguiente)]?.focus()
+  }
   const etiquetaNombre = tipo === 'organizacion' ? 'Nombre de la organización' : 'Nombre de la familia'
   const municipiosDeLaProvincia = municipios.filter((m) => m.provincia_cod === cuenta.provincia)
   let contenido: ReactNode = null
   if (paso === 'tipo') {
     contenido = (
       <>
-        <fieldset aria-describedby={errores.tipo ? 'registro-tipo-error' : undefined} className="grid grid-cols-2 gap-3">
-          <legend className="sr-only">Tipo de cuenta</legend>
-          {(['familia', 'organizacion'] as const).map((opcion) => (
-            <label key={opcion} className={cn(
-              'relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border px-2 py-3 text-center font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue',
-              tipo === opcion ? 'border-navy bg-blue-100 text-navy' : 'border-line bg-surface text-ink-2 hover:border-navy',
-            )}>
-              <input
-                id={opcion === 'familia' ? 'registro-tipo' : 'registro-tipo-organizacion'}
-                type="radio"
-                name="tipo-cuenta"
-                className="absolute inset-0 z-10 size-full cursor-pointer opacity-0"
-                checked={tipo === opcion}
-                onChange={() => {
-                  if (opcion !== tipo) setCuenta((actual) => ({ ...actual, categoria: '' }))
-                  setTipo(opcion)
-                  setErrores({})
-                }}
-              />
-              {opcion === 'familia' ? <Users size={32} aria-hidden /> : <Building2 size={32} aria-hidden />}
+        <div
+          role="radiogroup"
+          aria-label="Tipo de cuenta"
+          aria-describedby={errores.tipo ? 'registro-tipo-error' : undefined}
+          className="grid grid-cols-2 gap-3"
+          onKeyDown={moverTipoConFlechas}
+        >
+          {(['familia', 'organizacion'] as const).map((opcion, indice) => (
+            <Opcion
+              key={opcion}
+              id={opcion === 'familia' ? 'registro-tipo' : 'registro-tipo-organizacion'}
+              role="radio"
+              icono={opcion === 'familia' ? 'family_home' : 'add_business'}
+              seleccionada={tipo === opcion}
+              tabIndex={tipo === opcion || (!tipo && indice === 0) ? 0 : -1}
+              onClick={() => elegirTipo(opcion)}
+            >
               {TIPO_TEXTO[opcion]}
-            </label>
+            </Opcion>
           ))}
-          {errores.tipo && <p id="registro-tipo-error" className="col-span-2 text-sm font-semibold text-danger" role="alert">{errores.tipo}</p>}
-        </fieldset>
-        {tipo && <p className="rounded-sm border border-line-soft bg-surface px-3.5 py-3 text-sm leading-snug text-ink-2">{DESCRIPCION_TIPO[tipo]}</p>}
-        <Aviso tono="info">Incluye {DIAS_PRUEBA_GRATUITA} días de prueba gratuita, sin tarjeta.</Aviso>
-        {!conSesionPrevia && !sesionTemporal && (
-          <p className="text-center text-sm text-ink-2">
-            ¿Te invitaron a una cuenta? <Link to="/registro" className={ENLACE}>Activa tu invitación</Link>.
+        </div>
+        {errores.tipo && (
+          <p id="registro-tipo-error" className="flex items-start gap-1.5 text-ayuda text-danger" role="alert">
+            <Icono nombre="error" tamano={20} className="flex-none" />
+            <span>{errores.tipo}</span>
           </p>
         )}
+        {tipo && <p className="rounded-md border border-line-soft bg-surface px-4 py-3.5 text-cuerpo text-ink">{DESCRIPCION_TIPO[tipo]}</p>}
+        <Aviso tono="info">Incluye {DIAS_PRUEBA_GRATUITA} días de prueba gratuita, sin tarjeta.</Aviso>
       </>
     )
   } else if (paso === 'datos') {
@@ -469,6 +477,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           label="Nombres"
           required
           maxLength={100}
+          placeholder="Ej.: María José"
           autoComplete="given-name"
           value={persona.nombres}
           error={errores.nombres}
@@ -479,6 +488,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           label="Apellidos"
           required
           maxLength={100}
+          placeholder="Ej.: Pérez Gómez"
           autoComplete="family-name"
           value={persona.apellidos}
           error={errores.apellidos}
@@ -526,25 +536,36 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
             setErrores((actuales) => ({ ...actuales, confirmar: undefined }))
           }}
         />
-        <div className="md:col-span-2"><RequisitosPassword password={clave} confirmar={confirmar} /></div>
-        <div className="md:col-span-2">
-          <CasillaLegal
-            id="registro-acepta"
-            checked={acepta}
-            error={errores.acepta}
-            onChange={(valor) => {
-              setAcepta(valor)
-              setErrores((actuales) => ({ ...actuales, acepta: undefined }))
-            }}
-          />
-        </div>
+        <RequisitosPassword password={clave} confirmar={confirmar} />
+        <Checkbox
+          id="registro-acepta"
+          checked={acepta}
+          error={errores.acepta}
+          onChange={(e) => {
+            setAcepta(e.target.checked)
+            setErrores((actuales) => ({ ...actuales, acepta: undefined }))
+          }}
+          label={
+            <>
+              Acepto los{' '}
+              <Link target="_blank" rel="noopener" to="/terminos">
+                Términos
+              </Link>{' '}
+              y la{' '}
+              <Link target="_blank" rel="noopener" to="/privacidad">
+                Política de privacidad
+              </Link>
+              .
+            </>
+          }
+        />
       </>
     )
   } else if (paso === 'codigo') {
     contenido = (
       <>
-        <p className="text-ink-2">
-          Te enviamos un código de verificación a <strong className="break-all">{normalizaCorreo(persona.correo)}</strong>. Escríbelo para confirmar tu correo.
+        <p className="text-cuerpo text-ink">
+          Te enviamos un código de 6 dígitos a <strong className="break-all">{normalizaCorreo(persona.correo)}</strong>. Escríbelo para confirmar tu correo.
         </p>
         <TextField
           id="registro-codigo"
@@ -553,6 +574,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
+          placeholder="000000"
           value={codigo}
           error={errores.codigo}
           hint="6 dígitos. Caduca a los 15 minutos."
@@ -561,7 +583,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
             setErrores({})
           }}
         />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-x-2">
           <Button variant="ghost" disabled={ocupado} onClick={() => void reenviarCodigo()}>Reenviar código</Button>
           <Button variant="ghost" disabled={ocupado} onClick={atras}>Cambiar correo</Button>
         </div>
@@ -571,15 +593,10 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
     contenido = (
       <>
         {!conSesionPrevia && sesionTemporal && (
-          <Aviso tono="info" className="md:col-span-2 md:items-center md:py-0">
-            <div className="flex flex-wrap items-center gap-x-3">
-              <span>Correo verificado.</span>
-              <Link to="/inicio" className={ENLACE}>¿Te invitaron? Inicia sesión</Link>
-            </div>
-          </Aviso>
+          <Aviso tono="exito">Tu correo está verificado. Completa estos datos para crear tu cuenta, o <Link to="/inicio" className={ENLACE}>inicia sesión</Link> para aceptar una invitación existente.</Aviso>
         )}
         {errorCatalogos && (
-          <Aviso tono="error" className="md:col-span-2">
+          <Aviso tono="error">
             <p>{errorCatalogos}</p>
             <Button
               variant="ghost"
@@ -601,7 +618,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           autoComplete="organization"
           value={cuenta.nombre}
           error={errores.nombre}
-          hint={tipo === 'organizacion' ? 'Ej.: Fundación Esperanza.' : 'Ej.: Familia Pérez.'}
+          placeholder={tipo === 'organizacion' ? 'Ej.: Fundación Esperanza' : 'Ej.: Familia Pérez'}
           onChange={(e) => cambiarCuenta('nombre', e.target.value)}
         />
         <SelectField
@@ -617,7 +634,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
         />
         <TextField
           id="registro-telefono"
-          label="Teléfono (opcional)"
+          label={tipo === 'organizacion' ? 'Teléfono institucional (opcional)' : 'Teléfono (opcional)'}
           type="tel"
           maxLength={20}
           autoComplete="tel"
@@ -648,14 +665,14 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           label="Municipio"
           required
           disabled={!cuenta.provincia || cargandoMunicipios || !!errorMunicipios}
-          placeholder={!cuenta.provincia ? 'Primero la provincia' : cargandoMunicipios ? 'Cargando municipios…' : 'Elige un municipio'}
+          placeholder={!cuenta.provincia ? 'Elige primero la provincia' : cargandoMunicipios ? 'Cargando municipios…' : 'Elige un municipio'}
           options={municipiosDeLaProvincia.map((m) => ({ value: m.municipio_cod, label: m.nombre }))}
           value={cuenta.municipio}
           error={errores.municipio}
           onChange={(e) => cambiarCuenta('municipio', e.target.value)}
         />
         {errorMunicipios && (
-          <Aviso tono="error" className="md:col-span-2">
+          <Aviso tono="error">
             <p>{errorMunicipios}</p>
             <Button variant="ghost" onClick={() => {
               setErrorMunicipios('')
@@ -666,6 +683,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
         <TextField
           id="registro-direccion"
           label="Dirección (opcional)"
+          placeholder="Calle, número y sector"
           maxLength={150}
           autoComplete="street-address"
           value={cuenta.direccion}
@@ -677,27 +695,30 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   }
 
   return (
-    <AuthScreen title={titulo} back={atras} backLabel={paso === 'tipo' && !conSesionPrevia ? 'Volver a la portada' : 'Volver al paso anterior'} fitViewport>
-      <StepBar step={pasos.indexOf(paso) + 1} total={pasos.length} />
-      <form ref={formulario} className="mt-4 flex flex-col gap-4 md:mt-3 md:gap-3" onSubmit={(e) => void enviar(e)} noValidate>
-        <h2 ref={encabezadoPaso} tabIndex={-1} className="text-lg font-bold text-ink outline-none">{TITULO_PASO[paso]}</h2>
-        <div className={cn('flex flex-col gap-4 md:gap-3', (paso === 'datos' || paso === 'clave' || paso === 'cuenta') && 'md:grid md:grid-cols-2')}>
-          {contenido}
-        </div>
+    <AuthScreen title={titulo} back={atras} homeLink={!conSesionPrevia}>
+      <LogoBadge />
+      <ProgresoRegistro paso={pasos.indexOf(paso) + 1} total={pasos.length} className="mt-6" />
+      <form ref={formulario} className="mt-6 flex flex-col gap-6" onSubmit={(e) => void enviar(e)} noValidate>
+        <h2 ref={encabezadoPaso} tabIndex={-1} className={TITULO_PASO}>{TITULO_PASO_TEXTO[paso]}</h2>
+        {contenido}
         {aviso && <Aviso tono="info">{aviso}</Aviso>}
         {fallo && <AvisoFallo fallo={fallo} />}
-        <div className={cn('flex flex-col gap-5 md:gap-3', (paso === 'datos' || paso === 'clave' || (paso === 'cuenta' && conSesionPrevia)) && 'md:grid md:grid-cols-2')}>
-          <Button type="submit" variant={paso === 'tipo' || paso === 'datos' ? 'outline' : 'primary'} loading={ocupado} disabled={paso === 'cuenta' && (cargandoCatalogos || !!errorCatalogos || cargandoMunicipios || !!errorMunicipios)}>
-            {paso === 'cuenta' ? (tipo === 'organizacion' ? 'Guardar organización' : 'Crear cuenta') : paso === 'clave' ? 'Registrarme' : paso === 'codigo' ? 'Verificar correo' : 'Continuar'}
+        <Button type="submit" variant={paso === 'tipo' && !tipo ? 'outline' : 'primary'} loading={ocupado} disabled={paso === 'cuenta' && (cargandoCatalogos || !!errorCatalogos || cargandoMunicipios || !!errorMunicipios)}>
+          {paso === 'cuenta' ? (tipo === 'organizacion' ? 'Guardar organización' : 'Crear cuenta') : paso === 'clave' ? 'Registrarme' : paso === 'codigo' ? 'Verificar correo' : 'Continuar'}
+        </Button>
+        {paso === 'cuenta' && conSesionPrevia ? (
+          <ButtonLink to="/cuenta" variant="outline">Cancelar</ButtonLink>
+        ) : paso === 'datos' || paso === 'clave' ? (
+          <Button variant="ghost" className="self-center" disabled={ocupado} onClick={atras}>
+            Volver
           </Button>
-          {paso === 'cuenta' && conSesionPrevia ? (
-            <ButtonLink to="/cuenta" variant="outline">Cancelar</ButtonLink>
-          ) : paso === 'datos' || paso === 'clave' ? (
-            <Button variant="ghost" disabled={ocupado} onClick={atras}>
-              Volver
-            </Button>
-          ) : null}
-        </div>
+        ) : null}
+        {paso === 'tipo' && !conSesionPrevia && !sesionTemporal && (
+          <div className="flex flex-col items-center text-center">
+            <p className="text-cuerpo text-muted">¿Te invitaron a una cuenta?</p>
+            <ButtonLink to="/registro" variant="ghost">Activa tu invitación</ButtonLink>
+          </div>
+        )}
       </form>
     </AuthScreen>
   )
