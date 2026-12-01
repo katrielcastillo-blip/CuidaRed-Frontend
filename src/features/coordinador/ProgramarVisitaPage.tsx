@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ProgramarVisitaPage.tsx — Programar una visita y asignarla a un voluntario responsable (coordinador).
  * Captura el motivo de la visita (Visit_razon: lista predefinida + "Otra"), adulto (DetalleVisita),
@@ -159,22 +161,20 @@ export function ProgramarVisitaPage() {
 
   if (!puede(user, 'visitas:programar')) {
     return (
-      <Page title="Programar visita" back={volver}>
-        <p className="text-muted">No tienes permiso para programar visitas.</p>
+      <Page title={tr("Programar visita")} back={volver}>
+        <p className="text-muted"><Texto>{"No tienes permiso para programar visitas."}</Texto></p>
       </Page>
     )
   }
 
   return (
-    <Page title="Programar visita" back={volver}>
+    <Page title={tr("Programar visita")} back={volver}>
       <form className="flex flex-col gap-5" onSubmit={enviar} noValidate>
         {!enLinea && (
           <div role="status" className="flex items-start gap-3 p-4 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
             <WifiOff size={20} className="flex-none mt-0.5 text-warning-700" aria-hidden />
             <p>
-              <strong>Sin conexión.</strong> Programar una visita necesita internet porque se asigna al voluntario en el servidor central. Tus datos
-              se conservan: podrás guardarlos al recuperar la conexión.
-            </p>
+              <strong><Texto>{"Sin conexión."}</Texto></strong><Texto>{" Programar una visita necesita internet porque se asigna al voluntario en el servidor central. Tus datos se conservan: podrás guardarlos al recuperar la conexión."}</Texto></p>
           </div>
         )}
 
@@ -182,95 +182,90 @@ export function ProgramarVisitaPage() {
           <div className="flex items-center gap-4 p-4 rounded-md bg-blue-100 border border-blue">
             <IconTile size={56} />
             <div className="flex flex-col gap-1 min-w-0">
-              <strong className="text-lg text-ink wrap-anywhere">{nombreCompleto(adulto)}</strong>
+              <strong className="text-lg text-ink wrap-anywhere">{tr(nombreCompleto(adulto))}</strong>
               <div className="flex flex-wrap items-center gap-2">
                 <RiesgoBadge riesgo={adulto.riesgo} />
-                <span className="text-sm text-muted">{adulto.zona}</span>
+                <span className="text-sm text-muted">{tr(adulto.zona)}</span>
               </div>
-              <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center gap-1 min-h-12 -my-2 text-sm font-semibold text-navy hover:underline">
-                Ver perfil completo <ArrowRight size={14} aria-hidden />
+              <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center gap-1 min-h-12 -my-2 text-sm font-semibold text-navy hover:underline"><Texto>{"Ver perfil completo "}</Texto><ArrowRight size={14} aria-hidden />
               </Link>
             </div>
           </div>
         )}
 
         <SelectField
-          label="Adulto mayor"
+          label={tr("Adulto mayor")}
           required
-          placeholder="Selecciona un adulto"
+          placeholder={tr("Selecciona un adulto")}
           value={form.adultoId}
           onChange={(e) => onAdulto(e.target.value)}
           options={adultosActivos.map((a) => ({ value: a.id, label: nombreCompleto(a) }))}
-          error={errores.adulto}
+          error={tr(errores.adulto)}
         />
 
         <SelectField
-          label="Voluntario responsable"
+          label={tr("Voluntario responsable")}
           required
-          placeholder="Selecciona un voluntario"
+          placeholder={tr("Selecciona un voluntario")}
           value={form.responsableId}
           onChange={(e) => set('responsableId', e.target.value, 'responsable')}
           options={opcionesResponsable}
-          error={errores.responsable}
+          error={tr(errores.responsable)}
           help="Persona que realizará la visita. Si aún no tiene asignado a este adulto, se le asignará automáticamente para que lo vea en su lista."
-          hint={adulto && !asignadoDe(adulto.id) ? 'Este adulto aún no tiene voluntario asignado.' : undefined}
+          hint={tr(adulto && !asignadoDe(adulto.id) ? 'Este adulto aún no tiene voluntario asignado.' : undefined)}
         />
 
         <SelectField
-          label="Motivo de la visita"
+          label={tr("Motivo de la visita")}
           required
-          placeholder="Selecciona el motivo"
+          placeholder={tr("Selecciona el motivo")}
           value={form.razon}
           onChange={(e) => set('razon', e.target.value, 'razon')}
           options={[...RAZONES_VISITA, RAZON_OTRA]}
-          error={form.razon === RAZON_OTRA ? undefined : errores.razon}
+          error={tr(form.razon === RAZON_OTRA ? undefined : errores.razon)}
           help="Razón principal de la visita. Se guarda en el registro de la visita y la ven el voluntario y la familia del adulto."
         />
         {form.razon === RAZON_OTRA && (
           <TextField
-            label="Escribe el motivo"
+            label={tr("Escribe el motivo")}
             required
             maxLength={120}
-            placeholder="Ej.: Acompañar la entrega de una silla de ruedas"
+            placeholder={tr("Ej.: Acompañar la entrega de una silla de ruedas")}
             value={form.razonOtra}
             onChange={(e) => set('razonOtra', e.target.value, 'razon')}
-            error={errores.razon}
-            hint={`${form.razonOtra.length}/120`}
+            error={tr(errores.razon)}
+            hint={tr(`${form.razonOtra.length}/120`)}
           />
         )}
 
         <div className="grid grid-cols-2 gap-3">
           <TextField
-            label="Fecha"
+            label={tr("Fecha")}
             type="date"
             required
             min={todayISO()}
             value={form.fecha}
             onChange={(e) => set('fecha', e.target.value, 'fecha')}
-            error={errores.fecha}
+            error={tr(errores.fecha)}
           />
-          <TextField label="Hora" type="time" required value={form.hora} onChange={(e) => set('hora', e.target.value, 'hora')} error={errores.hora} />
+          <TextField label={tr("Hora")} type="time" required value={form.hora} onChange={(e) => set('hora', e.target.value, 'hora')} error={tr(errores.hora)} />
         </div>
 
         <TextareaField
-          label="Notas para el voluntario"
-          placeholder="Instrucciones previas: verificar estado general, llevar tensiómetro…"
+          label={tr("Notas para el voluntario")}
+          placeholder={tr("Instrucciones previas: verificar estado general, llevar tensiómetro…")}
           maxLength={MAX_NOTAS}
           value={form.notas}
           onChange={(e) => set('notas', e.target.value, 'notas')}
-          error={errores.notas}
-          hint={`Opcional · ${form.notas.length}/${MAX_NOTAS}. El voluntario las verá en el detalle de la visita.`}
+          error={tr(errores.notas)}
+          hint={tr(`Opcional · ${form.notas.length}/${MAX_NOTAS}. El voluntario las verá en el detalle de la visita.`)}
         />
 
         <div className="flex flex-col gap-3 md:flex-row-reverse">
-          <Button type="submit" fullWidth disabled={!enLinea} icon={<CalendarPlus size={22} aria-hidden />}>
-            Programar visita
-          </Button>
-          <ButtonLink to={volver} variant="outline" fullWidth>
-            Cancelar
-          </ButtonLink>
+          <Button type="submit" fullWidth disabled={!enLinea} icon={<CalendarPlus size={22} aria-hidden />}><Texto>{"Programar visita"}</Texto></Button>
+          <ButtonLink to={volver} variant="outline" fullWidth><Texto>{"Cancelar"}</Texto></ButtonLink>
         </div>
-        {!enLinea && <p className="-mt-2 text-sm text-muted text-center">Botón deshabilitado: necesitas conexión a internet.</p>}
+        {!enLinea && <p className="-mt-2 text-sm text-muted text-center"><Texto>{"Botón deshabilitado: necesitas conexión a internet."}</Texto></p>}
       </form>
 
       <SuccessOverlay

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RechazarEvidenciaSheet.tsx — Panel para rechazar una evidencia: el motivo es obligatorio (el cuidador lo ve y lo
  * recibe como notificación para saber qué corregir). El error se muestra junto al campo y lo escrito no se pierde.
@@ -47,38 +49,32 @@ export function RechazarEvidenciaSheet({
     <Sheet
       open={open}
       onClose={cerrar}
-      title="Rechazar evidencia"
+      title={tr("Rechazar evidencia")}
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={cerrar}>
-            Volver
-          </Button>
-          <Button variant="danger" size="sm" disabled={!enLinea} onClick={confirmar}>
-            Rechazar evidencia
-          </Button>
+          <Button variant="outline" size="sm" onClick={cerrar}><Texto>{"Volver"}</Texto></Button>
+          <Button variant="danger" size="sm" disabled={!enLinea} onClick={confirmar}><Texto>{"Rechazar evidencia"}</Texto></Button>
         </>
       }
     >
       <TextareaField
-        label="Motivo del rechazo"
+        label={tr("Motivo del rechazo")}
         required
         maxLength={MAX_MOTIVO_RECHAZO}
         className="min-h-[104px]"
-        placeholder="Ej.: La foto salió borrosa; vuelve a tomarla con buena luz."
+        placeholder={tr("Ej.: La foto salió borrosa; vuelve a tomarla con buena luz.")}
         value={motivo}
         onChange={(e) => {
           setMotivo(e.target.value)
           setError(undefined)
         }}
-        error={error}
-        hint={`${motivo.length}/${MAX_MOTIVO_RECHAZO}`}
+        error={tr(error)}
+        hint={tr(`${motivo.length}/${MAX_MOTIVO_RECHAZO}`)}
         help="El cuidador recibe este motivo en una notificación y lo ve en la tarea, que vuelve a pendiente hasta que adjunte otra evidencia."
       />
       {!enLinea && (
         <p role="status" className="flex items-start gap-2 text-sm text-ink">
-          <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden />
-          Sin conexión: rechazar una evidencia necesita internet.
-        </p>
+          <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden /><Texto>{"Sin conexión: rechazar una evidencia necesita internet."}</Texto></p>
       )}
     </Sheet>
   )

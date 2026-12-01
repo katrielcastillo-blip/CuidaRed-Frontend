@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * EditarPerfil.tsx — Editar mi perfil: nombre, apellidos, teléfono y foto. El correo (y la cédula, según el rol) se
  * muestran de solo lectura con su explicación; el cambio de contraseña se hace desde su panel.
@@ -83,7 +85,7 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
   const telefono = f.campo('telefono')
 
   return (
-    <Page title="Editar perfil" back={`${base}/perfil`} hideAvatar>
+    <Page title={tr("Editar perfil")} back={`${base}/perfil`} hideAvatar>
       <form
         className="flex flex-col gap-6 md:rounded-lg md:border md:border-line-soft md:bg-surface md:px-10 md:py-8 md:shadow-1"
         onSubmit={guardar}
@@ -102,7 +104,7 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
               <button
                 type="button"
                 className="absolute bottom-0 right-0 grid size-12 place-items-center rounded-full border-[3px] border-bg bg-navy text-white shadow-2 transition hover:bg-navy-700"
-                aria-label="Cambiar foto de perfil"
+                aria-label={tr("Cambiar foto de perfil")}
                 onClick={() => archivo.current?.click()}
               >
                 <Pencil size={20} aria-hidden />
@@ -112,26 +114,22 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
           }
         >
           {f.valores.avatar && (
-            <Button variant="ghost" size="sm" onClick={() => f.set('avatar', '')}>
-              Quitar foto
-            </Button>
+            <Button variant="ghost" size="sm" onClick={() => f.set('avatar', '')}><Texto>{"Quitar foto"}</Texto></Button>
           )}
           {f.errores.avatar && (
             <p className="text-sm text-danger" role="alert">
-              {f.errores.avatar}
+              {tr(f.errores.avatar)}
             </p>
           )}
         </PerfilCabecera>
 
         <section className="flex flex-col gap-5" aria-labelledby="editar-info">
-          <h2 className="section-title" id="editar-info">
-            Información personal
-          </h2>
+          <h2 className="section-title" id="editar-info"><Texto>{"Información personal"}</Texto></h2>
           <div className="grid gap-5 md:grid-cols-2 md:gap-x-6">
-            <TextField label="Nombre" autoComplete="given-name" required {...f.campo('nombre')} />
-            <TextField label="Apellidos" autoComplete="family-name" required {...f.campo('apellido')} />
+            <TextField label={tr("Nombre")} autoComplete="given-name" required {...f.campo('nombre')} />
+            <TextField label={tr("Apellidos")} autoComplete="family-name" required {...f.campo('apellido')} />
             <TextField
-              label="Teléfono"
+              label={tr("Teléfono")}
               type="tel"
               inputMode="tel"
               autoComplete="tel-national"
@@ -145,36 +143,32 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
         </section>
 
         <section className="flex flex-col gap-5" aria-labelledby="editar-acceso">
-          <h2 className="section-title" id="editar-acceso">
-            Datos de la cuenta
-          </h2>
+          <h2 className="section-title" id="editar-acceso"><Texto>{"Datos de la cuenta"}</Texto></h2>
           <div className="grid gap-5 md:grid-cols-2 md:gap-x-6">
             <TextField
-              label="Correo electrónico"
+              label={tr("Correo electrónico")}
               type="email"
               value={user.email}
               readOnly
               className={SOLO_LECTURA}
-              hint={`Es tu correo de acceso y no se cambia desde aquí. Si necesitas otro, pídelo ${responsable}.`}
+              hint={tr(`Es tu correo de acceso y no se cambia desde aquí. Si necesitas otro, pídelo ${responsable}.`)}
             />
             {conCedula && (
               <TextField
-                label="Cédula"
+                label={tr("Cédula")}
                 value={user.cedula}
                 readOnly
                 className={SOLO_LECTURA}
-                hint={`Es tu documento de identidad y no se edita desde aquí. Para corregirla, contacta ${responsable}.`}
+                hint={tr(`Es tu documento de identidad y no se edita desde aquí. Para corregirla, contacta ${responsable}.`)}
               />
             )}
           </div>
           <InfoRow
             icon={<KeyRound size={22} aria-hidden />}
-            label="Contraseña"
+            label={tr("Contraseña")}
             value="••••••••••••"
             action={
-              <Button variant="ghost" size="sm" onClick={() => setCambiando(true)}>
-                Cambiar
-              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setCambiando(true)}><Texto>{"Cambiar"}</Texto></Button>
             }
           />
         </section>
@@ -182,15 +176,11 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
         <div className="flex flex-col gap-3">
           {!enLinea && (
             <Aviso tono="offline">
-              <span id="perfil-sin-conexion">Sin conexión: tus cambios se conservan en este formulario, pero solo podrás guardarlos cuando vuelvas a tener internet.</span>
+              <span id="perfil-sin-conexion"><Texto>{"Sin conexión: tus cambios se conservan en este formulario, pero solo podrás guardarlos cuando vuelvas a tener internet."}</Texto></span>
             </Aviso>
           )}
-          <Button type="submit" variant="soft" fullWidth loading={f.enviando} disabled={!enLinea} aria-describedby={!enLinea ? 'perfil-sin-conexion' : undefined}>
-            Guardar cambios
-          </Button>
-          <Button variant="outline" fullWidth onClick={cancelar}>
-            Cancelar
-          </Button>
+          <Button type="submit" variant="soft" fullWidth loading={f.enviando} disabled={!enLinea} aria-describedby={!enLinea ? 'perfil-sin-conexion' : undefined}><Texto>{"Guardar cambios"}</Texto></Button>
+          <Button variant="outline" fullWidth onClick={cancelar}><Texto>{"Cancelar"}</Texto></Button>
         </div>
       </form>
 

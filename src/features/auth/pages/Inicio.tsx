@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Inicio.tsx — "/inicio": inicio de sesión con correo y contraseña (CU-01 · RF-09).
  * Módulo: auth (SRS §8.2.2.3.5 b/l: credenciales validadas, mensajes genéricos, bloqueo por intentos;
@@ -92,35 +94,33 @@ export default function Inicio() {
 
   return (
     <AuthScreen homeLink>
-      <h1 className="sr-only">Iniciar sesión en CuidaRed</h1>
-      <img className="mb-7 block h-auto w-[min(279px,100%)] self-center" src="/brand/logo.png" width={279} height={104} alt="CuidaRed · Seguimiento Comunitario" />
+      <h1 className="sr-only"><Texto>{"Iniciar sesión en CuidaRed"}</Texto></h1>
+      <img className="mb-7 block h-auto w-[min(279px,100%)] self-center" src="/brand/logo.png" width={279} height={104} alt={tr("CuidaRed · Seguimiento Comunitario")} />
 
       <form className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={enviar} noValidate aria-busy={cargando || undefined}>
         {!enLinea && (
-          <Aviso tono="offline">
-            Sin conexión a internet. Necesitas conexión para iniciar sesión; si ya tenías la sesión abierta, puedes seguir registrando visitas y necesidades.
-          </Aviso>
+          <Aviso tono="offline"><Texto>{"Sin conexión a internet. Necesitas conexión para iniciar sesión; si ya tenías la sesión abierta, puedes seguir registrando visitas y necesidades."}</Texto></Aviso>
         )}
 
         <TextField
-          label="Correo electrónico"
+          label={tr("Correo electrónico")}
           type="email"
           inputMode="email"
           autoComplete="username"
           placeholder="ejemplo@correo.com"
           value={email}
-          error={errores.email}
+          error={tr(errores.email)}
           onChange={(e) => {
             setEmail(e.target.value)
             setErrores((x) => ({ ...x, email: undefined, general: undefined }))
           }}
         />
         <PasswordField
-          label="Contraseña"
+          label={tr("Contraseña")}
           autoComplete="current-password"
-          placeholder="Tu contraseña"
+          placeholder={tr("Tu contraseña")}
           value={password}
-          error={errores.password}
+          error={tr(errores.password)}
           onChange={(e) => {
             setPassword(e.target.value)
             setErrores((x) => ({ ...x, password: undefined, general: undefined }))
@@ -129,49 +129,38 @@ export default function Inicio() {
 
         {errores.general && (
           <Aviso tono="error" icono={bloqueo ? <Lock size={18} /> : undefined}>
-            {errores.general}
-            {bloqueo && <span className="mt-1 block font-normal">Si olvidaste tu contraseña, puedes restablecerla con un código.</span>}
+            {tr(errores.general)}
+            {bloqueo && <span className="mt-1 block font-normal"><Texto>{"Si olvidaste tu contraseña, puedes restablecerla con un código."}</Texto></span>}
           </Aviso>
         )}
 
         <div className="mt-1 flex flex-col gap-1">
           <Button type="submit" fullWidth loading={cargando} disabled={!enLinea}>
-            {cargando ? 'Verificando…' : 'Iniciar sesión'}
+            {tr(cargando ? 'Verificando…' : 'Iniciar sesión')}
           </Button>
-          <Link to="/recuperar" className="grid min-h-12 place-items-center text-ink-2 hover:text-navy hover:underline">
-            ¿Olvidaste tu contraseña?
-          </Link>
+          <Link to="/recuperar" className="grid min-h-12 place-items-center text-ink-2 hover:text-navy hover:underline"><Texto>{"¿Olvidaste tu contraseña?"}</Texto></Link>
         </div>
 
         <div className="mt-auto flex flex-col gap-3 pt-2">
           <div className="flex flex-col gap-1.5">
-            <ButtonLink to="/crear-cuenta" state={location.state} variant="outline" fullWidth icon={<UserPlus size={20} aria-hidden />}>
-              Crear cuenta
-            </ButtonLink>
+            <ButtonLink to="/crear-cuenta" state={location.state} variant="outline" fullWidth icon={<UserPlus size={20} aria-hidden />}><Texto>{"Crear cuenta"}</Texto></ButtonLink>
             <p className="flex items-center justify-center gap-1.5 text-center text-sm text-ink-2">
-              <Gift size={15} aria-hidden className="flex-none text-blue" />
-              Familia u Organización · {DIAS_PRUEBA_GRATUITA} días gratis, sin tarjeta
-            </p>
+              <Gift size={15} aria-hidden className="flex-none text-blue" /><Texto>{"Familia u Organización · "}</Texto>{tr(DIAS_PRUEBA_GRATUITA)}<Texto>{" días gratis, sin tarjeta"}</Texto></p>
           </div>
           <div className="flex flex-col gap-1.5">
-            <p className="text-center text-sm text-ink-2">¿Te invitaron a una cuenta de CuidaRed?</p>
-            <ButtonLink to="/registro" variant="light" fullWidth icon={<KeyRound size={20} aria-hidden />}>
-              Activar mi cuenta
-            </ButtonLink>
+            <p className="text-center text-sm text-ink-2"><Texto>{"¿Te invitaron a una cuenta de CuidaRed?"}</Texto></p>
+            <ButtonLink to="/registro" variant="light" fullWidth icon={<KeyRound size={20} aria-hidden />}><Texto>{"Activar mi cuenta"}</Texto></ButtonLink>
           </div>
 
           {/* DEMO: se elimina al integrar el backend (ver comentario de CUENTAS_DEMO). */}
           <details className="group rounded-md border border-line-soft bg-surface shadow-1">
             <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold text-ink-2 [&::-webkit-details-marker]:hidden">
               <span className="flex items-center gap-2">
-                <UserRound size={18} aria-hidden className="text-blue" />
-                Cuentas de demostración
-              </span>
+                <UserRound size={18} aria-hidden className="text-blue" /><Texto>{"Cuentas de demostración"}</Texto></span>
               <ChevronDown size={18} aria-hidden className="transition-transform group-open:rotate-180" />
             </summary>
             <div className="flex flex-col gap-2 px-3 pb-3">
-              <p className="px-1 text-xs leading-snug text-muted">
-                Prototipo: toca una cuenta para rellenar el formulario. Contraseña de todas: <strong className="text-ink">{DEMO_PASSWORD}</strong>
+              <p className="px-1 text-xs leading-snug text-muted"><Texto>{"Prototipo: toca una cuenta para rellenar el formulario. Contraseña de todas: "}</Texto><strong className="text-ink">{tr(DEMO_PASSWORD)}</strong>
               </p>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {CUENTAS_DEMO.map((c) => (
@@ -181,9 +170,9 @@ export default function Inicio() {
                       className="flex min-h-12 w-full flex-col items-start justify-center rounded-sm border border-line-soft bg-bg px-3 py-1.5 text-left text-sm hover:border-blue hover:bg-blue-100"
                       onClick={() => usarDemo(c.email)}
                     >
-                      <strong className="text-navy">{c.titulo}</strong>
-                      <span className="text-xs text-muted">{c.detalle}</span>
-                      <span className="wrap-anywhere text-ink-2">{c.email}</span>
+                      <strong className="text-navy">{tr(c.titulo)}</strong>
+                      <span className="text-xs text-muted">{tr(c.detalle)}</span>
+                      <span className="wrap-anywhere text-ink-2">{tr(c.email)}</span>
                     </button>
                   </li>
                 ))}
@@ -196,32 +185,22 @@ export default function Inicio() {
       <footer className="mt-5 flex flex-col gap-1 text-center">
         <p className="flex items-start gap-2 rounded-sm bg-blue-100 px-3 py-2.5 text-left text-xs leading-snug text-navy">
           <Siren size={16} aria-hidden className="mt-px flex-none" />
-          <span>
-            CuidaRed apoya la coordinación comunitaria y <strong>no sustituye servicios médicos ni de emergencia</strong>. En una emergencia llama al
-            9-1-1.
-          </span>
+          <span><Texto>{"CuidaRed apoya la coordinación comunitaria y "}</Texto><strong><Texto>{"no sustituye servicios médicos ni de emergencia"}</Texto></strong><Texto>{". En una emergencia llama al 9-1-1."}</Texto></span>
         </p>
-        <nav aria-label="Más información" className="flex flex-wrap items-center justify-center">
-          <Link to="/" className={ENLACE_PIE}>
-            Bienvenida
-          </Link>
+        <nav aria-label={tr("Más información")} className="flex flex-wrap items-center justify-center">
+          <Link to="/" className={ENLACE_PIE}><Texto>{"Bienvenida"}</Texto></Link>
           <span aria-hidden className="text-muted">
             ·
           </span>
-          <Link to="/terminos" className={ENLACE_PIE}>
-            Términos
-          </Link>
+          <Link to="/terminos" className={ENLACE_PIE}><Texto>{"Términos"}</Texto></Link>
           <span aria-hidden className="text-muted">
             ·
           </span>
-          <Link to="/privacidad" className={ENLACE_PIE}>
-            Privacidad
-          </Link>
+          <Link to="/privacidad" className={ENLACE_PIE}><Texto>{"Privacidad"}</Texto></Link>
         </nav>
         <p className="text-xs leading-relaxed text-muted">
-          {PRODUCTO.copyright}
-          <br />
-          Proyecto académico del INTEC · Versión {PRODUCTO.version}
+          {tr(PRODUCTO.copyright)}
+          <br /><Texto>{"Proyecto académico del INTEC · Versión "}</Texto>{tr(PRODUCTO.version)}
         </p>
       </footer>
     </AuthScreen>

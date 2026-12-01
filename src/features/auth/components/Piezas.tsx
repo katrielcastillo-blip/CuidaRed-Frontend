@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Piezas.tsx — Piezas compartidas por los formularios públicos y de cuenta: avisos, acciones, casilla de
  * aceptación de términos y lista en vivo de requisitos de contraseña.
@@ -18,23 +20,23 @@ const TIPO_AVISO: Record<TonoAviso, TipoAviso> = { error: 'error', info: 'info',
 export function Aviso({ tono = 'info', icono, children, className }: { tono?: TonoAviso; icono?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <AvisoKit tipo={TIPO_AVISO[tono]} icono={icono ?? (tono === 'offline' ? 'wifi_off' : undefined)} className={className}>
-      {children}
+      {tr(children)}
     </AvisoKit>
   )
 }
 
 /** Botones al pie del formulario (abajo del todo en móvil, como en el Figma). */
 export function Acciones({ children }: { children: ReactNode }) {
-  return <div className="mt-auto flex flex-col gap-3.5 pt-6 [&>a]:text-[clamp(16px,4.67vw,20px)] [&>button]:text-[clamp(16px,4.67vw,20px)]">{children}</div>
+  return <div className="mt-auto flex flex-col gap-3.5 pt-6 [&>a]:text-[clamp(16px,4.67vw,20px)] [&>button]:text-[clamp(16px,4.67vw,20px)]">{tr(children)}</div>
 }
 
 /** Párrafo introductorio centrado. */
 export function Lead({ children }: { children: ReactNode }) {
-  return <p className="text-pretty text-center leading-normal text-ink-2">{children}</p>
+  return <p className="text-pretty text-center leading-normal text-ink-2">{tr(children)}</p>
 }
 
 /** Enlace de texto subrayado con área táctil de 48 px. */
-export const ENLACE = 'inline-flex min-h-12 items-center font-semibold text-[#002a70] underline underline-offset-[3px] hover:text-navy'
+export const ENLACE = 'inline-flex min-h-12 items-center font-semibold text-blue-principal underline underline-offset-[3px] hover:text-navy'
 
 /** Título de cada paso de un formulario público (Figma: 20/28 semibold). Recibe el foco al cambiar de paso si se le pasa `ref`. */
 export const TITULO_PASO = 'text-seccion font-semibold text-ink outline-none'
@@ -43,10 +45,8 @@ export const TITULO_PASO = 'text-seccion font-semibold text-ink outline-none'
 export function YaTienesCuenta() {
   return (
     <div className="flex flex-col items-center text-center">
-      <p className="text-cuerpo text-muted">¿Ya tienes una cuenta?</p>
-      <ButtonLink to="/inicio" variant="ghost">
-        Iniciar sesión
-      </ButtonLink>
+      <p className="text-cuerpo text-muted"><Texto>{"¿Ya tienes una cuenta?"}</Texto></p>
+      <ButtonLink to="/inicio" variant="ghost"><Texto>{"Iniciar sesión"}</Texto></ButtonLink>
     </div>
   )
 }
@@ -61,12 +61,10 @@ export function CasillaLegal({ checked, onChange, error }: { checked: boolean; o
         onChange={(e) => onChange(e.target.checked)}
         className="leading-snug"
         label={
-          <>
-            He leído y acepto los <Link to="/terminos">Términos y Condiciones</Link> y la <Link to="/privacidad">Política de Privacidad</Link> de CuidaRed.
-          </>
+          <><Texto>{"He leído y acepto los "}</Texto><Link to="/terminos"><Texto>{"Términos y Condiciones"}</Texto></Link><Texto>{" y la "}</Texto><Link to="/privacidad"><Texto>{"Política de Privacidad"}</Texto></Link><Texto>{" de CuidaRed."}</Texto></>
         }
       />
-      {error && <Aviso tono="error">{error}</Aviso>}
+      {error && <Aviso tono="error">{tr(error)}</Aviso>}
     </div>
   )
 }

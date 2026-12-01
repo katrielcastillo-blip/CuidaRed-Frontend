@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AuditoriaUi.tsx — Piezas compartidas del registro de auditoría: textos de operación, entidad y rol,
  * insignia de resultado (color + icono) y resolución legible del registro afectado.
@@ -47,8 +49,8 @@ export function ResultadoBadge({ resultado, className }: { resultado: ResultadoA
     <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.02em] leading-[15px] whitespace-nowrap', r.clase, className)}>
       <r.Icono size={11} strokeWidth={3} aria-hidden />
       <span>
-        <span className="sr-only">Resultado: </span>
-        {r.texto}
+        <span className="sr-only"><Texto>{"Resultado: "}</Texto></span>
+        {tr(r.texto)}
       </span>
     </span>
   )

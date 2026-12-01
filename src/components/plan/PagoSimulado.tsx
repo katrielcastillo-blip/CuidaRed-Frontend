@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * PagoSimulado.tsx — Hoja de pago simulado de un plan: resumen, método de pago del catálogo y confirmación.
  * No se cobra nada ni se piden datos de tarjeta (Stripe sandbox llegará con el backend). Al confirmar, el servicio
@@ -64,41 +66,37 @@ export function PagoSimulado({ plan, onClose, onPagado }: { plan: Plan | null; o
       title={plan ? `Contratar ${plan.nombre}` : 'Contratar plan'}
       footer={
         <>
-          <Button variant="light" onClick={cerrar} disabled={procesando}>
-            Cancelar
-          </Button>
-          <Button onClick={() => pagar()} loading={procesando} disabled={!enLinea}>
-            Confirmar pago
-          </Button>
+          <Button variant="light" onClick={cerrar} disabled={procesando}><Texto>{"Cancelar"}</Texto></Button>
+          <Button onClick={() => pagar()} loading={procesando} disabled={!enLinea}><Texto>{"Confirmar pago"}</Texto></Button>
         </>
       }
     >
       {plan && (
-        <form className="flex flex-col gap-4" onSubmit={pagar} noValidate aria-label="Pago simulado">
+        <form className="flex flex-col gap-4" onSubmit={pagar} noValidate aria-label={tr("Pago simulado")}>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 rounded-md bg-blue-100 text-sm">
             <div className="col-span-2 flex flex-col gap-0.5">
-              <dt className="text-xs font-bold uppercase tracking-wide text-muted">Plan</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Plan"}</Texto></dt>
               <dd className="text-lg font-bold text-navy">{plan.nombre}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-bold uppercase tracking-wide text-muted">Total</dt>
-              <dd className="font-bold text-ink">{precioPlan(plan)}</dd>
+              <dt className="text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Total"}</Texto></dt>
+              <dd className="font-bold text-ink">{tr(precioPlan(plan))}</dd>
             </div>
             <div className="flex flex-col gap-0.5">
-              <dt className="text-xs font-bold uppercase tracking-wide text-muted">Vigencia</dt>
+              <dt className="text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Vigencia"}</Texto></dt>
               <dd className="font-bold text-ink">
-                {vigencia} días · {PERIODICIDAD[plan.periodicidad].toLowerCase()}
+                {tr(vigencia)}<Texto>{" días · "}</Texto>{tr(PERIODICIDAD[plan.periodicidad].toLowerCase())}
               </dd>
             </div>
           </dl>
 
           <SelectField
-            label="Método de pago"
+            label={tr("Método de pago")}
             required
-            placeholder="Selecciona un método"
+            placeholder={tr("Selecciona un método")}
             options={metodos.filter((m) => m.activo).map((m) => ({ value: m.id, label: m.nombre }))}
             value={metodoId}
-            error={error}
+            error={tr(error)}
             help="Es una simulación: elige cualquiera. No se pide número de tarjeta ni se cobra dinero."
             onChange={(e) => {
               setMetodoId(e.target.value)
@@ -107,10 +105,10 @@ export function PagoSimulado({ plan, onClose, onPagado }: { plan: Plan | null; o
           />
 
           <Caja>
-            <strong>Pago simulado.</strong> No se hace ningún cobro ni se guardan datos de tarjeta. Al confirmar, tu cuenta queda activa con este plan hasta el{' '}
-            {fechaCorta(addDays(new Date(`${hoy}T12:00:00`), vigencia))}.
+            <strong><Texto>{"Pago simulado."}</Texto></strong><Texto>{" No se hace ningún cobro ni se guardan datos de tarjeta. Al confirmar, tu cuenta queda activa con este plan hasta el"}</Texto>{tr(' ')}
+            {tr(fechaCorta(addDays(new Date(`${hoy}T12:00:00`), vigencia)))}.
           </Caja>
-          {!enLinea && <Caja tono="offline">Sin conexión: el pago necesita internet. Podrás confirmarlo cuando vuelva la conexión.</Caja>}
+          {!enLinea && <Caja tono="offline"><Texto>{"Sin conexión: el pago necesita internet. Podrás confirmarlo cuando vuelva la conexión."}</Texto></Caja>}
         </form>
       )}
     </Sheet>

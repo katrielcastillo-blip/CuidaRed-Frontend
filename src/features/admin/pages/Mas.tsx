@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Mas.tsx — Menú «Más opciones» del Administrador: gestión (alertas, reportes y estadísticas, resumen, agenda,
  * solicitudes de visita), administración (miembros, roles y permisos, configurar la organización, plan y suscripción,
@@ -109,8 +111,8 @@ export default function Mas() {
   }
 
   return (
-    <Page title="Más" wide>
-      <h2 className="text-xl font-bold">Más opciones</h2>
+    <Page title={tr("Más")} wide>
+      <h2 className="text-xl font-bold"><Texto>{"Más opciones"}</Texto></h2>
       <div className="grid gap-6 md:grid-cols-2 md:items-start">
         {grupos.map((g) => {
           const visibles = g.opciones.filter((o) => !o.permiso || puede(user, o.permiso))
@@ -118,7 +120,7 @@ export default function Mas() {
           return (
             <section key={g.titulo} aria-labelledby={`h-${g.titulo}`} className="flex flex-col gap-2 min-w-0">
               <h3 id={`h-${g.titulo}`} className="px-1 text-xs font-bold uppercase tracking-wide text-muted">
-                {g.titulo}
+                {tr(g.titulo)}
               </h3>
               <ul className="flex flex-col rounded-md border border-line-soft bg-bg overflow-hidden divide-y divide-line-soft">
                 {visibles.map((o) => (
@@ -128,8 +130,8 @@ export default function Mas() {
                         <o.icono size={20} aria-hidden />
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col">
-                        <strong className="text-base font-bold text-ink">{o.titulo}</strong>
-                        <span className="text-sm text-muted leading-snug">{o.detalle}</span>
+                        <strong className="text-base font-bold text-ink">{tr(o.titulo)}</strong>
+                        <span className="text-sm text-muted leading-snug">{tr(o.detalle)}</span>
                       </span>
                       <ChevronRight size={20} className="flex-none text-blue" aria-hidden />
                     </Link>
@@ -142,8 +144,8 @@ export default function Mas() {
                         <LogOut size={20} aria-hidden />
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col">
-                        <strong className="text-base font-bold text-danger">Cerrar sesión</strong>
-                        <span className="text-sm text-muted leading-snug">Salir de CuidaRed en este dispositivo.</span>
+                        <strong className="text-base font-bold text-danger"><Texto>{"Cerrar sesión"}</Texto></strong>
+                        <span className="text-sm text-muted leading-snug"><Texto>{"Salir de CuidaRed en este dispositivo."}</Texto></span>
                       </span>
                     </button>
                   </li>

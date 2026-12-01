@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * AdultoHeader.tsx — Cabecera con el adulto mayor (icono, nombre, riesgo y enlace al perfil) de los
  * formularios y detalles de visitas y necesidades.
@@ -37,7 +38,7 @@ export function AdultoHeader({
         <CircleUserRound size={compacto ? 30 : 43} strokeWidth={1.6} aria-hidden />
       </IconTile>
       <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
-        <h2 className={cn('font-semibold leading-tight text-ink wrap-anywhere', compacto ? 'text-xl' : 'text-2xl')}>{nombreCompleto(adulto)}</h2>
+        <h2 className={cn('font-semibold leading-tight text-ink wrap-anywhere', compacto ? 'text-xl' : 'text-2xl')}>{tr(nombreCompleto(adulto))}</h2>
         <div className="flex flex-wrap items-center gap-x-3">
           {badge === 'debajo' && <RiesgoBadge riesgo={adulto.riesgo} />}
           {enlace && (
@@ -45,11 +46,11 @@ export function AdultoHeader({
               to={enlace.to}
               className="inline-flex items-center min-h-12 -my-3 text-sm font-semibold text-navy underline underline-offset-4 hover:text-blue"
             >
-              {enlace.texto}
+              {tr(enlace.texto)}
             </Link>
           )}
         </div>
-        {children}
+        {tr(children)}
       </div>
       {badge === 'final' && <RiesgoBadge riesgo={adulto.riesgo} />}
     </div>

@@ -174,7 +174,7 @@ test('registro deshabilitado en Supabase: explica, ofrece la invitación y conse
   expect(sim.peticiones.some((p) => p.ruta.endsWith('/verify'))).toBe(false)
   await expect(page.getByLabel(/^Confirmar contraseña/)).toHaveValue(CLAVE)
 
-  await page.locator('form').getByRole('button', { name: 'Volver' }).click()
+  await page.getByRole('button', { name: 'Volver al paso anterior', exact: true }).click()
   await expect(page.getByLabel(/^Cédula/)).toHaveValue('00112345678')
   await expect(page.getByLabel(/^Correo electrónico/)).toHaveValue(CORREO)
 
@@ -304,7 +304,7 @@ test('valida los datos de la cuenta junto a cada campo y no los envía incomplet
 test('quien ya tiene sesión y ninguna cuenta crea la suya sin repetir el registro de la persona', async ({ page }) => {
   const sim = await simular(page, { cuentas: [] })
   await iniciarSesion(page, 'laura@example.test')
-  await expect(page.getByText(/Todavía no perteneces a ninguna familia u organización/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No tienes cuentas activas', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Crear una cuenta' }).click()
 
   await expect(page).toHaveURL(/\/crear-cuenta$/)

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * perfil-cuenta.tsx — «Mi perfil» (/cuenta), rediseño del Figma 04 a 06: perfil en solo lectura, «Editar mis datos» y
  * «Cambiar contraseña», con las cuentas, invitaciones y el resumen de la cuenta activa que ya existían.
@@ -6,6 +8,7 @@
  * Módulo: access-real.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
+import { avisar } from '@/domain/avisos'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Aviso, Button, FilaLista, Icono, PasswordField, RequisitosContrasena, TextField, type NombreIcono } from '@/components/ui'
@@ -31,15 +34,15 @@ const formatearTelefono = (telefono: string) => (/^\d{10}$/.test(telefono) ? `${
 function CabeceraPerfil({ perfil, cuenta, children }: { perfil: CurrentUser['profile']; cuenta?: CuentaMe; children?: ReactNode }) {
   const nombre = `${perfil.nombres} ${perfil.apellidos}`.trim()
   return <div className="grid justify-items-center gap-2 text-center">
-    <span aria-hidden className="grid size-24 place-items-center rounded-full border-[3px] border-blue bg-blue-100 text-pantalla text-navy">{iniciales(nombre)}</span>
+    <span aria-hidden className="grid size-24 place-items-center rounded-full border-[3px] border-blue bg-blue-100 text-pantalla text-navy">{tr(iniciales(nombre))}</span>
     <h2 className="max-w-full text-pantalla text-ink wrap-anywhere">{nombre}</h2>
     {cuenta && <>
       <span className="rounded-pill border border-navy bg-blue-100 px-3 py-1 text-etiqueta text-navy uppercase">
-        {ROL_TEXTO[cuenta.rol]}{cuenta.es_titular ? ' · Titular' : ''}
+        {tr(ROL_TEXTO[cuenta.rol])}{tr(cuenta.es_titular ? ' · Titular' : '')}
       </span>
       <p className="max-w-full text-ayuda text-muted wrap-anywhere">{cuenta.nombre}</p>
     </>}
-    {children}
+    {tr(children)}
   </div>
 }
 
@@ -47,7 +50,7 @@ function FilaDato({ icono, etiqueta, valor }: { icono: NombreIcono; etiqueta: st
   return <div className="flex min-h-16 items-center gap-3 px-3 py-3">
     <span aria-hidden className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre={icono} /></span>
     <div className="grid min-w-0 flex-1">
-      <dt className="text-ayuda text-muted">{etiqueta}</dt>
+      <dt className="text-ayuda text-muted">{tr(etiqueta)}</dt>
       <dd className="text-cuerpo font-semibold text-ink wrap-anywhere">{valor}</dd>
     </div>
   </div>
@@ -80,17 +83,17 @@ export function FormularioPerfil({ token, perfil, alGuardar, alCancelar }: {
     }
   }
   return <form className="grid gap-5" onSubmit={enviar}>
-    <p className="text-cuerpo text-ink">Actualiza tu nombre y tu teléfono. El correo y la cédula no se pueden cambiar desde aquí.</p>
-    <TextField label="Correo electrónico" type="email" readOnly value={perfil.correo} className="bg-surface-2 text-ink-2" hint="Para cambiarlo, contacta a soporte." />
-    <TextField label="Cédula" inputMode="numeric" readOnly value={formatearCedula(perfil.cedula)} className="bg-surface-2 text-ink-2"
-      hint="Registrada al invitarte; para corregirla contacta a la persona responsable." />
-    <TextField label="Nombres" required maxLength={100} autoComplete="given-name" value={datos.nombres} onChange={(event) => setDatos({ ...datos, nombres: event.target.value })} />
-    <TextField label="Apellidos" required maxLength={100} autoComplete="family-name" value={datos.apellidos} onChange={(event) => setDatos({ ...datos, apellidos: event.target.value })} />
-    <TextField label="Teléfono (opcional)" type="tel" maxLength={20} autoComplete="tel" value={datos.telefono} onChange={(event) => setDatos({ ...datos, telefono: event.target.value })} />
-    {error && <Aviso tipo="error">{error}</Aviso>}
+    <p className="text-cuerpo text-ink"><Texto>{"Actualiza tu nombre y tu teléfono. El correo y la cédula no se pueden cambiar desde aquí."}</Texto></p>
+    <TextField label={tr("Correo electrónico")} type="email" readOnly value={perfil.correo} className="bg-surface-2 text-ink-2" hint={tr("Para cambiarlo, contacta a soporte.")} />
+    <TextField label={tr("Cédula")} inputMode="numeric" readOnly value={formatearCedula(perfil.cedula)} className="bg-surface-2 text-ink-2"
+      hint={tr("Registrada al invitarte; para corregirla contacta a la persona responsable.")} />
+    <TextField label={tr("Nombres")} required maxLength={100} autoComplete="given-name" value={datos.nombres} onChange={(event) => setDatos({ ...datos, nombres: event.target.value })} />
+    <TextField label={tr("Apellidos")} required maxLength={100} autoComplete="family-name" value={datos.apellidos} onChange={(event) => setDatos({ ...datos, apellidos: event.target.value })} />
+    <TextField label={tr("Teléfono (opcional)")} type="tel" maxLength={20} autoComplete="tel" value={datos.telefono} onChange={(event) => setDatos({ ...datos, telefono: event.target.value })} />
+    {error && <Aviso tipo="error">{tr(error)}</Aviso>}
     <div className="grid gap-3">
-      <Button type="submit" loading={ocupado}>Guardar cambios</Button>
-      <Button variant="outline" onClick={alCancelar}>Cancelar</Button>
+      <Button type="submit" loading={ocupado}><Texto>{"Guardar cambios"}</Texto></Button>
+      <Button variant="outline" onClick={alCancelar}><Texto>{"Cancelar"}</Texto></Button>
     </div>
   </form>
 }
@@ -150,17 +153,16 @@ export function FormularioContrasena({ correo, alGuardar, alCancelar }: { correo
     }
   }
   return <form className="grid gap-5" onSubmit={enviar}>
-    <PasswordField label="Contraseña actual" required autoComplete="current-password" value={actual} onChange={(event) => setActual(event.target.value)} />
-    <PasswordField label="Nueva contraseña" required autoComplete="new-password" value={nueva} onChange={(event) => setNueva(event.target.value)} />
-    <RequisitosContrasena requisitos={requisitos} titulo="Tu contraseña nueva debe tener:" />
-    <PasswordField label="Confirmar nueva contraseña" required autoComplete="new-password" value={confirmar} onChange={(event) => setConfirmar(event.target.value)} />
-    {error && <Aviso tipo="error">{error}</Aviso>}
+    <PasswordField label={tr("Contraseña actual")} required autoComplete="current-password" value={actual} onChange={(event) => setActual(event.target.value)} />
+    <PasswordField label={tr("Nueva contraseña")} required autoComplete="new-password" value={nueva} onChange={(event) => setNueva(event.target.value)} />
+    <RequisitosContrasena requisitos={requisitos} titulo={tr("Tu contraseña nueva debe tener:")} />
+    <PasswordField label={tr("Confirmar nueva contraseña")} required autoComplete="new-password" value={confirmar} onChange={(event) => setConfirmar(event.target.value)} />
+    {error && <Aviso tipo="error">{tr(error)}</Aviso>}
     <div className="grid gap-3">
-      <Button type="submit" loading={ocupado}>Guardar contraseña</Button>
-      <Button variant="outline" onClick={alCancelar}>Cancelar</Button>
+      <Button type="submit" loading={ocupado}><Texto>{"Guardar contraseña"}</Texto></Button>
+      <Button variant="outline" onClick={alCancelar}><Texto>{"Cancelar"}</Texto></Button>
     </div>
-    <p className="text-ayuda text-ink-2">
-      ¿No recuerdas la actual? <Link to="/recuperar" className="font-semibold text-navy underline underline-offset-[3px]">Recupérala con un código por correo</Link>.
+    <p className="text-ayuda text-ink-2"><Texto>{"¿No recuerdas la actual? "}</Texto><Link to="/recuperar" className="font-semibold text-navy underline underline-offset-[3px]"><Texto>{"Recupérala con un código por correo"}</Texto></Link>.
     </p>
   </form>
 }
@@ -186,15 +188,15 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
   const location = useLocation()
   const vistaEstado = (location.state as { vista?: unknown } | null)?.vista
   const vista: Vista = vistaEstado === 'editar' || vistaEstado === 'contrasena' ? vistaEstado : 'ver'
-  const [aviso, setAviso] = useState('')
+
   const perfil = usuario?.profile
   const raiz = cuenta ? `/operacion/${encodeURIComponent(cuenta.cuenta_id)}` : undefined
   const ir = (destino: Vista) => {
-    setAviso('')
+
     navigate('/cuenta', { state: { vista: destino } })
   }
   const volverAVer = (texto?: string) => {
-    if (texto) setAviso(texto)
+    if (texto) avisar(texto)
     // La vista se abrió con un push: Atrás la quita; si se recargó directamente en ella, se reemplaza.
     if (window.history.length > 1) navigate(-1)
     else navigate('/cuenta', { replace: true })
@@ -202,10 +204,10 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
   // En la vista principal «Volver» regresa a la pantalla desde la que se llegó (Inicio, Más…).
   const volver = vista === 'ver' ? { destino: raiz ? `${raiz}/cuenta` : '/inicio', historial: true } : { destino: '/cuenta', accion: () => volverAVer() }
 
-  return <PaginaSecundaria titulo={TITULOS[vista]} volver={volver} raizAyuda={raiz}>
-    {error && <Aviso tipo="error">{error}</Aviso>}
-    {cargando && !error && <p role="status" className="text-ayuda text-muted">Comprobando perfil…</p>}
-    {error && <Button variant="outline" onClick={alReintentar}>Reintentar</Button>}
+  return <PaginaSecundaria titulo={tr(TITULOS[vista])} volver={volver} raizAyuda={raiz}>
+    {error && <Aviso tipo="error">{tr(error)}</Aviso>}
+    {cargando && !error && <p role="status" className="text-ayuda text-muted"><Texto>{"Comprobando perfil…"}</Texto></p>}
+    {error && <Button variant="outline" onClick={alReintentar}><Texto>{"Reintentar"}</Texto></Button>}
     {perfil && usuario && <>
       {vista !== 'ver' && <CabeceraPerfil perfil={perfil} cuenta={cuenta} />}
       {vista === 'editar' && <FormularioPerfil key={usuario.identity.id} token={token} perfil={perfil} alCancelar={() => volverAVer()}
@@ -213,32 +215,32 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
       {vista === 'contrasena' && <FormularioContrasena correo={usuario.identity.email} alCancelar={() => volverAVer()}
         alGuardar={() => volverAVer('Contraseña actualizada.')} />}
       {vista === 'ver' && <>
-        {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+
         <CabeceraPerfil perfil={perfil} cuenta={cuenta}>
-          <Button variant="ghost" onClick={() => ir('editar')}>Editar perfil</Button>
+          <Button variant="ghost" onClick={() => ir('editar')}><Texto>{"Editar perfil"}</Texto></Button>
         </CabeceraPerfil>
-        {invitaciones}
+        {tr(invitaciones)}
         <section aria-labelledby="titulo-datos" className="grid gap-3">
-          <h2 id="titulo-datos" className="text-seccion text-ink">Información personal</h2>
+          <h2 id="titulo-datos" className="text-seccion text-ink"><Texto>{"Información personal"}</Texto></h2>
           <dl className={cn(TARJETA, 'divide-y divide-surface-2')}>
-            <FilaDato icono="mail" etiqueta="Correo electrónico" valor={perfil.correo} />
-            <FilaDato icono="badge" etiqueta="Cédula" valor={formatearCedula(perfil.cedula)} />
-            <FilaDato icono="call" etiqueta="Teléfono" valor={perfil.telefono ? formatearTelefono(perfil.telefono) : 'Sin registrar'} />
+            <FilaDato icono="mail" etiqueta={tr("Correo electrónico")} valor={perfil.correo} />
+            <FilaDato icono="badge" etiqueta={tr("Cédula")} valor={formatearCedula(perfil.cedula)} />
+            <FilaDato icono="call" etiqueta={tr("Teléfono")} valor={perfil.telefono ? formatearTelefono(perfil.telefono) : 'Sin registrar'} />
           </dl>
         </section>
-        {cuentas}
-        {resumen}
+        {tr(cuentas)}
+        {tr(resumen)}
         <section aria-labelledby="titulo-seguridad" className="grid gap-3">
-          <h2 id="titulo-seguridad" className="text-seccion text-ink">Seguridad y privacidad</h2>
+          <h2 id="titulo-seguridad" className="text-seccion text-ink"><Texto>{"Seguridad y privacidad"}</Texto></h2>
           <div className={cn(TARJETA, 'divide-y divide-surface-2 px-3')}>
-            <FilaLista icono="lock" titulo="Cambiar contraseña" descripcion="Te pedimos la actual por seguridad" onClick={() => ir('contrasena')} />
-            <FilaLista icono="receipt_long" titulo="Términos de uso" descripcion="Condiciones de uso del servicio" to="/terminos" />
-            <FilaLista icono="privacy_tip" titulo="Política de privacidad" descripcion="Cómo cuidamos tus datos personales" to="/privacidad" />
+            <FilaLista icono="lock" titulo={tr("Cambiar contraseña")} descripcion="Te pedimos la actual por seguridad" onClick={() => ir('contrasena')} />
+            <FilaLista icono="receipt_long" titulo={tr("Términos de uso")} descripcion="Condiciones de uso del servicio" to="/terminos" />
+            <FilaLista icono="privacy_tip" titulo={tr("Política de privacidad")} descripcion="Cómo cuidamos tus datos personales" to="/privacidad" />
           </div>
         </section>
-        <Button variant="danger" fullWidth icon={<Icono nombre="logout" tamano={22} />} onClick={alCerrarSesion}>Cerrar sesión</Button>
+        <Button variant="danger" fullWidth icon={<Icono nombre="logout" tamano={22} />} onClick={alCerrarSesion}><Texto>{"Cerrar sesión"}</Texto></Button>
       </>}
     </>}
-    {!perfil && <Button variant="outline" onClick={alCerrarSesion}>Cerrar sesión</Button>}
+    {!perfil && <Button variant="outline" onClick={alCerrarSesion}><Texto>{"Cerrar sesión"}</Texto></Button>}
   </PaginaSecundaria>
 }

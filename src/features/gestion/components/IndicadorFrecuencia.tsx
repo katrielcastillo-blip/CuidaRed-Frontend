@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * IndicadorFrecuencia.tsx — Indicador reutilizable de frecuencia de visitas (CU-06 · RF-05): días desde la última
  * visita REALIZADA y semáforo frente al umbral configurable de la cuenta, siempre con texto además del color
@@ -52,20 +54,20 @@ export function IndicadorFrecuencia({ adulto, variante = 'completo', className }
     return (
       <span className={cn('inline-flex flex-wrap items-center gap-x-1.5 text-sm font-semibold', v.texto, className)} data-estado={f.estado}>
         <v.Icono size={16} className="flex-none" aria-hidden />
-        <span>{titulo(f)}</span>
-        {f.estado !== 'inicial' && <span className="font-normal">· {v.etiqueta}</span>}
+        <span>{tr(titulo(f))}</span>
+        {f.estado !== 'inicial' && <span className="font-normal">· {tr(v.etiqueta)}</span>}
       </span>
     )
   }
 
   return (
-    <section className={cn('flex flex-col gap-3 p-4 rounded-sm border', v.caja, className)} aria-label="Frecuencia de visitas" data-estado={f.estado}>
+    <section className={cn('flex flex-col gap-3 p-4 rounded-sm border', v.caja, className)} aria-label={tr("Frecuencia de visitas")} data-estado={f.estado}>
       <div className="flex items-start gap-3">
         <v.Icono size={32} className={cn('flex-none', v.texto)} aria-hidden />
         <div className="flex flex-col min-w-0 leading-tight">
-          <span className="text-xs font-semibold uppercase tracking-wide text-ink-2">Frecuencia de visitas</span>
-          <strong className={cn('text-xl font-bold', v.texto)}>{titulo(f)}</strong>
-          <span className={cn('text-sm font-semibold', v.texto)}>{f.estado === 'inicial' ? `Perfil registrado hace ${plural(f.dias, 'día', 'días')}` : v.etiqueta}</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-2"><Texto>{"Frecuencia de visitas"}</Texto></span>
+          <strong className={cn('text-xl font-bold', v.texto)}>{tr(titulo(f))}</strong>
+          <span className={cn('text-sm font-semibold', v.texto)}>{tr(f.estado === 'inicial' ? `Perfil registrado hace ${plural(f.dias, 'día', 'días')}` : v.etiqueta)}</span>
         </div>
       </div>
       <div className="h-2 rounded-pill bg-white/70 overflow-hidden" aria-hidden>
@@ -73,13 +75,12 @@ export function IndicadorFrecuencia({ adulto, variante = 'completo', className }
       </div>
       <p className="text-sm text-ink-2">
         {f.estado === 'inicial' ? (
-          <>Aún no tiene ninguna visita realizada: programa o registra la primera. {f.superaUmbral && <b>Ya superó el límite de {plural(f.umbral, 'día', 'días')}.</b>}</>
+          <><Texto>{"Aún no tiene ninguna visita realizada: programa o registra la primera. "}</Texto>{f.superaUmbral && <b><Texto>{"Ya superó el límite de "}</Texto>{tr(plural(f.umbral, 'día', 'días'))}.</b>}</>
         ) : (
-          <>
-            Última visita realizada: <b>{fechaCorta(f.referencia)}</b>. {detalleUmbral(f)}.
+          <><Texto>{"Última visita realizada: "}</Texto><b>{tr(fechaCorta(f.referencia))}</b>. {tr(detalleUmbral(f))}.
           </>
-        )}{' '}
-        <span className="text-muted">Solo cuentan las visitas realizadas; el límite se configura en la cuenta.</span>
+        )}{tr(' ')}
+        <span className="text-muted"><Texto>{"Solo cuentan las visitas realizadas; el límite se configura en la cuenta."}</Texto></span>
       </p>
     </section>
   )

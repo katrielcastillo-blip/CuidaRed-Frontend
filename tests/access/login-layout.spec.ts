@@ -76,7 +76,8 @@ test('el login conserva su diseño y permite ver todos los controles', async ({ 
     expect(activar!.height).toBeGreaterThanOrEqual(48)
     expect(crear!.height).toBeGreaterThanOrEqual(48)
     const logo = await page.getByRole('img', { name: 'CuidaRed', exact: true }).boundingBox()
-    if (isMobile) expect(logo!.y + logo!.height).toBeLessThanOrEqual(190)
+    const correo = await page.getByLabel(/^Correo electrónico/).boundingBox()
+    expect(logo!.y + logo!.height).toBeLessThan(correo!.y)
     const campos = await page.locator('input').evaluateAll((items) => items.map((input) => ({ alto: input.getBoundingClientRect().height, letra: parseFloat(getComputedStyle(input).fontSize) })))
     expect(campos.every((campo) => campo.alto >= 48 && campo.letra >= 16)).toBe(true)
   }
@@ -111,6 +112,7 @@ test('el login permite enfocar los campos con una ventana reducida y mostrar err
   await page.getByLabel(/^Correo electrónico/).fill('ana@example.test')
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Correo o contraseña incorrectos.')
+  await expect(page.getByRole('complementary', { name: 'Avisos de la aplicación' })).toHaveCount(0)
 })
 
 for (const tipo of ['Familia', 'Organización']) {
@@ -151,7 +153,8 @@ test('recuperar y restablecer contraseña caben en escritorio', async ({ page, i
   await page.getByRole('button', { name: 'Enviar código', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Si el correo pertenece a una cuenta')
   await revisarPantalla(page, isMobile, info, 'recuperar-enviado')
-  await page.goto('/restablecer')
+  await page.getByLabel(/^Código de verificación/).fill('123456')
+  await page.getByRole('button', { name: 'Verificar código', exact: true }).click()
   await expect(page.getByLabel(/^Nueva contraseña/)).toBeVisible()
   await revisarPantalla(page, isMobile, info, 'restablecer')
 })

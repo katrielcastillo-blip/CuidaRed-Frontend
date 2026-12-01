@@ -56,6 +56,7 @@ for (const caso of ROLES) {
       const mas = navegacion.getByRole('button', { name: 'Más' })
       const enMovil = await mas.isVisible()
       if (enMovil) await mas.click()
+      else if (caso.resumen) await navegacion.getByRole('button', { name: 'Desplegar opciones de Reportes', exact: true }).click()
       accesos = enMovil ? page.getByRole('dialog', { name: 'Más opciones' }) : navegacion
     }
     await expect(accesos).toBeVisible()
@@ -307,6 +308,7 @@ test('PDF: primero registra la exportación en el servidor y después genera el 
   const [descarga] = await Promise.all([page.waitForEvent('download', { timeout: 45_000 }), page.getByRole('button', { name: 'Exportar PDF' }).click()])
   expect(descarga.suggestedFilename()).toBe(`reporte-casos-prioritarios-${hoyRD()}.pdf`)
   expect(readFileSync((await descarga.path())!).subarray(0, 4).toString('latin1')).toBe('%PDF')
+  await descarga.saveAs(test.info().outputPath('reporte-verificacion.pdf'))
   await expect(page.getByRole('status').filter({ hasText: 'Reporte descargado en formato PDF' })).toBeVisible()
 
   const registros = de(/^\/reportes\/exportaciones$/, 'POST')

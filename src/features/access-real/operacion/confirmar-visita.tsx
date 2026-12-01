@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /* Confirmación de la organización tras finalizar el horario; RF-02. © 2026 Equipo CuidaRed – INTEC. */
 import { useState } from 'react'
 import { Checkbox, SelectField } from '@/components/ui'
@@ -27,7 +29,7 @@ export function ConfirmarVisita({
   )
   return (
     <Formulario
-      titulo="Confirmar si la visita se realizó"
+      titulo={tr("Confirmar si la visita se realizó")}
       campos={[
         {
           name: 'nota',
@@ -41,7 +43,7 @@ export function ConfirmarVisita({
       tamanoAccion="sm"
       cancelar={cancelar}
       submitDisabled={!resultado}
-      enviar={async (datos) => {
+      exito="" enviar={async (datos) => {
         await guardar({
           realizada: resultado === 'realizada',
           nota: campo(datos, 'nota'),
@@ -50,27 +52,21 @@ export function ConfirmarVisita({
       }}
     >
       <SelectField
-        label="Resultado de la visita"
+        label={tr("Resultado de la visita")}
         value={resultado}
         required
-        placeholder="Selecciona el resultado"
+        placeholder={tr("Selecciona el resultado")}
         options={[
           { value: 'realizada', label: 'Sí, se realizó' },
           { value: 'no_realizada', label: 'No se realizó' },
         ]}
         onChange={(e) => setResultado(e.target.value)}
       />
-      <p className="rounded-sm bg-blue-100 p-3 text-sm text-ink-2">
-        La confirmación queda registrada con tu usuario. Solo una visita realizada actualiza la última visita de las
-        personas participantes.
-      </p>
+      <p className="rounded-sm bg-blue-100 p-3 text-sm text-ink-2"><Texto>{"La confirmación queda registrada con tu usuario. Solo una visita realizada actualiza la última visita de las personas participantes."}</Texto></p>
       {institucional && resultado === 'realizada' && (
         <fieldset className="grid min-w-0 gap-2 rounded-sm border border-line-soft p-3">
-          <legend className="px-1 text-sm font-semibold">Personas mayores que participaron ({ids.length}/100)</legend>
-          <p className="text-sm text-muted">
-            Selecciona únicamente a quienes estuvieron presentes. Si la actividad no tuvo participantes identificados,
-            se conserva como visita institucional sin modificar los expedientes.
-          </p>
+          <legend className="px-1 text-sm font-semibold"><Texto>{"Personas mayores que participaron ("}</Texto>{tr(ids.length)}/100)</legend>
+          <p className="text-sm text-muted"><Texto>{"Selecciona únicamente a quienes estuvieron presentes. Si la actividad no tuvo participantes identificados, se conserva como visita institucional sin modificar los expedientes."}</Texto></p>
           <Estado consulta={adultos} />
           {adultos.datos?.data.map((a) => (
             <Checkbox

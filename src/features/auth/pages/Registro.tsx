@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Registro.tsx — "/registro": activación de una cuenta a la que te invitaron (administrador de una organización o
  * coordinador de una familia). Crear una cuenta nueva (Familia u Organización) es "/crear-cuenta".
@@ -120,38 +122,36 @@ export default function Registro() {
   }
 
   return (
-    <AuthScreen title="Activar mi cuenta" back={volver}>
+    <AuthScreen title={tr("Activar mi cuenta")} back={volver}>
       <form className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={enviar} noValidate aria-busy={cargando || undefined}>
         <LogoBadge />
         <StepBar step={paso} total={3} />
-        <p className="-mt-2 text-sm font-semibold text-muted">Paso {paso} de 3</p>
+        <p className="-mt-2 text-sm font-semibold text-muted"><Texto>{"Paso "}</Texto>{tr(paso)}<Texto>{" de 3"}</Texto></p>
 
-        {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para activar tu cuenta.</Aviso>}
+        {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para activar tu cuenta."}</Texto></Aviso>}
 
         {paso === 1 && (
           <>
-            <Lead>
-              Las cuentas de CuidaRed las crea quien gestiona cada organización o familia. Escribe el correo con el que te invitaron y tu código para activar tu cuenta.
-            </Lead>
+            <Lead><Texto>{"Las cuentas de CuidaRed las crea quien gestiona cada organización o familia. Escribe el correo con el que te invitaron y tu código para activar tu cuenta."}</Texto></Lead>
             <TextField
-              label="Correo electrónico"
+              label={tr("Correo electrónico")}
               type="email"
               inputMode="email"
               autoComplete="email"
               placeholder="ejemplo@correo.com"
               value={datos.email}
-              error={errores.email}
+              error={tr(errores.email)}
               help="Es el correo con el que te invitaron. Si no lo sabes, pregúntale a quien te invitó."
               onChange={(e) => set('email', e.target.value)}
             />
             <TextField
-              label="Código de activación"
+              label={tr("Código de activación")}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
               placeholder="000000"
               value={datos.codigo}
-              error={errores.codigo}
+              error={tr(errores.codigo)}
               help="Código de 6 dígitos que te entregó quien creó tu cuenta. Es de un solo uso y caduca a los 7 días."
               onChange={(e) => set('codigo', e.target.value.replace(/\D/g, '').slice(0, 6))}
             />
@@ -159,9 +159,8 @@ export default function Registro() {
               <Aviso tono={general === MENSAJE_SIN_INVITACION ? 'info' : 'error'} icono={general === MENSAJE_SIN_INVITACION ? <MailQuestion size={18} /> : undefined}>
                 {general === MENSAJE_SIN_INVITACION ? (
                   <>
-                    <strong className="block">No encontramos una invitación pendiente para este correo.</strong>
-                    {MENSAJE_SIN_INVITACION} Si ya activaste tu cuenta, inicia sesión.
-                  </>
+                    <strong className="block"><Texto>{"No encontramos una invitación pendiente para este correo."}</Texto></strong>
+                    {tr(MENSAJE_SIN_INVITACION)}<Texto>{" Si ya activaste tu cuenta, inicia sesión."}</Texto></>
                 ) : (
                   general
                 )}
@@ -172,13 +171,11 @@ export default function Registro() {
 
         {paso === 2 && invitacion && (
           <>
-            <Aviso tono="info" icono={<Building2 size={18} />}>
-              Invitación de <strong>{invitacion.organizacion}</strong> con el rol <strong>{ROL_LABEL[invitacion.rol]}</strong>. Confirma tus datos.
-            </Aviso>
+            <Aviso tono="info" icono={<Building2 size={18} />}><Texto>{"Invitación de "}</Texto><strong>{tr(invitacion.organizacion)}</strong><Texto>{" con el rol "}</Texto><strong>{tr(ROL_LABEL[invitacion.rol])}</strong><Texto>{". Confirma tus datos."}</Texto></Aviso>
             <div className="grid gap-5 md:grid-cols-2">
               <div className="md:col-span-2">
                 <TextField
-                  label="Cédula"
+                  label={tr("Cédula")}
                   inputMode="numeric"
                   autoComplete="off"
                   placeholder="000-0000000-0"
@@ -189,17 +186,17 @@ export default function Registro() {
                   onChange={(e) => set('cedula', formatCedula(e.target.value))}
                 />
               </div>
-              <TextField label="Nombre" autoComplete="given-name" value={datos.nombre} error={errores.nombre} onChange={(e) => set('nombre', e.target.value)} />
+              <TextField label={tr("Nombre")} autoComplete="given-name" value={datos.nombre} error={errores.nombre} onChange={(e) => set('nombre', e.target.value)} />
               <TextField
-                label="Apellido"
+                label={tr("Apellido")}
                 autoComplete="family-name"
                 value={datos.apellido}
-                error={errores.apellido}
+                error={tr(errores.apellido)}
                 onChange={(e) => set('apellido', e.target.value)}
               />
               <div className="md:col-span-2">
                 <TextField
-                  label="Teléfono"
+                  label={tr("Teléfono")}
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel-national"
@@ -216,14 +213,13 @@ export default function Registro() {
 
         {paso === 3 && (
           <>
-            <Lead>
-              Elige una contraseña que solo tú conozcas para <span className="wrap-anywhere font-semibold text-ink">{datos.email.trim().toLowerCase()}</span>.
+            <Lead><Texto>{"Elige una contraseña que solo tú conozcas para "}</Texto><span className="wrap-anywhere font-semibold text-ink">{tr(datos.email.trim().toLowerCase())}</span>.
             </Lead>
             <PasswordField
-              label="Contraseña"
+              label={tr("Contraseña")}
               autoComplete="new-password"
               value={password}
-              error={errores.password}
+              error={tr(errores.password)}
               onChange={(e) => {
                 setPassword(e.target.value)
                 recordar({ password: e.target.value })
@@ -231,10 +227,10 @@ export default function Registro() {
               }}
             />
             <PasswordField
-              label="Confirmar contraseña"
+              label={tr("Confirmar contraseña")}
               autoComplete="new-password"
               value={confirmar}
-              error={errores.confirmar}
+              error={tr(errores.confirmar)}
               onChange={(e) => {
                 setConfirmar(e.target.value)
                 recordar({ confirmar: e.target.value })
@@ -244,20 +240,20 @@ export default function Registro() {
             <RequisitosPassword id="requisitos-activar" password={password} confirmar={confirmar} />
             <CasillaLegal
               checked={acepto}
-              error={errores.acepto}
+              error={tr(errores.acepto)}
               onChange={(v) => {
                 setAcepto(v)
                 recordar({ acepto: v })
                 setErrores((x) => ({ ...x, acepto: undefined }))
               }}
             />
-            {general && <Aviso tono="error">{general}</Aviso>}
+            {general && <Aviso tono="error">{tr(general)}</Aviso>}
           </>
         )}
 
         <Acciones>
           <Button type="submit" variant={paso === 3 ? 'primary' : 'light'} fullWidth loading={cargando} disabled={!enLinea}>
-            {paso === 3 ? (cargando ? 'Activando…' : 'Activar cuenta') : 'Continuar'}
+            {tr(paso === 3 ? (cargando ? 'Activando…' : 'Activar cuenta') : 'Continuar')}
           </Button>
           <YaTienesCuenta />
         </Acciones>

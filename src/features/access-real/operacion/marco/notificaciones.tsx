@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * notificaciones.tsx — Pantalla «Notificaciones» (Figma 03): avisos de alertas de la cuenta agrupados por día (Hoy, Ayer,
  * Anteriores). Tocar una tarjeta marca el aviso como leído y abre la alerta. No hay ruta para «marcar todas como leídas»
@@ -65,20 +67,20 @@ function Tarjeta({ aviso, grupo, ocupada, abrir }: { aviso: Notificacion; grupo:
     <span className="grid min-w-0 flex-1 gap-0.5">
       <span className="flex items-center gap-2 text-cuerpo font-semibold text-ink">
         {sinLeer && <span aria-hidden className="size-2.5 flex-none rounded-full bg-danger" />}
-        <span className="min-w-0 whitespace-pre-line wrap-anywhere">{titulo}</span>
+        <span className="min-w-0 whitespace-pre-line wrap-anywhere">{tr(titulo)}</span>
       </span>
-      {detalle && <span className="text-ayuda text-ink-2 wrap-anywhere">{detalle}</span>}
+      {detalle && <span className="text-ayuda text-ink-2 wrap-anywhere">{tr(detalle)}</span>}
       <span className="text-ayuda text-muted">
-        <time dateTime={aviso.fecha_notificacion}>{cuando(aviso.fecha_notificacion, grupo)}</time>
-        {sinLeer && <> · <span className="font-semibold text-ink-2">Sin leer</span></>}
-        {!sinLeer && aviso.estado === 'archivada' && ' · Archivada'}
+        <time dateTime={aviso.fecha_notificacion}>{tr(cuando(aviso.fecha_notificacion, grupo))}</time>
+        {sinLeer && <> · <span className="font-semibold text-ink-2"><Texto>{"Sin leer"}</Texto></span></>}
+        {tr(!sinLeer && aviso.estado === 'archivada' && ' · Archivada')}
       </span>
     </span>
     {accionable && aviso.alerta_envejeciente_id && <Icono nombre="chevron_right" className="mt-2.5 flex-none text-muted" />}
   </>
-  if (!accionable) return <div className={clases}>{contenido}</div>
+  if (!accionable) return <div className={clases}>{tr(contenido)}</div>
   return <button type="button" className={clases} disabled={ocupada} aria-busy={ocupada || undefined} onClick={() => abrir(aviso)}>
-    {contenido}
+    {tr(contenido)}
   </button>
 }
 
@@ -124,23 +126,23 @@ export function PantallaNotificaciones({ base, token, raiz, revision, alCambiar 
   }
 
   const cuenta = (total: number | undefined) => (total === undefined ? '' : ` (${total})`)
-  return <section className="grid grid-cols-1 gap-4" aria-label="Notificaciones de alertas">
-    <div role="group" aria-label="Filtro de notificaciones" className="flex flex-wrap gap-2">
-      <Chip active={!soloSinLeer} onClick={() => fijarSoloSinLeer(false)}>{`Todas${cuenta(conteoTodas.datos?.meta.total)}`}</Chip>
-      <Chip active={soloSinLeer} onClick={() => fijarSoloSinLeer(true)}>{`Sin leer${cuenta(conteoSinLeer.datos?.meta.total)}`}</Chip>
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Notificaciones de alertas")}>
+    <div role="group" aria-label={tr("Filtro de notificaciones")} className="flex flex-wrap gap-2">
+      <Chip active={!soloSinLeer} onClick={() => fijarSoloSinLeer(false)}>{tr(`Todas${cuenta(conteoTodas.datos?.meta.total)}`)}</Chip>
+      <Chip active={soloSinLeer} onClick={() => fijarSoloSinLeer(true)}>{tr(`Sin leer${cuenta(conteoSinLeer.datos?.meta.total)}`)}</Chip>
     </div>
-    {!enLinea && consulta.datos && <Aviso tipo="advertencia" icono="wifi_off">Sin conexión. Abrir una notificación no la marcará como leída hasta que vuelva Internet. Lo demás lo puedes seguir consultando.</Aviso>}
-    {error && <Aviso tipo="error">{error}</Aviso>}
+    {!enLinea && consulta.datos && <Aviso tipo="advertencia" icono="wifi_off"><Texto>{"Sin conexión. Abrir una notificación no la marcará como leída hasta que vuelva Internet. Lo demás lo puedes seguir consultando."}</Texto></Aviso>}
+    {error && <Aviso tipo="error">{tr(error)}</Aviso>}
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? (soloSinLeer ? 'No tienes notificaciones sin leer.' : 'Sin notificaciones de alertas.') : undefined} />
-    {grupos.map(({ grupo, items }) => <section key={grupo} aria-label={grupo} className="grid gap-2">
-      <h2 className="text-cuerpo font-semibold text-muted">{grupo}</h2>
+    {grupos.map(({ grupo, items }) => <section key={grupo} aria-label={tr(grupo)} className="grid gap-2">
+      <h2 className="text-cuerpo font-semibold text-muted">{tr(grupo)}</h2>
       <ul className="grid grid-cols-1 gap-3">
         {items.map((aviso) => <li key={aviso.notificacion_id}>
           <Tarjeta aviso={aviso} grupo={grupo} ocupada={abriendo === aviso.notificacion_id} abrir={(item) => { void abrir(item) }} />
         </li>)}
       </ul>
     </section>)}
-    {consulta.datos && consulta.datos.data.length > 0 && <p className="text-center text-ayuda text-muted">Al abrir una notificación se marca como leída y te lleva a la alerta.</p>}
+    {consulta.datos && consulta.datos.data.length > 0 && <p className="text-center text-ayuda text-muted"><Texto>{"Al abrir una notificación se marca como leída y te lleva a la alerta."}</Texto></p>}
     {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}
   </section>
 }

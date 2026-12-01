@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * MiembroUi.tsx — Piezas visuales de usuarios: chips de rol y estado, avatar de lista y avatar grande.
  * Módulo: admin (RF-09 · CU-13).
@@ -33,12 +34,12 @@ const GRANDE = 'min-w-24 min-h-[29px] px-4 py-1 rounded-pill text-sm'
 
 /** Chip de rol (un color por rol; gris si la cuenta está inactiva). `grande` = versión del perfil. */
 export function RolBadge({ rol, inactivo, grande }: { rol: Rol; inactivo?: boolean; grande?: boolean }) {
-  return <span className={cn(CHIP, grande ? GRANDE : CHICO, inactivo ? ESTADO_TONO.inactivo : ROL_TONO[rol])}>{rolTexto(rol)}</span>
+  return <span className={cn(CHIP, grande ? GRANDE : CHICO, inactivo ? ESTADO_TONO.inactivo : ROL_TONO[rol])}>{tr(rolTexto(rol))}</span>
 }
 
 /** Chip de estado: Activo verde · Invitado ámbar · Inactivo gris. */
 export function EstadoBadge({ estado, grande }: { estado: EstadoMiembro; grande?: boolean }) {
-  return <span className={cn(CHIP, grande ? GRANDE : CHICO, ESTADO_TONO[estado])}>{estadoTexto(estado)}</span>
+  return <span className={cn(CHIP, grande ? GRANDE : CHICO, ESTADO_TONO[estado])}>{tr(estadoTexto(estado))}</span>
 }
 
 /** Avatar de lista: foto si existe; si no, silueta sobre azul (gris si está inactivo). */

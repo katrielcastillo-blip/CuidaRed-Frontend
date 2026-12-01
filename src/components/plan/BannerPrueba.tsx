@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * BannerPrueba.tsx — Banda delgada con los días que quedan de la prueba gratuita. Con 3 días o menos invita a
  * elegir plan (no antes: no se muestran precios de entrada); solo la persona titular ve el botón.
@@ -31,18 +33,15 @@ export function BannerPrueba() {
         <p className="flex-1 min-w-0 text-sm">
           {pruebaPorTerminar ? (
             <>
-              <strong>Tu prueba gratuita {cuando(dias)}.</strong> {puedeContratar ? 'Elige un plan para seguir usando CuidaRed.' : 'Avisa a la persona titular para que elija un plan.'}
+              <strong><Texto>{"Tu prueba gratuita "}</Texto>{tr(cuando(dias))}.</strong> {tr(puedeContratar ? 'Elige un plan para seguir usando CuidaRed.' : 'Avisa a la persona titular para que elija un plan.')}
             </>
           ) : (
             <>
-              <strong>Prueba gratuita:</strong> te quedan {dias} días.
-            </>
+              <strong><Texto>{"Prueba gratuita:"}</Texto></strong><Texto>{" te quedan "}</Texto>{tr(dias)}<Texto>{" días."}</Texto></>
           )}
         </p>
         {pruebaPorTerminar && puedeContratar && (
-          <ButtonLink to={`${base}/suscripcion`} size="sm">
-            Elegir plan
-          </ButtonLink>
+          <ButtonLink to={`${base}/suscripcion`} size="sm"><Texto>{"Elegir plan"}</Texto></ButtonLink>
         )}
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * MasPage.tsx — "Más opciones" del coordinador (HU-08): Alertas (CU-09/CU-10), Resumen de seguimiento (RF-07),
  * Reportes y estadísticas (RF-08), Agenda de cuidado (Tarea_agenda · Evidencias), Solicitudes de visita (V2),
@@ -72,7 +74,7 @@ export function MasPage() {
             icon: BellRing,
             titulo: 'Alertas',
             texto: 'Revisa y atiende los casos que requieren seguimiento.',
-            extra: abiertas > 0 ? <Contador n={abiertas} etiqueta={`${abiertas} alertas sin atender`} /> : null,
+            extra: abiertas > 0 ? <Contador n={abiertas} etiqueta={tr(`${abiertas} alertas sin atender`)} /> : null,
           },
         ]
       : []),
@@ -89,7 +91,7 @@ export function MasPage() {
             icon: CalendarCheck,
             titulo: 'Agenda de cuidado',
             texto: 'Tareas asignadas a los cuidadores y evidencias por validar.',
-            extra: porValidar > 0 ? <Contador n={porValidar} etiqueta={`${porValidar} evidencias por validar`} tono="warning" /> : null,
+            extra: porValidar > 0 ? <Contador n={porValidar} etiqueta={tr(`${porValidar} evidencias por validar`)} tono="warning" /> : null,
           },
         ]
       : []),
@@ -102,7 +104,7 @@ export function MasPage() {
             texto: 'Personas externas que piden visitar a un adulto mayor: autoriza o rechaza.',
             extra:
               solicitudesPendientes.length > 0 ? (
-                <Contador n={solicitudesPendientes.length} etiqueta={`${solicitudesPendientes.length} solicitudes por autorizar`} tono="warning" />
+                <Contador n={solicitudesPendientes.length} etiqueta={tr(`${solicitudesPendientes.length} solicitudes por autorizar`)} tono="warning" />
               ) : null,
           },
         ]
@@ -131,7 +133,7 @@ export function MasPage() {
             titulo: 'Conexión y sincronización',
             texto: 'Estado de la conexión y registros guardados en este dispositivo.',
             extra:
-              pendientesSync > 0 ? <Contador n={pendientesSync} etiqueta={`${pendientesSync} registros pendientes de sincronización`} tono="warning" /> : null,
+              pendientesSync > 0 ? <Contador n={pendientesSync} etiqueta={tr(`${pendientesSync} registros pendientes de sincronización`)} tono="warning" /> : null,
           },
         ]
       : []),
@@ -146,11 +148,11 @@ export function MasPage() {
   ]
 
   return (
-    <Page title="Más" wide>
-      <Grupo id="mas-seguimiento" titulo="Seguimiento" opciones={seguimiento} />
-      <Grupo id="mas-administracion" titulo="Administración de la cuenta" opciones={cuenta} />
-      <Grupo id="mas-cuenta" titulo="Cuenta y sistema" opciones={sistema} />
-      <Grupo id="mas-legal" titulo="Información legal" opciones={legal} />
+    <Page title={tr("Más")} wide>
+      <Grupo id="mas-seguimiento" titulo={tr("Seguimiento")} opciones={seguimiento} />
+      <Grupo id="mas-administracion" titulo={tr("Administración de la cuenta")} opciones={cuenta} />
+      <Grupo id="mas-cuenta" titulo={tr("Cuenta y sistema")} opciones={sistema} />
+      <Grupo id="mas-legal" titulo={tr("Información legal")} opciones={legal} />
 
       <button
         type="button"
@@ -159,8 +161,8 @@ export function MasPage() {
       >
         <LogOut size={22} className="flex-none" aria-hidden />
         <span className="flex flex-col flex-1 min-w-0">
-          <span className="text-base font-bold">Cerrar sesión</span>
-          <span className="hidden md:block text-sm text-ink-2">Sal de CuidaRed en este dispositivo.</span>
+          <span className="text-base font-bold"><Texto>{"Cerrar sesión"}</Texto></span>
+          <span className="hidden md:block text-sm text-ink-2"><Texto>{"Sal de CuidaRed en este dispositivo."}</Texto></span>
         </span>
       </button>
     </Page>
@@ -172,7 +174,7 @@ function Grupo({ id, titulo, opciones }: { id: string; titulo: string; opciones:
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <h2 id={id} className="px-1 text-sm font-bold uppercase tracking-wide text-muted">
-        {titulo}
+        {tr(titulo)}
       </h2>
       <ul className="grid gap-3 md:grid-cols-2">
         {opciones.map((o) => (
@@ -185,10 +187,10 @@ function Grupo({ id, titulo, opciones }: { id: string; titulo: string; opciones:
                 <o.icon size={22} aria-hidden />
               </span>
               <span className="flex flex-col flex-1 min-w-0 gap-0.5">
-                <span className="text-base font-semibold md:text-lg md:font-bold">{o.titulo}</span>
-                <span className="hidden md:block text-sm leading-snug text-muted">{o.texto}</span>
+                <span className="text-base font-semibold md:text-lg md:font-bold">{tr(o.titulo)}</span>
+                <span className="hidden md:block text-sm leading-snug text-muted">{tr(o.texto)}</span>
               </span>
-              {o.extra}
+              {tr(o.extra)}
               <ChevronRight size={24} className="flex-none text-[#1f6fd0]" aria-hidden />
             </Link>
           </li>
@@ -202,9 +204,9 @@ function Contador({ n, etiqueta, tono = 'danger' }: { n: number; etiqueta: strin
   return (
     <span
       className={`flex-none inline-grid place-items-center min-w-6 h-6 px-2 rounded-pill text-xs font-bold text-white ${tono === 'danger' ? 'bg-danger' : 'bg-warning-700'}`}
-      aria-label={etiqueta}
+      aria-label={tr(etiqueta)}
     >
-      {n > 99 ? '99+' : n}
+      {tr(n > 99 ? '99+' : n)}
     </span>
   )
 }

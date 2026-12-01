@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * PestanasPerfil.tsx — Contenido de las pestañas del perfil del envejeciente (solo lectura): Necesidades,
  * Visitas e Indicaciones médicas. Cada una tiene su propio hook de datos (`useNecesidadesFamiliar`,
@@ -26,7 +28,7 @@ interface Props {
 export function PestanaNecesidades({ adultoId, base, nombres }: Props) {
   const consulta = useNecesidadesFamiliar(adultoId)
   if (consulta.estado !== 'listo') return <SinDatos consulta={consulta} />
-  if (consulta.datos.length === 0) return <EmptyState title="Sin necesidades" text={`${nombres} no tiene necesidades registradas.`} />
+  if (consulta.datos.length === 0) return <EmptyState title={tr("Sin necesidades")} text={`${nombres} no tiene necesidades registradas.`} />
   return (
     <div className="grid-auto">
       {consulta.datos.map((n) => {
@@ -43,23 +45,22 @@ export function PestanaNecesidades({ adultoId, base, nombres }: Props) {
             extra={
               <>
                 <span className="flex flex-wrap items-center gap-2">
-                  <Badge tone={PRIORIDAD[n.prioridad].tono}>{PRIORIDAD[n.prioridad].label}</Badge>
-                  <span className="text-muted">{TIPO_NECESIDAD[n.tipo].label}</span>
+                  <Badge tone={PRIORIDAD[n.prioridad].tono}>{tr(PRIORIDAD[n.prioridad].label)}</Badge>
+                  <span className="text-muted">{tr(TIPO_NECESIDAD[n.tipo].label)}</span>
                 </span>
                 {(cantidad || n.recurrente) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {cantidad && <span>Cantidad: {cantidad}</span>}
+                    {cantidad && <span><Texto>{"Cantidad: "}</Texto>{tr(cantidad)}</span>}
                     {n.recurrente && (
                       <span className="inline-flex items-center gap-1">
-                        <Repeat size={14} aria-hidden /> Recurrente
-                      </span>
+                        <Repeat size={14} aria-hidden /><Texto>{" Recurrente"}</Texto></span>
                     )}
                   </span>
                 )}
                 {(n.estado === 'satisfecha' || n.estado === 'inactiva') && (n.resueltaEn || n.motivoResolucion) && (
                   <span className="text-success-700">
-                    {n.resueltaEn ? `Resuelta el ${fechaCorta(n.resueltaEn)}` : 'Cerrada'}
-                    {n.motivoResolucion ? `: ${n.motivoResolucion}` : ''}
+                    {tr(n.resueltaEn ? `Resuelta el ${fechaCorta(n.resueltaEn)}` : 'Cerrada')}
+                    {tr(n.motivoResolucion ? `: ${n.motivoResolucion}` : '')}
                   </span>
                 )}
               </>
@@ -74,7 +75,7 @@ export function PestanaNecesidades({ adultoId, base, nombres }: Props) {
 export function PestanaVisitas({ adultoId, base, nombres }: Props) {
   const consulta = useVisitasFamiliar(adultoId)
   if (consulta.estado !== 'listo') return <SinDatos consulta={consulta} />
-  if (consulta.datos.length === 0) return <EmptyState title="Sin visitas" text={`${nombres} aún no tiene visitas registradas.`} />
+  if (consulta.datos.length === 0) return <EmptyState title={tr("Sin visitas")} text={`${nombres} aún no tiene visitas registradas.`} />
   return (
     <div className="grid-auto">
       {consulta.datos.map((v) => (
@@ -82,7 +83,7 @@ export function PestanaVisitas({ adultoId, base, nombres }: Props) {
           key={v.id}
           to={`${base}/visitas/${v.id}?adulto=${adultoId}`}
           fecha={`${fechaCorta(v.fecha)} · ${v.inicio ? hora12(v.inicio) : hhmmA12(v.horaPautada)}`}
-          titulo={v.razon || v.tipo}
+          titulo={tr(v.razon || v.tipo)}
           detalle={v.visitante ? `Visitante: ${v.visitante}` : `Responsable: ${v.responsable}`}
           estado={ESTADO_VISITA[v.estado]}
           pendienteSync={v.pendienteSync}
@@ -91,13 +92,12 @@ export function PestanaVisitas({ adultoId, base, nombres }: Props) {
               <>
                 {v.compartida && (
                   <span className="inline-flex items-center gap-1.5 text-muted">
-                    <Users size={14} aria-hidden /> Visita compartida con otros adultos del hogar
-                  </span>
+                    <Users size={14} aria-hidden /><Texto>{" Visita compartida con otros adultos del hogar"}</Texto></span>
                 )}
                 {v.observacion && (
                   <span className="line-clamp-2">
                     <HeartHandshake size={14} className="inline -mt-0.5 mr-1 text-navy" aria-hidden />
-                    <span className="font-semibold">Observación: </span>
+                    <span className="font-semibold"><Texto>{"Observación: "}</Texto></span>
                     {v.observacion}
                   </span>
                 )}

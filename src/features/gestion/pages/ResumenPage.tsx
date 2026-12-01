@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ResumenPage.tsx — Módulo de Seguimiento (RF-07 · CU-11): vista consolidada de los casos activos de la
  * cuenta con su prioridad (riesgo + alertas abiertas) y su estado de atención. Se ordena por prioridad (por
@@ -66,14 +68,13 @@ function PrioridadBadge({ prioridad }: { prioridad: Prioridad }) {
   const v = PRIORIDAD_VISUAL[prioridad]
   return (
     <span data-testid="prioridad-caso" className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[11px] font-bold uppercase leading-4 whitespace-nowrap', v.clase)}>
-      <v.Icono size={12} strokeWidth={3} aria-hidden />
-      Prioridad {PRIORIDAD_TEXTO[prioridad]}
+      <v.Icono size={12} strokeWidth={3} aria-hidden /><Texto>{"Prioridad "}</Texto>{tr(PRIORIDAD_TEXTO[prioridad])}
     </span>
   )
 }
 
 function EstadoBadge({ estado }: { estado: EstadoAtencion }) {
-  return <span data-testid="estado-atencion" className={cn('inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold whitespace-nowrap', ESTADO_CLASE[estado])}>{ESTADO_ATENCION_TEXTO[estado]}</span>
+  return <span data-testid="estado-atencion" className={cn('inline-flex items-center px-2 py-0.5 rounded-xl text-xs font-semibold whitespace-nowrap', ESTADO_CLASE[estado])}>{tr(ESTADO_ATENCION_TEXTO[estado])}</span>
 }
 
 /** "02/11/2026 · hace 4 días" o "Aún sin visitas realizadas". */
@@ -83,8 +84,8 @@ const textoVisita = (c: CasoResumen) =>
 function Kpi({ etiqueta, valor, peligro }: { etiqueta: string; valor: number; peligro?: boolean }) {
   return (
     <div className="flex flex-col justify-between gap-1 min-h-[76px] p-3 rounded-md bg-surface shadow-1">
-      <span className="text-xs font-semibold text-ink-2 leading-tight">{etiqueta}</span>
-      <span className={cn('text-[28px] font-bold leading-none', peligro && valor > 0 ? 'text-danger' : 'text-ink')}>{valor}</span>
+      <span className="text-xs font-semibold text-ink-2 leading-tight">{tr(etiqueta)}</span>
+      <span className={cn('text-[28px] font-bold leading-none', peligro && valor > 0 ? 'text-danger' : 'text-ink')}>{tr(valor)}</span>
     </div>
   )
 }
@@ -94,14 +95,13 @@ function Personal({ c, compacto }: { c: CasoResumen; compacto?: boolean }) {
   if (c.personal === 0)
     return (
       <span data-testid="personal-asignado" data-personal="0" className="inline-flex items-center gap-1 text-xs font-semibold text-warning-700">
-        <UserX size={14} aria-hidden /> Sin personal asignado
-      </span>
+        <UserX size={14} aria-hidden /><Texto>{" Sin personal asignado"}</Texto></span>
     )
   return (
     <span data-testid="personal-asignado" data-personal={c.personal} className="inline-flex flex-wrap items-center gap-x-1.5 text-xs text-ink-2">
       <Users size={14} className="flex-none text-navy" aria-hidden />
-      <b className="text-ink whitespace-nowrap">{compacto ? `${c.personal} ${c.personal === 1 ? 'asignado' : 'asignados'}` : plural(c.personal, 'persona asignada', 'personas asignadas')}</b>
-      {!compacto && <span className="text-muted">({detallePersonal(c)})</span>}
+      <b className="text-ink whitespace-nowrap">{tr(compacto ? `${c.personal} ${c.personal === 1 ? 'asignado' : 'asignados'}` : plural(c.personal, 'persona asignada', 'personas asignadas'))}</b>
+      {!compacto && <span className="text-muted">({tr(detallePersonal(c))})</span>}
     </span>
   )
 }
@@ -113,7 +113,7 @@ function Tarjeta({ c, base }: { c: CasoResumen; base: string }) {
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-0.5 min-w-0 leading-tight">
             <strong className="text-base font-bold wrap-anywhere">{c.nombre}</strong>
-            <small className="text-xs text-muted">{c.zona}</small>
+            <small className="text-xs text-muted">{tr(c.zona)}</small>
           </div>
           <RiesgoBadge riesgo={c.riesgo} />
         </div>
@@ -121,27 +121,27 @@ function Tarjeta({ c, base }: { c: CasoResumen; base: string }) {
           <PrioridadBadge prioridad={c.prioridad} />
           <EstadoBadge estado={c.estado} />
         </div>
-        <p className="text-xs text-muted">{c.motivos.join(' · ')}</p>
+        <p className="text-xs text-muted">{tr(c.motivos.join(' · '))}</p>
         <Personal c={c} />
         <dl className="grid grid-cols-3 gap-2 pt-3 border-t border-surface-2 text-center">
           <div className={cn('flex flex-col gap-0.5', c.visitaVencida && 'text-danger')}>
-            <dt className="text-[11px] text-muted">Días sin visita</dt>
+            <dt className="text-[11px] text-muted"><Texto>{"Días sin visita"}</Texto></dt>
             <dd className="text-lg font-bold inline-flex items-center justify-center gap-1">
               {c.visitaVencida && <CalendarX size={16} aria-hidden />}
-              {c.diasSinVisita}
+              {tr(c.diasSinVisita)}
             </dd>
           </div>
           <div className="flex flex-col gap-0.5">
-            <dt className="text-[11px] text-muted">Necesidades</dt>
-            <dd className="text-lg font-bold">{c.necesidadesPendientes}</dd>
+            <dt className="text-[11px] text-muted"><Texto>{"Necesidades"}</Texto></dt>
+            <dd className="text-lg font-bold">{tr(c.necesidadesPendientes)}</dd>
           </div>
           <div className={cn('flex flex-col gap-0.5', c.alertasAbiertas > 0 && 'text-danger')}>
-            <dt className="text-[11px] text-muted">Alertas abiertas</dt>
-            <dd className="text-lg font-bold">{c.alertasAbiertas}</dd>
+            <dt className="text-[11px] text-muted"><Texto>{"Alertas abiertas"}</Texto></dt>
+            <dd className="text-lg font-bold">{tr(c.alertasAbiertas)}</dd>
           </div>
         </dl>
         <span className="flex items-center justify-between gap-2 min-h-12 -mb-2 text-sm">
-          <span className="text-ink-2">Última visita realizada: {textoVisita(c)}</span>
+          <span className="text-ink-2"><Texto>{"Última visita realizada: "}</Texto>{tr(textoVisita(c))}</span>
           <ArrowRight size={18} className="text-navy flex-none" aria-hidden />
         </span>
       </Link>
@@ -155,14 +155,14 @@ function Tabla({ casos, base }: { casos: CasoResumen[]; base: string }) {
       <table className="w-full text-sm">
         <thead className="bg-surface-2 text-left text-xs uppercase tracking-wide text-ink-2">
           <tr>
-            <th scope="col" className="px-3 py-3">Caso</th>
-            <th scope="col" className="px-2 py-3">Prioridad</th>
-            <th scope="col" className="px-2 py-3">Estado de atención</th>
-            <th scope="col" className="px-2 py-3">Riesgo</th>
-            <th scope="col" className="px-2 py-3">Última visita realizada</th>
-            <th scope="col" className="px-2 py-3">Personal asignado</th>
-            <th scope="col" className="px-2 py-3 text-center">Necesidades</th>
-            <th scope="col" className="px-2 py-3 text-center">Alertas</th>
+            <th scope="col" className="px-3 py-3"><Texto>{"Caso"}</Texto></th>
+            <th scope="col" className="px-2 py-3"><Texto>{"Prioridad"}</Texto></th>
+            <th scope="col" className="px-2 py-3"><Texto>{"Estado de atención"}</Texto></th>
+            <th scope="col" className="px-2 py-3"><Texto>{"Riesgo"}</Texto></th>
+            <th scope="col" className="px-2 py-3"><Texto>{"Última visita realizada"}</Texto></th>
+            <th scope="col" className="px-2 py-3"><Texto>{"Personal asignado"}</Texto></th>
+            <th scope="col" className="px-2 py-3 text-center"><Texto>{"Necesidades"}</Texto></th>
+            <th scope="col" className="px-2 py-3 text-center"><Texto>{"Alertas"}</Texto></th>
           </tr>
         </thead>
         <tbody>
@@ -171,8 +171,8 @@ function Tabla({ casos, base }: { casos: CasoResumen[]; base: string }) {
               <th scope="row" className={cn('min-w-44 px-3 py-2 text-left font-normal border-l-4', PRIORIDAD_VISUAL[c.prioridad].borde)}>
                 <Link to={`${base}/adultos/${c.id}`} className="flex flex-col justify-center min-h-12 font-semibold text-navy hover:underline">
                   {c.nombre}
-                  <small className="text-xs font-normal text-ink-2">{c.zona}</small>
-                  <small className="text-xs font-normal text-muted">{c.motivos.join(' · ')}</small>
+                  <small className="text-xs font-normal text-ink-2">{tr(c.zona)}</small>
+                  <small className="text-xs font-normal text-muted">{tr(c.motivos.join(' · '))}</small>
                 </Link>
               </th>
               <td className="px-2 py-2">
@@ -185,25 +185,25 @@ function Tabla({ casos, base }: { casos: CasoResumen[]; base: string }) {
                 <RiesgoBadge riesgo={c.riesgo} />
               </td>
               <td className={cn('px-2 py-2 whitespace-nowrap', c.visitaVencida && 'text-danger font-semibold')}>
-                {c.ultimaVisita ? fechaCorta(c.ultimaVisita) : 'Nunca'}
-                <span className="block text-xs">{c.ultimaVisita ? `${plural(c.diasSinVisita, 'día', 'días')} sin visita` : 'Sin visitas realizadas'}</span>
+                {tr(c.ultimaVisita ? fechaCorta(c.ultimaVisita) : 'Nunca')}
+                <span className="block text-xs">{tr(c.ultimaVisita ? `${plural(c.diasSinVisita, 'día', 'días')} sin visita` : 'Sin visitas realizadas')}</span>
               </td>
               <td className="min-w-28 px-2 py-2">
                 <div className="flex flex-col gap-0.5">
                   <Personal c={c} compacto />
-                  {c.personal > 0 && <span className="text-xs text-muted">{detallePersonal(c)}</span>}
+                  {c.personal > 0 && <span className="text-xs text-muted">{tr(detallePersonal(c))}</span>}
                 </div>
               </td>
               <td className="px-2 py-2 text-center">
                 <span className="inline-flex items-center gap-1">
                   {c.necesidadesPendientes > 0 && <HandHelping size={14} className="text-warning-700" aria-hidden />}
-                  {c.necesidadesPendientes}
+                  {tr(c.necesidadesPendientes)}
                 </span>
               </td>
               <td className={cn('px-2 py-2 text-center', c.alertasAbiertas > 0 && 'text-danger font-bold')}>
                 <span className="inline-flex items-center gap-1">
                   {c.alertasAbiertas > 0 && <Bell size={14} aria-hidden />}
-                  {c.alertasAbiertas}
+                  {tr(c.alertasAbiertas)}
                 </span>
               </td>
             </tr>
@@ -217,7 +217,7 @@ function Tabla({ casos, base }: { casos: CasoResumen[]; base: string }) {
 function Lista({ casos, base }: { casos: CasoResumen[]; base: string }) {
   return (
     <>
-      <ul className="grid-auto lg:hidden" aria-label="Casos activos">
+      <ul className="grid-auto lg:hidden" aria-label={tr("Casos activos")}>
         {casos.map((c) => (
           <Tarjeta key={c.id} c={c} base={base} />
         ))}
@@ -292,27 +292,27 @@ export default function ResumenPage() {
   const filtrando = hayFiltrosResumen(efectivos)
 
   return (
-    <Page title="Resumen de seguimiento" back={back} hideAvatar wide>
+    <Page title={tr("Resumen de seguimiento")} back={back} hideAvatar wide>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Kpi etiqueta="Casos activos" valor={kpi.activos} />
-        <Kpi etiqueta="Prioridad alta" valor={kpi.prioridadAlta} peligro />
-        <Kpi etiqueta="Alertas pendientes" valor={kpi.alertasPendientes} peligro />
-        <Kpi etiqueta={`Más de ${umbral} días sin visita`} valor={kpi.visitaVencida} peligro />
-        <Kpi etiqueta="Necesidades pendientes" valor={kpi.necesidadesPendientes} />
-        <Kpi etiqueta="Sin personal asignado" valor={kpi.sinPersonal} peligro />
+        <Kpi etiqueta={tr("Casos activos")} valor={kpi.activos} />
+        <Kpi etiqueta={tr("Prioridad alta")} valor={kpi.prioridadAlta} peligro />
+        <Kpi etiqueta={tr("Alertas pendientes")} valor={kpi.alertasPendientes} peligro />
+        <Kpi etiqueta={tr(`Más de ${umbral} días sin visita`)} valor={kpi.visitaVencida} peligro />
+        <Kpi etiqueta={tr("Necesidades pendientes")} valor={kpi.necesidadesPendientes} />
+        <Kpi etiqueta={tr("Sin personal asignado")} valor={kpi.sinPersonal} peligro />
       </div>
 
       <div className="flex flex-col gap-3 p-4 rounded-md bg-surface shadow-1">
         <SearchInput
           value={filtros.busqueda}
           onChange={(e) => set('busqueda', e.target.value)}
-          placeholder="Buscar por nombre o sector"
-          aria-label="Buscar casos por nombre, sector o municipio"
+          placeholder={tr("Buscar por nombre o sector")}
+          aria-label={tr("Buscar casos por nombre, sector o municipio")}
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="sm:w-72">
             <SelectField
-              label="Ordenar por"
+              label={tr("Ordenar por")}
               value={criterio}
               onChange={(e) => {
                 setCriterio(e.target.value as CriterioOrden)
@@ -321,83 +321,77 @@ export default function ResumenPage() {
               options={CRITERIOS_ORDEN}
               help={
                 <>
-                  <b>Prioridad:</b> Alta = alerta prioritaria o de emergencia abierta, o riesgo alto · Media = alerta de seguimiento o necesidad abierta, necesidades pendientes o riesgo medio ·
-                  Baja = resto. A igual prioridad se ordena por estado, alertas abiertas y riesgo. <b>Fecha de última visita:</b> cuenta solo las visitas realizadas; primero quienes llevan más
-                  tiempo sin visita o nunca fueron visitados.
-                </>
+                  <b><Texto>{"Prioridad:"}</Texto></b><Texto>{" Alta = alerta prioritaria o de emergencia abierta, o riesgo alto · Media = alerta de seguimiento o necesidad abierta, necesidades pendientes o riesgo medio · Baja = resto. A igual prioridad se ordena por estado, alertas abiertas y riesgo. "}</Texto><b><Texto>{"Fecha de última visita:"}</Texto></b><Texto>{" cuenta solo las visitas realizadas; primero quienes llevan más tiempo sin visita o nunca fueron visitados."}</Texto></>
               }
             />
           </div>
-          <Button size="sm" variant="outline" icon={<ArrowDownUp size={18} aria-hidden />} onClick={() => setInvertir((v) => !v)} className="whitespace-nowrap">
-            Orden: {sentido}
-            <span className="sr-only"> (activar para invertir el orden)</span>
+          <Button size="sm" variant="outline" icon={<ArrowDownUp size={18} aria-hidden />} onClick={() => setInvertir((v) => !v)} className="whitespace-nowrap"><Texto>{"Orden: "}</Texto>{tr(sentido)}
+            <span className="sr-only"><Texto>{" (activar para invertir el orden)"}</Texto></span>
           </Button>
-          <Switch checked={agrupar} onChange={setAgrupar} label={<span className="font-semibold">Agrupar por estado de atención</span>} />
+          <Switch checked={agrupar} onChange={setAgrupar} label={<span className="font-semibold"><Texto>{"Agrupar por estado de atención"}</Texto></span>} />
         </div>
       </div>
 
       <FilaFiltros>
         <FilterChip<'' | EstadoAtencion>
-          etiqueta="Estado"
+          etiqueta={tr("Estado")}
           icono={<ListFilter size={16} aria-hidden />}
           value={efectivos.estado}
           onChange={(v) => set('estado', v)}
           opciones={[{ value: '', label: 'Todos' }, ...ESTADOS_ATENCION.map((e) => ({ value: e.value, label: e.label }))]}
         />
         <FilterChip<'' | Prioridad>
-          etiqueta="Prioridad"
+          etiqueta={tr("Prioridad")}
           icono={<CircleAlert size={16} aria-hidden />}
           value={efectivos.prioridad}
           onChange={(v) => set('prioridad', v)}
           opciones={[{ value: '', label: 'Todas' }, ...(Object.keys(PRIORIDAD_TEXTO) as Prioridad[]).map((p) => ({ value: p, label: PRIORIDAD_TEXTO[p] }))]}
         />
         <FilterChip<'' | Riesgo>
-          etiqueta="Riesgo"
+          etiqueta={tr("Riesgo")}
           icono={<ShieldAlert size={16} aria-hidden />}
           value={efectivos.riesgo}
           onChange={(v) => set('riesgo', v)}
           opciones={[{ value: '', label: 'Todos' }, ...(Object.keys(RIESGO_TEXTO) as Riesgo[]).map((r) => ({ value: r, label: RIESGO_TEXTO[r] }))]}
         />
         <FilterChip
-          etiqueta="Municipio"
+          etiqueta={tr("Municipio")}
           icono={<MapPin size={16} aria-hidden />}
           value={municipio}
           onChange={(m) => setFiltros((f) => ({ ...f, municipio: m, sector: '' }))}
           opciones={[{ value: '', label: 'Todos' }, ...municipios]}
         />
-        <FilterChip etiqueta="Sector" value={efectivos.sector} onChange={(v) => set('sector', v)} opciones={[{ value: '', label: 'Todos' }, ...sectores.map((z) => ({ value: z, label: z }))]} />
-        <FilterChip etiqueta="Asignado a" icono={<UserCheck size={16} aria-hidden />} value={efectivos.asignacion} onChange={(v) => set('asignacion', v)} opciones={opcionesAsignacion} />
+        <FilterChip etiqueta={tr("Sector")} value={efectivos.sector} onChange={(v) => set('sector', v)} opciones={[{ value: '', label: 'Todos' }, ...sectores.map((z) => ({ value: z, label: z }))]} />
+        <FilterChip etiqueta={tr("Asignado a")} icono={<UserCheck size={16} aria-hidden />} value={efectivos.asignacion} onChange={(v) => set('asignacion', v)} opciones={opcionesAsignacion} />
         {filtrando && (
-          <button type="button" className="min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-2" onClick={() => setFiltros(FILTROS_RESUMEN_INICIALES)}>
-            Quitar filtros
-          </button>
+          <button type="button" className="min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-2" onClick={() => setFiltros(FILTROS_RESUMEN_INICIALES)}><Texto>{"Quitar filtros"}</Texto></button>
         )}
       </FilaFiltros>
 
       <p className="flex flex-wrap items-center gap-x-1 -my-2 text-sm text-ink-2" aria-live="polite">
         <span>
-          {filtrando ? `${casos.length} de ${plural(todos.length, 'caso activo', 'casos activos')}` : plural(casos.length, 'caso activo', 'casos activos')} · ordenados por {criterioTexto} ({sentido})
+          {tr(filtrando ? `${casos.length} de ${plural(todos.length, 'caso activo', 'casos activos')}` : plural(casos.length, 'caso activo', 'casos activos'))}<Texto>{" · ordenados por "}</Texto>{tr(criterioTexto)} ({tr(sentido)})
         </span>
-        <HelpTip label="Ayuda: estados de atención">
+        <HelpTip label={tr("Ayuda: estados de atención")}>
           {ESTADOS_ATENCION.map((e) => (
             <span key={e.value} className="block">
-              <b>{e.label}:</b> {e.descripcion}
+              <b>{tr(e.label)}:</b> {e.descripcion}
             </span>
           ))}
         </HelpTip>
-        <span className="text-xs text-muted">· Actualizado a las {hora12(actualizado)}</span>
+        <span className="text-xs text-muted"><Texto>{"· Actualizado a las "}</Texto>{tr(hora12(actualizado))}</span>
       </p>
 
       {todos.length === 0 ? (
-        <EmptyState title="No hay casos activos" text="Cuando registres perfiles de adultos mayores activos aparecerán aquí con su prioridad y estado." />
+        <EmptyState title={tr("No hay casos activos")} text="Cuando registres perfiles de adultos mayores activos aparecerán aquí con su prioridad y estado." />
       ) : casos.length === 0 ? (
-        <EmptyState title="Ningún caso coincide con la búsqueda" text="Prueba con otro nombre o quita algún filtro." />
+        <EmptyState title={tr("Ningún caso coincide con la búsqueda")} text="Prueba con otro nombre o quita algún filtro." />
       ) : agrupar ? (
         grupos.map((g) => (
           <section key={g.value} className="flex flex-col gap-3" aria-labelledby={`grupo-${g.value}`}>
             <h2 id={`grupo-${g.value}`} className="flex items-center gap-2 text-lg font-bold">
               <EstadoBadge estado={g.value} />
-              <span className="text-sm font-normal text-ink-2">{plural(g.casos.length, 'caso', 'casos')}</span>
+              <span className="text-sm font-normal text-ink-2">{tr(plural(g.casos.length, 'caso', 'casos'))}</span>
             </h2>
             <Lista casos={g.casos} base={base} />
           </section>

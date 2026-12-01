@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AdultoEditarPage.tsx — Editar perfil de adulto mayor (CU-03 · RF-01): Envejeciente, contacto principal y
  * clasificación de riesgo (un cambio de nivel queda en Env_Riesgo); desactivar / reactivar (Env_Estado) y
@@ -30,7 +32,7 @@ export default function AdultoEditarPage() {
 
   if (!adulto) {
     return (
-      <Page title="Editar perfil" back={`${base}/adultos`} hideAvatar>
+      <Page title={tr("Editar perfil")} back={`${base}/adultos`} hideAvatar>
         <NoEncontrado volverA={`${base}/adultos`} que="este perfil" />
       </Page>
     )
@@ -76,15 +78,15 @@ function Editar({ adulto }: { adulto: Adulto }) {
   }
 
   return (
-    <Page title="Editar perfil" back={back} hideAvatar>
+    <Page title={tr("Editar perfil")} back={back} hideAvatar>
       {adulto.anonimizado ? (
-        <NotaInfo tono="aviso">Este perfil fue anonimizado según la política de retención y ya no se puede editar.</NotaInfo>
+        <NotaInfo tono="aviso"><Texto>{"Este perfil fue anonimizado según la política de retención y ya no se puede editar."}</Texto></NotaInfo>
       ) : (
         <AdultoForm
           claveBorrador={`adulto:editar:${adulto.id}`}
           inicial={inicial}
           idActual={adulto.id}
-          titulo={`Editar a ${nombreAdulto(adulto)}`}
+          titulo={tr(`Editar a ${nombreAdulto(adulto)}`)}
           enviarTexto="Guardar"
           onGuardar={(d) => actualizarAdulto(user, adulto.id, d)}
           onExito={() => {
@@ -96,23 +98,21 @@ function Editar({ adulto }: { adulto: Adulto }) {
       )}
 
       {(puedeEstado || puedeAnonimizar) && (
-        <Seccion titulo="Estado del perfil" id="estado-perfil" className="w-full max-w-form mx-auto pt-4 border-t border-line-soft" accion={<Badge tone={inactivo ? 'neutral' : 'success'}>{inactivo ? 'Inactivo' : 'Activo'}</Badge>}>
+        <Seccion titulo={tr("Estado del perfil")} id="estado-perfil" className="w-full max-w-form mx-auto pt-4 border-t border-line-soft" accion={<Badge tone={inactivo ? 'neutral' : 'success'}>{tr(inactivo ? 'Inactivo' : 'Activo')}</Badge>}>
           <p className="text-sm text-ink-2">
-            {inactivo
+            {tr(inactivo
               ? 'El perfil está inactivo: no aparece en el resumen ni genera alertas. Su historial se conserva.'
-              : 'Desactiva el perfil si la persona ya no recibe seguimiento (mudanza, fallecimiento, baja voluntaria). Su historial se conserva.'}
+              : 'Desactiva el perfil si la persona ya no recibe seguimiento (mudanza, fallecimiento, baja voluntaria). Su historial se conserva.')}
           </p>
-          {!enLinea && <p className="text-sm text-warning-700 font-semibold">Sin conexión: estas acciones necesitan internet.</p>}
+          {!enLinea && <p className="text-sm text-warning-700 font-semibold"><Texto>{"Sin conexión: estas acciones necesitan internet."}</Texto></p>}
           <div className="grid gap-3 sm:grid-cols-2">
             {puedeEstado && (
               <Button variant={inactivo ? 'soft' : 'danger-soft'} disabled={!enLinea} icon={inactivo ? <Power size={20} aria-hidden /> : <PowerOff size={20} aria-hidden />} onClick={() => setConfirmar('estado')}>
-                {inactivo ? 'Reactivar perfil' : 'Desactivar perfil'}
+                {tr(inactivo ? 'Reactivar perfil' : 'Desactivar perfil')}
               </Button>
             )}
             {puedeAnonimizar && (
-              <Button variant="danger" disabled={!enLinea} icon={<EyeOff size={20} aria-hidden />} onClick={() => setConfirmar('anonimizar')}>
-                Anonimizar perfil
-              </Button>
+              <Button variant="danger" disabled={!enLinea} icon={<EyeOff size={20} aria-hidden />} onClick={() => setConfirmar('anonimizar')}><Texto>{"Anonimizar perfil"}</Texto></Button>
             )}
           </div>
         </Seccion>
@@ -121,47 +121,38 @@ function Editar({ adulto }: { adulto: Adulto }) {
       <Sheet
         open={confirmar === 'estado'}
         onClose={cerrar}
-        title={inactivo ? 'Reactivar perfil' : 'Desactivar perfil'}
+        title={tr(inactivo ? 'Reactivar perfil' : 'Desactivar perfil')}
         footer={
           <>
-            <Button variant="outline" onClick={cerrar}>
-              Cancelar
-            </Button>
+            <Button variant="outline" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>
             <Button variant={inactivo ? 'primary' : 'danger'} onClick={cambiarEstado}>
-              {inactivo ? 'Reactivar' : 'Desactivar'}
+              {tr(inactivo ? 'Reactivar' : 'Desactivar')}
             </Button>
           </>
         }
       >
         <p>
-          {inactivo
+          {tr(inactivo
             ? `${nombreAdulto(adulto)} volverá a aparecer en el resumen de seguimiento, en los reportes y en las reglas de alertas.`
-            : `${nombreAdulto(adulto)} dejará de aparecer en el resumen de seguimiento y no generará nuevas alertas; las alertas automáticas abiertas se cerrarán. Su historial se conserva y puedes reactivarlo cuando quieras.`}
+            : `${nombreAdulto(adulto)} dejará de aparecer en el resumen de seguimiento y no generará nuevas alertas; las alertas automáticas abiertas se cerrarán. Su historial se conserva y puedes reactivarlo cuando quieras.`)}
         </p>
       </Sheet>
 
       <Sheet
         open={confirmar === 'anonimizar'}
         onClose={cerrar}
-        title="Anonimizar perfil"
+        title={tr("Anonimizar perfil")}
         footer={
           <>
-            <Button variant="outline" onClick={cerrar}>
-              Cancelar
-            </Button>
-            <Button variant="danger" disabled={!entendido} onClick={anonimizar}>
-              Anonimizar
-            </Button>
+            <Button variant="outline" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>
+            <Button variant="danger" disabled={!entendido} onClick={anonimizar}><Texto>{"Anonimizar"}</Texto></Button>
           </>
         }
       >
-        <p>
-          Se eliminarán de forma <b>permanente</b> los datos que identifican a {nombreAdulto(adulto)}: nombre, cédula, teléfono, dirección, contactos de emergencia, vínculos con
-          voluntarios y familiares, condición general, evaluación de riesgo, observaciones de visitas y riesgos, indicaciones y descripciones de necesidades.
-        </p>
-        <p className="text-sm text-ink-2">Las visitas, necesidades y alertas se conservan sin datos personales para las estadísticas (política de retención, SRS §8.2.2.3.4 f).</p>
-        <NotaInfo tono="aviso">Esta acción no se puede deshacer.</NotaInfo>
-        <Checkbox label="Entiendo que la anonimización es irreversible." checked={entendido} onChange={(e) => setEntendido(e.target.checked)} />
+        <p><Texto>{"Se eliminarán de forma "}</Texto><b><Texto>{"permanente"}</Texto></b><Texto>{" los datos que identifican a "}</Texto>{tr(nombreAdulto(adulto))}<Texto>{": nombre, cédula, teléfono, dirección, contactos de emergencia, vínculos con voluntarios y familiares, condición general, evaluación de riesgo, observaciones de visitas y riesgos, indicaciones y descripciones de necesidades."}</Texto></p>
+        <p className="text-sm text-ink-2"><Texto>{"Las visitas, necesidades y alertas se conservan sin datos personales para las estadísticas (política de retención, SRS §8.2.2.3.4 f)."}</Texto></p>
+        <NotaInfo tono="aviso"><Texto>{"Esta acción no se puede deshacer."}</Texto></NotaInfo>
+        <Checkbox label={tr("Entiendo que la anonimización es irreversible.")} checked={entendido} onChange={(e) => setEntendido(e.target.checked)} />
       </Sheet>
     </Page>
   )

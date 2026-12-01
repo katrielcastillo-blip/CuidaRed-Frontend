@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AgendaSeccion.tsx — Próximas tareas de la agenda del adulto mayor (tabla Tarea_agenda: Titulo_Tarea,
  * Fecha_programada, Hora_programada, Prioridad_Id, Estado, Cuidador_Id, Indicacion_Id, Requiere_evidencia,
@@ -46,23 +48,20 @@ export function AgendaSeccion({ adulto, base, gestiona, className }: { adulto: A
 
   return (
     <Seccion
-      titulo="Agenda de cuidado"
+      titulo={tr("Agenda de cuidado")}
       id="agenda"
       className={className}
       accion={
         gestiona &&
         adulto.estado === 'activo' && (
-          <ButtonLink size="sm" variant="light" className="whitespace-nowrap" to={`${base}/agenda/nueva?adulto=${adulto.id}`} icon={<CalendarPlus size={18} aria-hidden />}>
-            Nueva tarea
-          </ButtonLink>
+          <ButtonLink size="sm" variant="light" className="whitespace-nowrap" to={`${base}/agenda/nueva?adulto=${adulto.id}`} icon={<CalendarPlus size={18} aria-hidden />}><Texto>{"Nueva tarea"}</Texto></ButtonLink>
         )
       }
     >
       <p className="-mt-2 text-xs text-muted">
-        {proximas.length} pendiente(s){atrasadas > 0 ? ` · ${atrasadas} atrasada(s)` : ''} · {completadas} completada(s)
-      </p>
+        {tr(proximas.length)}<Texto>{" pendiente(s)"}</Texto>{tr(atrasadas > 0 ? ` · ${atrasadas} atrasada(s)` : '')} · {tr(completadas)}<Texto>{" completada(s)"}</Texto></p>
       {proximas.length === 0 ? (
-        <p className="text-sm text-muted">No hay tareas pendientes para este adulto.</p>
+        <p className="text-sm text-muted"><Texto>{"No hay tareas pendientes para este adulto."}</Texto></p>
       ) : (
         <ul className="flex flex-col gap-2">
           {proximas.slice(0, LIMITE).map((t) => {
@@ -72,27 +71,25 @@ export function AgendaSeccion({ adulto, base, gestiona, className }: { adulto: A
               <li key={t.id}>
                 <Link to={`${base}/agenda/${t.id}`} className="flex items-center gap-3 min-h-12 p-3 rounded-sm border border-line-soft bg-surface hover:shadow-1">
                   <span className="flex flex-col items-center justify-center flex-none w-16 py-1 rounded-sm bg-blue-100 text-navy leading-tight">
-                    <span className="text-xs font-semibold">{fechaCorta(t.fechaProgramada).slice(0, 5)}</span>
-                    <span className="text-[11px]">{hhmmA12(t.horaProgramada)}</span>
+                    <span className="text-xs font-semibold">{tr(fechaCorta(t.fechaProgramada).slice(0, 5))}</span>
+                    <span className="text-[11px]">{tr(hhmmA12(t.horaProgramada))}</span>
                   </span>
                   <span className="flex flex-col flex-1 min-w-0 gap-1">
-                    <strong className="text-sm text-ink wrap-anywhere">{t.titulo}</strong>
+                    <strong className="text-sm text-ink wrap-anywhere">{tr(t.titulo)}</strong>
                     <span className="text-xs text-muted">
-                      {responsable(t.cuidadorId)}
-                      {indicacion ? ` · ${indicacion.titulo}` : ''}
+                      {tr(responsable(t.cuidadorId))}
+                      {tr(indicacion ? ` · ${indicacion.titulo}` : '')}
                     </span>
                     <span className="flex flex-wrap items-center gap-1">
-                      <Badge tone={TONO_PRIORIDAD[t.prioridad]}>Prioridad {nombreCatalogo(prioridades, t.prioridad)}</Badge>
-                      {atrasada ? <Badge tone="danger">Atrasada</Badge> : <Badge tone="neutral">{ESTADO_TAREA_TEXTO[t.estado]}</Badge>}
+                      <Badge tone={TONO_PRIORIDAD[t.prioridad]}><Texto>{"Prioridad "}</Texto>{tr(nombreCatalogo(prioridades, t.prioridad))}</Badge>
+                      {atrasada ? <Badge tone="danger"><Texto>{"Atrasada"}</Texto></Badge> : <Badge tone="neutral">{tr(ESTADO_TAREA_TEXTO[t.estado])}</Badge>}
                       {t.requiereEvidencia && (
                         <span className="inline-flex items-center gap-1 text-xs text-ink-2">
-                          <Camera size={13} aria-hidden /> Evidencia
-                        </span>
+                          <Camera size={13} aria-hidden /><Texto>{" Evidencia"}</Texto></span>
                       )}
                       {t.repetitiva && (
                         <span className="inline-flex items-center gap-1 text-xs text-ink-2">
-                          <Repeat size={13} aria-hidden /> Diaria
-                        </span>
+                          <Repeat size={13} aria-hidden /><Texto>{" Diaria"}</Texto></span>
                       )}
                     </span>
                   </span>
@@ -104,9 +101,7 @@ export function AgendaSeccion({ adulto, base, gestiona, className }: { adulto: A
         </ul>
       )}
       {proximas.length > LIMITE && (
-        <Link to={`${base}/agenda`} className="inline-flex items-center min-h-12 text-sm font-semibold text-navy underline underline-offset-2">
-          Ver las {proximas.length} tareas en la agenda
-        </Link>
+        <Link to={`${base}/agenda`} className="inline-flex items-center min-h-12 text-sm font-semibold text-navy underline underline-offset-2"><Texto>{"Ver las "}</Texto>{tr(proximas.length)}<Texto>{" tareas en la agenda"}</Texto></Link>
       )}
     </Seccion>
   )

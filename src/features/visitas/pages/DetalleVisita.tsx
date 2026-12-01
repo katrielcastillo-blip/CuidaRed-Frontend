@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * DetalleVisita.tsx — Detalle de una visita comunitaria (CU-06 · RF-02): motivo (Visit_razon), fecha, hora
  * pautada, hora de inicio y fin (Visit_HoraInicio/Fin), responsable (RegistroVisita.User_Id), autorizada por
@@ -46,7 +48,7 @@ export function DetalleVisita() {
   const adulto = useMemo(() => adultos.find((a) => a.id === visita?.adultoId), [adultos, visita])
 
   if (!user) return null
-  if (!visita || !adulto || !puede(user, 'visitas:ver') || !alcanzaAdulto(user, adulto)) return <NoEncontrado titulo={TITULO} />
+  if (!visita || !adulto || !puede(user, 'visitas:ver') || !alcanzaAdulto(user, adulto)) return <NoEncontrado titulo={tr(TITULO)} />
   return <Contenido visita={visita} adulto={adulto} user={user} />
 }
 
@@ -113,71 +115,68 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
   const verificados = new Set(visita.checklist ?? [])
 
   return (
-    <Page title={TITULO} back wide>
+    <Page title={tr(TITULO)} back wide>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <div className="flex flex-col gap-6 min-w-0">
           <AdultoHeader adulto={adulto} badge="final" enlace={{ to: `${base}/adultos/${adulto.id}`, texto: 'Ver perfil' }} />
 
           <Card className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl font-bold text-ink">{visita.tipo}</h2>
+              <h2 className="text-xl font-bold text-ink">{tr(visita.tipo)}</h2>
               <SyncBadge visible={!!visita.pendienteSync} />
             </div>
-            <EstadoPunto dot={estado.dot}>{estado.label}</EstadoPunto>
+            <EstadoPunto dot={estado.dot}>{tr(estado.label)}</EstadoPunto>
             <div className="grid grid-cols-2 gap-4">
               <div className="col-span-2">
-                <Datum label="Motivo de la visita" value={visita.razon?.trim() || 'No indicado'} />
+                <Datum label={tr("Motivo de la visita")} value={visita.razon?.trim() || 'No indicado'} />
               </div>
-              <Datum label="Fecha" value={fechaCorta(visita.fecha)} />
-              <Datum label="Hora pautada" value={hhmmA12(visita.horaPautada)} />
-              <Datum label="Hora de inicio" value={visita.inicio ? hora12(visita.inicio) : '—'} />
-              <Datum label="Hora de fin" value={visita.fin ? hora12(visita.fin) : '—'} />
+              <Datum label={tr("Fecha")} value={fechaCorta(visita.fecha)} />
+              <Datum label={tr("Hora pautada")} value={hhmmA12(visita.horaPautada)} />
+              <Datum label={tr("Hora de inicio")} value={visita.inicio ? hora12(visita.inicio) : '—'} />
+              <Datum label={tr("Hora de fin")} value={visita.fin ? hora12(visita.fin) : '—'} />
               {visita.fin && fechaCorta(visita.fin) !== fechaCorta(visita.fecha) && (
                 <div className="col-span-2">
-                  <Datum label="Registrada el" value={fechaCorta(visita.fin)} />
+                  <Datum label={tr("Registrada el")} value={fechaCorta(visita.fin)} />
                 </div>
               )}
               {/* Visita de un visitante externo autorizado: el responsable ante la cuenta es quien la autorizó. */}
               {visita.visitante && (
                 <div className="col-span-2">
-                  <Datum label="Visitante" value={visita.visitante.nombre} />
+                  <Datum label={tr("Visitante")} value={visita.visitante.nombre} />
                 </div>
               )}
               <div className="col-span-2">
-                <Datum label={visita.visitante ? 'Responsable ante la cuenta' : 'Responsable'} value={responsable ? nombreCompleto(responsable) : 'Sin asignar'} />
+                <Datum label={tr(visita.visitante ? 'Responsable ante la cuenta' : 'Responsable')} value={responsable ? nombreCompleto(responsable) : 'Sin asignar'} />
               </div>
               <div className="col-span-2">
-                <Datum label="Autorizada por" value={autorizo ? nombreCompleto(autorizo) : visita.autorizadaPor ? 'Usuario eliminado' : 'Sin autorización previa (visita registrada en campo)'} />
+                <Datum label={tr("Autorizada por")} value={autorizo ? nombreCompleto(autorizo) : visita.autorizadaPor ? 'Usuario eliminado' : 'Sin autorización previa (visita registrada en campo)'} />
               </div>
             </div>
           </Card>
 
           {visita.notas && (
-            <Panel titulo="Instrucciones" id="notas-titulo">
-              <Caja>{visita.notas}</Caja>
+            <Panel titulo={tr("Instrucciones")} id="notas-titulo">
+              <Caja>{tr(visita.notas)}</Caja>
             </Panel>
           )}
 
-          {visita.estado === 'cancelada' && <p className="text-muted">Esta visita fue cancelada.</p>}
+          {visita.estado === 'cancelada' && <p className="text-muted"><Texto>{"Esta visita fue cancelada."}</Texto></p>}
         </div>
 
         {visita.estado === 'completada' && (
           <div className="flex flex-col gap-6 min-w-0">
             {resultado && (
               <section className="flex flex-col gap-2" aria-labelledby="estado-adulto">
-                <h3 className="text-lg font-bold text-ink" id="estado-adulto">
-                  Estado del adulto
-                </h3>
+                <h3 className="text-lg font-bold text-ink" id="estado-adulto"><Texto>{"Estado del adulto"}</Texto></h3>
                 <p className={cn('inline-flex items-center gap-2 w-fit min-h-10 px-4 rounded-pill border font-bold', RESULTADO_TONO[resultado.tone])}>
                   <resultado.icon size={22} aria-hidden />
-                  {resultado.label}
+                  {tr(resultado.label)}
                 </p>
               </section>
             )}
 
             <section className="flex flex-col gap-2" aria-labelledby="checklist-titulo">
-              <h3 className="text-lg font-bold text-ink" id="checklist-titulo">
-                Aspectos verificados <span className="text-sm font-semibold text-muted">({verificados.size} de {ASPECTOS_VISITA.length})</span>
+              <h3 className="text-lg font-bold text-ink" id="checklist-titulo"><Texto>{"Aspectos verificados "}</Texto><span className="text-sm font-semibold text-muted">({tr(verificados.size)}<Texto>{" de "}</Texto>{tr(ASPECTOS_VISITA.length)})</span>
               </h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 m-0 p-0 list-none">
                 {ASPECTOS_VISITA.map((a) => {
@@ -191,15 +190,15 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
                       )}
                     >
                       {ok ? <Check size={18} strokeWidth={3} aria-hidden /> : <Minus size={18} aria-hidden />}
-                      <span>{a.label}</span>
-                      <span className="sr-only">{ok ? ': verificado' : ': no verificado'}</span>
+                      <span>{tr(a.label)}</span>
+                      <span className="sr-only">{tr(ok ? ': verificado' : ': no verificado')}</span>
                     </li>
                   )
                 })}
               </ul>
             </section>
 
-            <Panel titulo={visita.detallesAdicionales.length > 0 ? `Adultos visitados (${visita.detallesAdicionales.length + 1})` : 'Observaciones'} id="obs-titulo">
+            <Panel titulo={tr(visita.detallesAdicionales.length > 0 ? `Adultos visitados (${visita.detallesAdicionales.length + 1})` : 'Observaciones')} id="obs-titulo">
               {visita.detallesAdicionales.length === 0 ? (
                 <Caja>{visita.observaciones?.trim() || 'Sin observaciones registradas.'}</Caja>
               ) : (
@@ -225,10 +224,8 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
             </Panel>
 
             <section className="flex flex-col gap-2" aria-labelledby="evid-titulo">
-              <h3 className="text-lg font-bold text-ink" id="evid-titulo">
-                Evidencias
-              </h3>
-              {visita.evidencias.length > 0 ? <EvidenciasLista items={visita.evidencias} /> : <p className="text-muted text-sm">No se adjuntaron evidencias.</p>}
+              <h3 className="text-lg font-bold text-ink" id="evid-titulo"><Texto>{"Evidencias"}</Texto></h3>
+              {visita.evidencias.length > 0 ? <EvidenciasLista items={visita.evidencias} /> : <p className="text-muted text-sm"><Texto>{"No se adjuntaron evidencias."}</Texto></p>}
             </section>
           </div>
         )}
@@ -237,20 +234,16 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
           <div className="flex flex-col gap-3 min-w-0">
             {puedeRegistrar && (
               <Button variant="soft" fullWidth icon={<Play size={20} aria-hidden />} loading={iniciando} onClick={iniciar}>
-                {visita.estado === 'en_curso' ? 'Continuar registro' : 'Iniciar visita'}
+                {tr(visita.estado === 'en_curso' ? 'Continuar registro' : 'Iniciar visita')}
               </Button>
             )}
             {abierta && puedeProgramar && (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Button variant="outline" fullWidth disabled={!enLinea} icon={<UserRoundPen size={20} aria-hidden />} onClick={() => setPanel('reasignar')}>
-                    Reasignar
-                  </Button>
-                  <Button variant="danger-soft" fullWidth disabled={!enLinea} icon={<Ban size={20} aria-hidden />} onClick={() => setPanel('cancelar')}>
-                    Cancelar visita
-                  </Button>
+                  <Button variant="outline" fullWidth disabled={!enLinea} icon={<UserRoundPen size={20} aria-hidden />} onClick={() => setPanel('reasignar')}><Texto>{"Reasignar"}</Texto></Button>
+                  <Button variant="danger-soft" fullWidth disabled={!enLinea} icon={<Ban size={20} aria-hidden />} onClick={() => setPanel('cancelar')}><Texto>{"Cancelar visita"}</Texto></Button>
                 </div>
-                {!enLinea && <p className="text-sm text-muted">Sin conexión: reasignar o cancelar necesita internet. Iniciar la visita sí funciona sin conexión.</p>}
+                {!enLinea && <p className="text-sm text-muted"><Texto>{"Sin conexión: reasignar o cancelar necesita internet. Iniciar la visita sí funciona sin conexión."}</Texto></p>}
               </>
             )}
           </div>
@@ -260,20 +253,16 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
       <Sheet
         open={panel === 'reasignar'}
         onClose={() => setPanel(null)}
-        title="Reasignar visita"
+        title={tr("Reasignar visita")}
         footer={
           <>
-            <Button variant="outline" onClick={() => setPanel(null)}>
-              Cancelar
-            </Button>
-            <Button onClick={reasignar} disabled={nuevoResponsable === visita.cuidadorId}>
-              Reasignar
-            </Button>
+            <Button variant="outline" onClick={() => setPanel(null)}><Texto>{"Cancelar"}</Texto></Button>
+            <Button onClick={reasignar} disabled={nuevoResponsable === visita.cuidadorId}><Texto>{"Reasignar"}</Texto></Button>
           </>
         }
       >
         <SelectField
-          label="Nuevo responsable"
+          label={tr("Nuevo responsable")}
           value={nuevoResponsable}
           onChange={(e) => setNuevoResponsable(e.target.value)}
           help="Si eliges un voluntario que no tiene asignado a este adulto, se le asignará para que pueda registrar la visita."
@@ -284,21 +273,15 @@ function Contenido({ visita, adulto, user }: { visita: Visita; adulto: Adulto; u
       <Sheet
         open={panel === 'cancelar'}
         onClose={() => setPanel(null)}
-        title="Cancelar visita"
+        title={tr("Cancelar visita")}
         footer={
           <>
-            <Button variant="outline" onClick={() => setPanel(null)}>
-              Volver
-            </Button>
-            <Button variant="danger" onClick={cancelar}>
-              Cancelar visita
-            </Button>
+            <Button variant="outline" onClick={() => setPanel(null)}><Texto>{"Volver"}</Texto></Button>
+            <Button variant="danger" onClick={cancelar}><Texto>{"Cancelar visita"}</Texto></Button>
           </>
         }
       >
-        <p>
-          ¿Seguro que quieres cancelar la visita de <strong>{nombreCompleto(adulto)}</strong> del {fechaCorta(visita.fecha)}? Esta acción no se puede deshacer.
-        </p>
+        <p><Texto>{"¿Seguro que quieres cancelar la visita de "}</Texto><strong>{tr(nombreCompleto(adulto))}</strong><Texto>{" del "}</Texto>{tr(fechaCorta(visita.fecha))}<Texto>{"? Esta acción no se puede deshacer."}</Texto></p>
       </Sheet>
     </Page>
   )
@@ -332,17 +315,17 @@ function AdultoVisitado({
         ) : (
           <span className="font-semibold text-ink">{nombre}</span>
         )}
-        {principal && <span className="text-xs font-semibold text-muted">(principal)</span>}
+        {principal && <span className="text-xs font-semibold text-muted"><Texto>{"(principal)"}</Texto></span>}
       </div>
       {resultado && (
         <p className={cn('inline-flex items-center gap-1.5 w-fit min-h-8 px-3 rounded-pill border text-sm font-bold', RESULTADO_TONO[resultado.tone])}>
           <resultado.icon size={18} aria-hidden />
-          <span className="sr-only">Estado: </span>
-          {resultado.label}
+          <span className="sr-only"><Texto>{"Estado: "}</Texto></span>
+          {tr(resultado.label)}
         </p>
       )}
       <p className="text-base text-ink-2 leading-relaxed whitespace-pre-wrap wrap-anywhere">
-        {oculto ? 'No tienes acceso a los datos de este adulto.' : observacion?.trim() || 'Sin observaciones registradas.'}
+        {tr(oculto ? 'No tienes acceso a los datos de este adulto.' : observacion?.trim() || 'Sin observaciones registradas.')}
       </p>
     </li>
   )

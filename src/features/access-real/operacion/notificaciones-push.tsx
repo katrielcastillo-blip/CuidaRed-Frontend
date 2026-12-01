@@ -1,4 +1,7 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /* Preferencia de avisos Web Push de este navegador · RF-18. © 2026 Equipo CuidaRed – INTEC. */
+import { useMensajeAccion } from '../avisos-acciones'
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui'
 import { api } from '../client'
@@ -35,7 +38,7 @@ export function NotificacionesPush({ token }: { token: string }) {
   const [consultaFallida, setConsultaFallida] = useState(false)
   const [revision, setRevision] = useState(0)
   const [guardando, setGuardando] = useState(false)
-  const [mensaje, setMensaje] = useState<{ error: boolean; texto: string }>()
+  const [mensaje, setMensaje] = useMensajeAccion<{ error: boolean; texto: string }>()
 
   useEffect(() => {
     if (!configurada || !compatible || !enLinea) return
@@ -97,22 +100,22 @@ export function NotificacionesPush({ token }: { token: string }) {
 
   if (!habilitado && !dispositivo?.activa) return null
   const bloqueadas = compatible && Notification.permission === 'denied' && !dispositivo?.activa
-  return <section aria-label="Notificaciones en este dispositivo" className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">
-    <h2 className="font-semibold text-ink">Avisos en este dispositivo</h2>
-    <p className="text-sm text-ink-2">{!compatible
+  return <section aria-label={tr("Notificaciones en este dispositivo")} className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">
+    <h2 className="font-semibold text-ink"><Texto>{"Avisos en este dispositivo"}</Texto></h2>
+    <p className="text-sm text-ink-2">{tr(!compatible
       ? 'Este navegador no permite avisos del sistema desde aquí. En iPhone o iPad, abre CuidaRed desde la pantalla de inicio.'
       : bloqueadas ? 'Los avisos están bloqueados en los ajustes de este navegador.'
         : !habilitado ? 'El envío está pausado. Puedes desactivar los avisos en este dispositivo.'
           : dispositivo?.activa ? 'Los avisos están activos para este dispositivo.'
-            : 'Activa los avisos para recibirlos aunque CuidaRed esté cerrada.'}</p>
-    {mensaje && <p role={mensaje.error ? 'alert' : 'status'} className="text-sm text-ink-2">{mensaje.texto}</p>}
+            : 'Activa los avisos para recibirlos aunque CuidaRed esté cerrada.')}</p>
+    {mensaje && <p role={mensaje.error ? 'alert' : 'status'} className="text-sm text-ink-2">{tr(mensaje.texto)}</p>}
     {compatible && !bloqueadas && (dispositivo
       ? <Button variant="outline" size="sm" className="justify-self-start" disabled={!enLinea} loading={guardando}
-        onClick={() => void cambiar()}>{dispositivo.activa ? 'Desactivar notificaciones' : 'Activar notificaciones'}</Button>
+        onClick={() => void cambiar()}>{tr(dispositivo.activa ? 'Desactivar notificaciones' : 'Activar notificaciones')}</Button>
       : consultaFallida && <>
-        <p role="status" className="text-sm text-ink-2">No se pudo comprobar la disponibilidad de los avisos en este dispositivo.</p>
+        <p role="status" className="text-sm text-ink-2"><Texto>{"No se pudo comprobar la disponibilidad de los avisos en este dispositivo."}</Texto></p>
         <Button variant="outline" size="sm" className="justify-self-start" disabled={!enLinea}
-          onClick={() => setRevision((n) => n + 1)}>Volver a comprobar</Button>
+          onClick={() => setRevision((n) => n + 1)}><Texto>{"Volver a comprobar"}</Texto></Button>
       </>)}
   </section>
 }

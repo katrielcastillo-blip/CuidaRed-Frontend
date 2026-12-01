@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /* Observaciones y fotografías del visitante, separadas del informe del equipo. © 2026 Equipo CuidaRed – INTEC. */
 import { FileImage, MessageSquareText } from '@/components/icons'
 import { Estado, useDatos } from './controles'
@@ -17,14 +19,12 @@ export function AportesVisitante({
   return (
     <section
       className="grid gap-3 rounded-md border border-line-soft bg-surface p-4"
-      aria-label="Aportes del visitante"
+      aria-label={tr("Aportes del visitante")}
     >
       <h3 className="flex items-center gap-2 font-semibold text-navy">
-        <MessageSquareText size={19} aria-hidden />
-        Observaciones del visitante
-      </h3>
+        <MessageSquareText size={19} aria-hidden /><Texto>{"Observaciones del visitante"}</Texto></h3>
       <p className="whitespace-pre-wrap break-words text-sm text-ink-2">
-        {observacion || 'El visitante todavía no ha agregado observaciones.'}
+        {tr(observacion || 'El visitante todavía no ha agregado observaciones.')}
       </p>
       <Estado consulta={fotos} />
       {!!fotos.datos?.length && (
@@ -38,15 +38,13 @@ export function AportesVisitante({
                 rel="noopener noreferrer"
               >
                 <FileImage size={19} aria-hidden />
-                {f.nombre_archivo}
+                {tr(f.nombre_archivo)}
               </a>
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">
-        Aportes externos. No sustituyen el registro de cuidado ni la confirmación de la organización.
-      </p>
+      <p className="text-xs text-muted"><Texto>{"Aportes externos. No sustituyen el registro de cuidado ni la confirmación de la organización."}</Texto></p>
     </section>
   )
 }

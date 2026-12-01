@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RegistrarNecesidad.tsx — Registro de una necesidad pendiente (CU-07 · RF-03 · RF-06 · RF-10).
  * Tabla Env_Necesidad: categoría (TipoNecesidad) → necesidad del catálogo (Necesidad_Id), descripción,
@@ -54,7 +56,7 @@ export function RegistrarNecesidad() {
   )
 
   if (!user) return null
-  if (adultoParam && (!adultoFijo || !alcanzaAdulto(user, adultoFijo))) return <NoEncontrado titulo={TITULO} />
+  if (adultoParam && (!adultoFijo || !alcanzaAdulto(user, adultoFijo))) return <NoEncontrado titulo={tr(TITULO)} />
   const clave = `necesidad:${user.id}:${adultoParam ?? 'nueva'}`
   return <Formulario key={clave} clave={clave} user={user} adultoFijo={adultoFijo} visitaId={visitaId} />
 }
@@ -125,30 +127,30 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
   const Icono = d.tipo ? tipoNecesidad(d.tipo).icon : null
 
   return (
-    <Page title={TITULO} back>
-      <form className="flex flex-col gap-4" onSubmit={f.enviar(registrar)} noValidate aria-label="Registro de necesidad">
+    <Page title={tr(TITULO)} back>
+      <form className="flex flex-col gap-4" onSubmit={f.enviar(registrar)} noValidate aria-label={tr("Registro de necesidad")}>
         <AvisoBorrador formulario={f} />
 
         {adultoFijo ? (
           <AdultoHeader adulto={adultoFijo} compacto />
         ) : (
           <SelectField
-            label="Adulto mayor"
+            label={tr("Adulto mayor")}
             required
-            placeholder="Selecciona un adulto"
+            placeholder={tr("Selecciona un adulto")}
             {...f.campo('adultoId')}
-            hint={elegibles.length === 0 ? 'No tienes adultos mayores asignados.' : undefined}
+            hint={tr(elegibles.length === 0 ? 'No tienes adultos mayores asignados.' : undefined)}
             options={elegibles.map((a) => ({ value: a.id, label: nombreCompleto(a) }))}
           />
         )}
-        {visitaId && <p className="-mt-2 text-sm text-ink-2">Se asociará a la visita que acabas de registrar.</p>}
+        {visitaId && <p className="-mt-2 text-sm text-ink-2"><Texto>{"Se asociará a la visita que acabas de registrar."}</Texto></p>}
 
         <div className="flex items-end gap-3">
           <div className="flex-1 min-w-0">
             <SelectField
-              label="Categoría"
+              label={tr("Categoría")}
               required
-              placeholder="Selecciona una categoría"
+              placeholder={tr("Selecciona una categoría")}
               {...f.campo('tipo')}
               onChange={(e) => elegirTipo(e.target.value as TipoNecesidad)}
               help="Medicamentos, alimentación, transporte, compañía u otros apoyos. Las de medicamentos generan una alerta de caso prioritario."
@@ -164,14 +166,12 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
 
         {d.tipo === 'medicamentos' && (
           <p className="-mt-2 flex items-center gap-2 px-3 py-1.5 rounded-sm bg-danger-100 text-sm font-semibold text-danger" role="note">
-            <TriangleAlert size={18} className="flex-none" aria-hidden />
-            Generará una alerta de caso prioritario.
-          </p>
+            <TriangleAlert size={18} className="flex-none" aria-hidden /><Texto>{"Generará una alerta de caso prioritario."}</Texto></p>
         )}
 
         {d.tipo && delCatalogo.length > 0 && (
           <SelectField
-            label="Necesidad"
+            label={tr("Necesidad")}
             {...f.campo('catalogoId')}
             help={
               elegidaCatalogo?.descripcion
@@ -185,23 +185,23 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
         {/* Área de texto más baja para caber en un desplazamiento a 360×640 (RF-06). */}
         <div className="[&_textarea]:min-h-[88px]">
           <TextareaAbreviado
-            label="Descripción"
+            label={tr("Descripción")}
             required
             rows={2}
             maxLength={500}
-            placeholder="Ej.: necesita reposición de meds para la hta"
-            hint="Admite abreviaturas."
+            placeholder={tr("Ej.: necesita reposición de meds para la hta")}
+            hint={tr("Admite abreviaturas.")}
             {...f.abreviado('descripcion')}
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Cantidad" type="number" inputMode="decimal" min={0} step="any" placeholder="Opcional" {...f.campo('cantidad')} />
-          <SelectField label="Unidad" {...f.campo('unidad')} options={[{ value: '', label: '—' }, ...UNIDADES.map((u) => ({ value: u, label: u }))]} />
+          <TextField label={tr("Cantidad")} type="number" inputMode="decimal" min={0} step="any" placeholder={tr("Opcional")} {...f.campo('cantidad')} />
+          <SelectField label={tr("Unidad")} {...f.campo('unidad')} options={[{ value: '', label: '—' }, ...UNIDADES.map((u) => ({ value: u, label: u }))]} />
         </div>
 
         <ChoicePills<Prioridad>
-          label="Prioridad"
+          label={tr("Prioridad")}
           {...f.valor('prioridad')}
           value={prioridad}
           options={PRIORIDADES.map((p) => ({ value: p.value, label: p.label }))}
@@ -215,8 +215,8 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
             onChange={(v) => f.set('recurrente', v)}
             label={
               <span className="flex flex-col">
-                <span className="font-semibold">Necesidad recurrente</span>
-                <span className="text-sm text-ink-2">Se repite (p. ej., cada mes)</span>
+                <span className="font-semibold"><Texto>{"Necesidad recurrente"}</Texto></span>
+                <span className="text-sm text-ink-2"><Texto>{"Se repite (p. ej., cada mes)"}</Texto></span>
               </span>
             }
           />
@@ -224,7 +224,7 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
 
         {vigentes.length > 0 && (
           <SelectField
-            label="Indicación médica relacionada"
+            label={tr("Indicación médica relacionada")}
             {...f.campo('indicacionId')}
             help="Opcional. Relaciona la necesidad con una indicación vigente del adulto (por ejemplo, el medicamento que hay que reponer)."
             options={[{ value: '', label: 'Ninguna' }, ...vigentes.map((i) => ({ value: i.id, label: `${i.titulo} · ${i.frecuenciaHorario}` }))]}
@@ -232,25 +232,19 @@ function Formulario({ clave, user, adultoFijo, visitaId }: { clave: string; user
         )}
 
         <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
-          <span>Estado inicial:</span>
-          <EstadoPunto dot={pendiente.dot}>{pendiente.label}</EstadoPunto>
+          <span><Texto>{"Estado inicial:"}</Texto></span>
+          <EstadoPunto dot={pendiente.dot}>{tr(pendiente.label)}</EstadoPunto>
         </div>
 
         {!enLinea && (
-          <p className="text-sm text-warning-700 font-semibold" role="status">
-            Sin conexión: la necesidad se guardará en el dispositivo y se enviará sola al volver la conexión.
-          </p>
+          <p className="text-sm text-warning-700 font-semibold" role="status"><Texto>{"Sin conexión: la necesidad se guardará en el dispositivo y se enviará sola al volver la conexión."}</Texto></p>
         )}
 
         <div className="flex flex-col gap-3 md:flex-row md:[&>*]:flex-1">
-          <Button type="submit" variant={esGestion ? 'primary' : 'soft'} fullWidth loading={f.enviando}>
-            Registrar necesidad
-          </Button>
+          <Button type="submit" variant={esGestion ? 'primary' : 'soft'} fullWidth loading={f.enviando}><Texto>{"Registrar necesidad"}</Texto></Button>
           {/* En móvil se vuelve con la flecha de la barra superior: el botón solo aparece desde tablet (RF-06, un desplazamiento). */}
           <div className="hidden md:block">
-            <Button variant="outline" fullWidth onClick={() => navigate(-1)}>
-              Cancelar
-            </Button>
+            <Button variant="outline" fullWidth onClick={() => navigate(-1)}><Texto>{"Cancelar"}</Texto></Button>
           </div>
         </div>
       </form>

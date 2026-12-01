@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AgregarMiembro.tsx — Alta de miembro de la cuenta: datos, rol (solo los del tipo de cuenta: Familia u Organización),
  * adultos mayores a los que tendrá acceso y modo de acceso. Por defecto se genera una INVITACIÓN con su código de
@@ -101,14 +103,11 @@ export default function AgregarMiembro() {
   const irAlPerfil = () => creado && navigate(`${base}/miembros/${creado.id}`, { replace: true })
 
   return (
-    <Page title="Agregar miembro" back={`${base}/miembros`}>
+    <Page title={tr("Agregar miembro")} back={`${base}/miembros`}>
       <form className="flex flex-col gap-5" onSubmit={enviar} noValidate>
         <div className="flex flex-col gap-1">
-          <h2 className="text-2xl font-bold">Nuevo miembro</h2>
-          <p className="text-muted">
-            Registra los datos de la persona, elige su rol y los adultos mayores a los que tendrá acceso.
-            {tipo === 'familia' ? ' En una cuenta Familia puedes ofrecer Coordinador, Cuidador y Familiar.' : ''} Los campos con * son obligatorios.
-          </p>
+          <h2 className="text-2xl font-bold"><Texto>{"Nuevo miembro"}</Texto></h2>
+          <p className="text-muted"><Texto>{"Registra los datos de la persona, elige su rol y los adultos mayores a los que tendrá acceso."}</Texto>{tr(tipo === 'familia' ? ' En una cuenta Familia puedes ofrecer Coordinador, Cuidador y Familiar.' : '')}<Texto>{" Los campos con * son obligatorios."}</Texto></p>
         </div>
 
         {!enLinea && <AvisoSinConexion />}
@@ -117,21 +116,19 @@ export default function AgregarMiembro() {
 
         {cupo && (
           <Nota tono="warning">
-            {cupo}{' '}
+            {tr(cupo)}{tr(' ')}
             {puede(admin, 'cuenta:suscripcion') && (
-              <Link to={`${base}/suscripcion`} className="font-bold text-navy underline">
-                Ver plan
-              </Link>
+              <Link to={`${base}/suscripcion`} className="font-bold text-navy underline"><Texto>{"Ver plan"}</Texto></Link>
             )}
           </Nota>
         )}
 
         <section className="flex flex-col gap-4 p-4 rounded-md bg-surface shadow-1" aria-labelledby="h-acceso">
           <h3 id="h-acceso" className="text-base font-bold">
-            {esVoluntario ? 'Invitación del voluntario' : 'Acceso a la cuenta'}
+            {tr(esVoluntario ? 'Invitación del voluntario' : 'Acceso a la cuenta')}
           </h3>
           <ChoicePills
-            label="¿Cómo obtendrá su contraseña?"
+            label={tr("¿Cómo obtendrá su contraseña?")}
             value={modo}
             options={MODOS}
             onChange={(m) => {
@@ -141,50 +138,46 @@ export default function AgregarMiembro() {
             help="Recomendado: enviar invitación. Así solo la persona conoce su contraseña. Define una contraseña inicial solo si la persona no puede activar la cuenta por sí misma."
           />
           {modo === 'invitacion' ? (
-            <Nota>
-              Al guardar se genera un <strong>código de activación</strong> para compartir con la persona (copiar o enviar por mensaje). La cuenta queda como{' '}
-              <strong>Invitado</strong>; la persona la activa desde <strong>“Activar mi cuenta”</strong> con este mismo correo y el código, y elige su propia contraseña.
-              {esVoluntario && ' Al activarla entra directo a su área de voluntario para registrar visitas.'}
+            <Nota><Texto>{"Al guardar se genera un "}</Texto><strong><Texto>{"código de activación"}</Texto></strong><Texto>{" para compartir con la persona (copiar o enviar por mensaje). La cuenta queda como"}</Texto>{tr(' ')}
+              <strong><Texto>{"Invitado"}</Texto></strong><Texto>{"; la persona la activa desde "}</Texto><strong><Texto>{"“Activar mi cuenta”"}</Texto></strong><Texto>{" con este mismo correo y el código, y elige su propia contraseña."}</Texto>{tr(esVoluntario && ' Al activarla entra directo a su área de voluntario para registrar visitas.')}
             </Nota>
           ) : (
             <>
               <PasswordField
-                label="Contraseña inicial"
+                label={tr("Contraseña inicial")}
                 required
                 autoComplete="new-password"
                 value={password}
-                error={errores.password}
+                error={tr(errores.password)}
                 onChange={(e) => {
                   setPassword(e.target.value)
                   if (errores.password) setErrores((x) => ({ ...x, password: undefined }))
                 }}
               />
-              <ul className="grid gap-1 sm:grid-cols-2" aria-label="Requisitos de la contraseña">
+              <ul className="grid gap-1 sm:grid-cols-2" aria-label={tr("Requisitos de la contraseña")}>
                 {REGLAS_PASSWORD.map((regla) => {
                   const ok = regla.ok(password)
                   return (
                     <li key={regla.id} className={cn('flex items-center gap-2 text-sm', ok ? 'text-success-700 font-semibold' : 'text-muted')}>
                       {ok ? <Check size={16} strokeWidth={3} aria-hidden /> : <X size={16} aria-hidden />}
                       <span>
-                        {regla.texto}
-                        <span className="sr-only">{ok ? ' (cumplido)' : ' (pendiente)'}</span>
+                        {tr(regla.texto)}
+                        <span className="sr-only">{tr(ok ? ' (cumplido)' : ' (pendiente)')}</span>
                       </span>
                     </li>
                   )
                 })}
               </ul>
-              <p className="text-sm text-muted">Comunícale la contraseña por un medio seguro y pídele que la cambie al entrar. La cuenta quedará activa de inmediato.</p>
+              <p className="text-sm text-muted"><Texto>{"Comunícale la contraseña por un medio seguro y pídele que la cambie al entrar. La cuenta quedará activa de inmediato."}</Texto></p>
             </>
           )}
         </section>
 
         <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4">
           <Button type="submit" fullWidth loading={enviando} disabled={!enLinea || !!cupo}>
-            {modo === 'invitacion' ? 'Guardar y generar invitación' : 'Crear miembro'}
+            {tr(modo === 'invitacion' ? 'Guardar y generar invitación' : 'Crear miembro')}
           </Button>
-          <Button variant="outline" className="border-navy!" fullWidth onClick={cancelar}>
-            Cancelar
-          </Button>
+          <Button variant="outline" className="border-navy!" fullWidth onClick={cancelar}><Texto>{"Cancelar"}</Texto></Button>
         </div>
       </form>
 

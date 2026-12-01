@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ContratarPlan.tsx — Planes que puede contratar la cuenta (según su tipo) con su resumen, límites y funcionalidades,
  * y el pago simulado al elegir uno. Solo la persona titular ve el botón de contratar o pagar; los demás ven
@@ -40,7 +42,7 @@ export function ContratarPlan({ puedeContratar, onPagado }: { puedeContratar: bo
   const uso = useMemo(() => usoDelPlan({ adultos, usuarios, catalogos, membresias }, org), [adultos, usuarios, catalogos, membresias, org])
   const activa = org?.suscripcionEstado === 'activa'
 
-  if (planes.length === 0) return <p className="text-sm text-muted">No hay planes disponibles para tu tipo de cuenta por ahora.</p>
+  if (planes.length === 0) return <p className="text-sm text-muted"><Texto>{"No hay planes disponibles para tu tipo de cuenta por ahora."}</Texto></p>
 
   return (
     <div className="@container flex flex-col gap-3">
@@ -53,40 +55,38 @@ export function ContratarPlan({ puedeContratar, onPagado }: { puedeContratar: bo
             <li key={p.id} className={cn('flex flex-col gap-3 p-4 rounded-md border min-w-0', actual ? 'border-navy bg-blue-100' : 'border-line-soft bg-bg')} data-testid={`plan-${p.id}`}>
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <h3 className="text-lg font-bold text-ink">{p.nombre}</h3>
-                <span className="font-bold text-navy">{precioPlan(p)}</span>
+                <span className="font-bold text-navy">{tr(precioPlan(p))}</span>
               </div>
               {actual && (
                 <Badge tone="success" className="self-start">
-                  <CircleCheck size={12} aria-hidden /> Plan actual
-                </Badge>
+                  <CircleCheck size={12} aria-hidden /><Texto>{" Plan actual"}</Texto></Badge>
               )}
-              {p.resumen && <p className="text-sm text-ink-2">{p.resumen}</p>}
+              {p.resumen && <p className="text-sm text-ink-2">{tr(p.resumen)}</p>}
               <ul className="flex flex-col gap-1 text-sm font-semibold text-ink">
                 {lineasLimites(p, tipo).map((l) => (
-                  <li key={l}>{l}</li>
+                  <li key={l}>{tr(l)}</li>
                 ))}
               </ul>
               <div className="flex flex-col gap-1.5 pt-3 border-t border-line-soft">
-                <h4 className="text-xs font-bold uppercase tracking-wide text-muted">Incluye</h4>
+                <h4 className="text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Incluye"}</Texto></h4>
                 <ul className="grid grid-cols-1 gap-x-3 gap-y-1 text-sm text-ink-2 @md:grid-cols-2">
                   {p.funcionalidades.map((f) => (
                     <li key={f} className="flex items-start gap-1.5">
                       <Check size={16} className="flex-none mt-0.5 text-success-700" aria-hidden />
-                      <span>{ETIQUETA_FUNCIONALIDAD[f]}</span>
+                      <span>{tr(ETIQUETA_FUNCIONALIDAD[f])}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              {insuficiente && <p className="text-xs font-semibold text-warning-700">Tu uso actual supera los límites de este plan.</p>}
+              {insuficiente && <p className="text-xs font-semibold text-warning-700"><Texto>{"Tu uso actual supera los límites de este plan."}</Texto></p>}
               <div className="mt-auto pt-1">
                 {puedeContratar ? (
-                  <Button fullWidth size="sm" variant={actual ? 'outline' : 'primary'} aria-label={`${actual ? 'Renovar' : activa ? 'Cambiar a' : 'Contratar'} ${p.nombre}`} onClick={() => setElegido(p)}>
-                    {actual ? 'Renovar este plan' : activa ? 'Cambiar a este plan' : 'Contratar este plan'}
+                  <Button fullWidth size="sm" variant={actual ? 'outline' : 'primary'} aria-label={tr(`${actual ? 'Renovar' : activa ? 'Cambiar a' : 'Contratar'} ${p.nombre}`)} onClick={() => setElegido(p)}>
+                    {tr(actual ? 'Renovar este plan' : activa ? 'Cambiar a este plan' : 'Contratar este plan')}
                   </Button>
                 ) : (
                   <p className="flex items-center gap-2 min-h-12 text-sm font-semibold text-muted">
-                    <Lock size={16} className="flex-none" aria-hidden /> Solo la persona titular puede contratar
-                  </p>
+                    <Lock size={16} className="flex-none" aria-hidden /><Texto>{" Solo la persona titular puede contratar"}</Texto></p>
                 )}
               </div>
             </li>

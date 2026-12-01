@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AccesoDenegado.tsx — Pantalla que impide el acceso a una función no autorizada para el rol (RF-09).
  * Módulo: sistema.
@@ -13,13 +15,9 @@ function Contenido({ inicio }: { inicio: string }) {
       <span className="grid place-items-center size-20 rounded-full bg-danger-100 text-danger">
         <ShieldX size={40} aria-hidden />
       </span>
-      <h2 className="text-2xl font-bold">Acceso no autorizado</h2>
-      <p className="text-ink-2 max-w-md">
-        Tu rol no tiene permiso para usar esta función. Si crees que deberías tener acceso, contacta al administrador de tu organización.
-      </p>
-      <ButtonLink to={inicio} replace>
-        Ir a mi inicio
-      </ButtonLink>
+      <h2 className="text-2xl font-bold"><Texto>{"Acceso no autorizado"}</Texto></h2>
+      <p className="text-ink-2 max-w-md"><Texto>{"Tu rol no tiene permiso para usar esta función. Si crees que deberías tener acceso, contacta al administrador de tu organización."}</Texto></p>
+      <ButtonLink to={inicio} replace><Texto>{"Ir a mi inicio"}</Texto></ButtonLink>
     </div>
   )
 }
@@ -28,7 +26,7 @@ function Contenido({ inicio }: { inicio: string }) {
 export function AccesoDenegado({ inicio, enShell }: { inicio: string; enShell?: boolean }) {
   if (enShell) {
     return (
-      <Page title="Acceso no autorizado" back>
+      <Page title={tr("Acceso no autorizado")} back>
         <Contenido inicio={inicio} />
       </Page>
     )

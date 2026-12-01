@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AdjuntarEvidencia.tsx — Bloque "Agregar evidencia" de una tarea: botones "Tomar foto" y "Elegir archivo" (JPG, PNG,
  * WEBP o PDF de hasta 5 MB, RS-013), vista previa del archivo ya preparado (las imágenes se reducen a ≤ 1600 px),
@@ -40,35 +42,32 @@ export function AdjuntarEvidencia({ tarea, user, enLinea, restantes }: { tarea: 
   return (
     <div className="flex flex-col gap-4 p-4 rounded-sm bg-blue-100 border border-blue">
       <h3 className="flex items-center gap-2 text-base font-bold text-ink">
-        <Upload size={20} className="text-navy" aria-hidden /> Agregar evidencia
-      </h3>
+        <Upload size={20} className="text-navy" aria-hidden /><Texto>{" Agregar evidencia"}</Texto></h3>
 
       {archivo ? (
         <div className="flex items-center gap-3 p-2 rounded-sm bg-bg border border-line-soft">
           {esMiniatura(archivo.archivo) ? (
-            <img src={archivo.archivo} alt="Vista previa de la evidencia" className="size-16 flex-none rounded-sm object-cover" />
+            <img src={archivo.archivo} alt={tr("Vista previa de la evidencia")} className="size-16 flex-none rounded-sm object-cover" />
           ) : (
-            <span className="grid place-items-center size-16 flex-none rounded-sm bg-surface-2 text-navy" role="img" aria-label="Documento PDF">
+            <span className="grid place-items-center size-16 flex-none rounded-sm bg-surface-2 text-navy" role="img" aria-label={tr("Documento PDF")}>
               <FileText size={28} aria-hidden />
             </span>
           )}
           <div className="flex flex-col flex-1 min-w-0">
             <span className="text-sm font-semibold text-ink wrap-anywhere">{archivo.nombre}</span>
             <span className="text-xs text-muted">
-              {archivo.tipo === 'application/pdf' ? 'PDF' : 'Imagen'} · {tamanoLegible(archivo.tamano)}
-              {archivo.reducida && archivo.ancho && archivo.alto ? ` · reducida a ${archivo.ancho}×${archivo.alto} px (${tamanoLegible(archivo.reducida.size)})` : ''}
+              {tr(archivo.tipo === 'application/pdf' ? 'PDF' : 'Imagen')} · {tr(tamanoLegible(archivo.tamano))}
+              {tr(archivo.reducida && archivo.ancho && archivo.alto ? ` · reducida a ${archivo.ancho}×${archivo.alto} px (${tamanoLegible(archivo.reducida.size)})` : '')}
             </span>
           </div>
-          <Button variant="ghost" size="sm" className="flex-none px-3" onClick={() => setArchivo(null)} aria-label="Quitar archivo" icon={<X size={18} aria-hidden />}>
-            Quitar
-          </Button>
+          <Button variant="ghost" size="sm" className="flex-none px-3" onClick={() => setArchivo(null)} aria-label={tr("Quitar archivo")} icon={<X size={18} aria-hidden />}><Texto>{"Quitar"}</Texto></Button>
         </div>
       ) : (
         <AdjuntarArchivo
           restantes={restantes}
           disabled={!enLinea || restantes <= 0}
           motivoDeshabilitado={restantes <= 0 ? 'La tarea ya tiene el máximo de evidencias. Se liberan al rechazarse alguna.' : undefined}
-          error={errores.archivo}
+          error={tr(errores.archivo)}
           onProcesando={setProcesando}
           onArchivos={([a]) => {
             if (a) {
@@ -80,29 +79,25 @@ export function AdjuntarEvidencia({ tarea, user, enLinea, restantes }: { tarea: 
       )}
 
       <TextareaField
-        label="Observación"
+        label={tr("Observación")}
         className="min-h-[96px] bg-bg"
         maxLength={MAX_OBSERVACION_EVIDENCIA}
-        placeholder="Ej.: Tomó la tableta a las 8:05 a.m."
+        placeholder={tr("Ej.: Tomó la tableta a las 8:05 a.m.")}
         value={observacion}
         onChange={(e) => {
           setBorrador({ observacion: e.target.value })
           setErrores((x) => ({ ...x, observacion: undefined }))
         }}
         error={errores.observacion}
-        hint={`Opcional · ${observacion.length}/${MAX_OBSERVACION_EVIDENCIA}`}
+        hint={tr(`Opcional · ${observacion.length}/${MAX_OBSERVACION_EVIDENCIA}`)}
         help="Describe brevemente lo que muestra la evidencia. La coordinación la revisará y la marcará como validada o rechazada."
       />
 
       {!enLinea && (
         <p role="status" className="flex items-start gap-2 text-sm text-ink">
-          <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden />
-          Sin conexión: adjuntar una evidencia necesita internet. Inténtalo al recuperar la conexión.
-        </p>
+          <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden /><Texto>{"Sin conexión: adjuntar una evidencia necesita internet. Inténtalo al recuperar la conexión."}</Texto></p>
       )}
-      <Button onClick={guardar} disabled={!enLinea || !archivo || procesando} icon={<Upload size={20} aria-hidden />}>
-        Guardar evidencia
-      </Button>
+      <Button onClick={guardar} disabled={!enLinea || !archivo || procesando} icon={<Upload size={20} aria-hidden />}><Texto>{"Guardar evidencia"}</Texto></Button>
     </div>
   )
 }

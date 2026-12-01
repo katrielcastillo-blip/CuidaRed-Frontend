@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ContactosSeccion.tsx — Contactos de emergencia del adulto mayor (tabla Contacto_emergencia: nombres,
  * apellidos, Parentesco, teléfono, Es_Principal). Lista con el principal destacado y, con permiso
@@ -74,50 +76,45 @@ export function ContactosSeccion({ adulto, editable, className }: { adulto: Adul
 
   return (
     <Seccion
-      titulo="Contactos de emergencia"
+      titulo={tr("Contactos de emergencia")}
       id="contactos"
       className={className}
       accion={
         editable && (
-          <Button size="sm" variant="light" icon={<Plus size={18} aria-hidden />} onClick={() => abrir()} disabled={!enLinea}>
-            Agregar
-          </Button>
+          <Button size="sm" variant="light" icon={<Plus size={18} aria-hidden />} onClick={() => abrir()} disabled={!enLinea}><Texto>{"Agregar"}</Texto></Button>
         )
       }
     >
       {contactos.length === 0 ? (
-        <NotaInfo tono="aviso">No hay contactos de emergencia registrados.{editable ? ' Agrega al menos uno.' : ''}</NotaInfo>
+        <NotaInfo tono="aviso"><Texto>{"No hay contactos de emergencia registrados."}</Texto>{tr(editable ? ' Agrega al menos uno.' : '')}</NotaInfo>
       ) : (
         <ul className="flex flex-col gap-2">
           {contactos.map((c) => (
             <li key={c.id} className={cn('flex flex-col gap-2 p-3 rounded-sm border bg-surface', c.esPrincipal ? 'border-navy border-l-4' : 'border-line-soft')}>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex flex-col min-w-0 leading-tight">
-                  <strong className="text-base text-ink wrap-anywhere">{nombreContacto(c)}</strong>
-                  <span className="text-sm text-muted">{c.parentesco}</span>
+                  <strong className="text-base text-ink wrap-anywhere">{tr(nombreContacto(c))}</strong>
+                  <span className="text-sm text-muted">{tr(c.parentesco)}</span>
                 </div>
                 {c.esPrincipal && (
                   <Badge tone="navy">
-                    <Star size={11} aria-hidden /> Principal
-                  </Badge>
+                    <Star size={11} aria-hidden /><Texto>{" Principal"}</Texto></Badge>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <a href={`tel:${c.telefono.replace(/\D/g, '')}`} className="inline-flex items-center gap-2 min-h-12 px-3 -ml-3 rounded-sm text-navy font-semibold hover:bg-blue-100" aria-label={`Llamar a ${nombreContacto(c)}: ${c.telefono}`}>
+                <a href={`tel:${c.telefono.replace(/\D/g, '')}`} className="inline-flex items-center gap-2 min-h-12 px-3 -ml-3 rounded-sm text-navy font-semibold hover:bg-blue-100" aria-label={tr(`Llamar a ${nombreContacto(c)}: ${c.telefono}`)}>
                   <Phone size={18} aria-hidden /> {c.telefono}
                 </a>
                 {editable && (
                   <span className="flex flex-wrap gap-1 ml-auto">
                     {!c.esPrincipal && (
-                      <Button size="sm" variant="outline" onClick={() => hacerPrincipal(c)} disabled={!enLinea}>
-                        Hacer principal
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => hacerPrincipal(c)} disabled={!enLinea}><Texto>{"Hacer principal"}</Texto></Button>
                     )}
-                    <button type="button" className="size-12 grid place-items-center rounded-full text-navy hover:bg-blue-100 disabled:opacity-50" aria-label={`Editar a ${nombreContacto(c)}`} onClick={() => abrir(c)} disabled={!enLinea}>
+                    <button type="button" className="size-12 grid place-items-center rounded-full text-navy hover:bg-blue-100 disabled:opacity-50" aria-label={tr(`Editar a ${nombreContacto(c)}`)} onClick={() => abrir(c)} disabled={!enLinea}>
                       <Pencil size={18} aria-hidden />
                     </button>
                     {contactos.length > 1 && (
-                      <button type="button" className="size-12 grid place-items-center rounded-full text-danger hover:bg-danger-100 disabled:opacity-50" aria-label={`Eliminar a ${nombreContacto(c)}`} onClick={() => setBorrar(c)} disabled={!enLinea}>
+                      <button type="button" className="size-12 grid place-items-center rounded-full text-danger hover:bg-danger-100 disabled:opacity-50" aria-label={tr(`Eliminar a ${nombreContacto(c)}`)} onClick={() => setBorrar(c)} disabled={!enLinea}>
                         <Trash2 size={18} aria-hidden />
                       </button>
                     )}
@@ -129,23 +126,23 @@ export function ContactosSeccion({ adulto, editable, className }: { adulto: Adul
         </ul>
       )}
 
-      <Sheet open={!!form} onClose={cerrar} title={form?.id ? 'Editar contacto' : 'Nuevo contacto de emergencia'}>
+      <Sheet open={!!form} onClose={cerrar} title={tr(form?.id ? 'Editar contacto' : 'Nuevo contacto de emergencia')}>
         {form && (
           <form className="flex flex-col gap-3" onSubmit={guardar} noValidate>
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Nombres" required autoComplete="off" maxLength={60} value={form.datos.nombres} onChange={(e) => set('nombres', e.target.value)} error={errores.nombres} />
-              <TextField label="Apellidos" required autoComplete="off" maxLength={60} value={form.datos.apellidos} onChange={(e) => set('apellidos', e.target.value)} error={errores.apellidos} />
+              <TextField label={tr("Nombres")} required autoComplete="off" maxLength={60} value={form.datos.nombres} onChange={(e) => set('nombres', e.target.value)} error={errores.nombres} />
+              <TextField label={tr("Apellidos")} required autoComplete="off" maxLength={60} value={form.datos.apellidos} onChange={(e) => set('apellidos', e.target.value)} error={errores.apellidos} />
               <SelectField
-                label="Parentesco"
+                label={tr("Parentesco")}
                 required
-                placeholder="Seleccionar"
+                placeholder={tr("Seleccionar")}
                 value={form.datos.parentesco}
                 onChange={(e) => set('parentesco', e.target.value)}
                 options={opcionesParentesco(PARENTESCOS, form.datos.parentesco)}
-                error={errores.parentesco}
+                error={tr(errores.parentesco)}
               />
               <TextField
-                label="Teléfono"
+                label={tr("Teléfono")}
                 required
                 type="tel"
                 inputMode="numeric"
@@ -157,19 +154,15 @@ export function ContactosSeccion({ adulto, editable, className }: { adulto: Adul
               />
             </div>
             <Checkbox
-              label="Contacto principal (a quien se llama primero)"
+              label={tr("Contacto principal (a quien se llama primero)")}
               checked={form.datos.esPrincipal}
               disabled={contactos.length === 0 || (contactos.length === 1 && !!form.id)}
               onChange={(e) => set('esPrincipal', e.target.checked)}
             />
-            {!enLinea && <NotaInfo tono="aviso">Sin conexión: guardar contactos necesita internet.</NotaInfo>}
+            {!enLinea && <NotaInfo tono="aviso"><Texto>{"Sin conexión: guardar contactos necesita internet."}</Texto></NotaInfo>}
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <Button variant="outline" onClick={cerrar}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={!enLinea}>
-                Guardar
-              </Button>
+              <Button variant="outline" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>
+              <Button type="submit" disabled={!enLinea}><Texto>{"Guardar"}</Texto></Button>
             </div>
           </form>
         )}
@@ -178,22 +171,16 @@ export function ContactosSeccion({ adulto, editable, className }: { adulto: Adul
       <Sheet
         open={!!borrar}
         onClose={cerrarBorrar}
-        title="Eliminar contacto"
+        title={tr("Eliminar contacto")}
         footer={
           <>
-            <Button variant="outline" onClick={cerrarBorrar}>
-              Cancelar
-            </Button>
-            <Button variant="danger" onClick={confirmarBorrar} disabled={!enLinea}>
-              Eliminar
-            </Button>
+            <Button variant="outline" onClick={cerrarBorrar}><Texto>{"Cancelar"}</Texto></Button>
+            <Button variant="danger" onClick={confirmarBorrar} disabled={!enLinea}><Texto>{"Eliminar"}</Texto></Button>
           </>
         }
       >
         {borrar && (
-          <p>
-            ¿Eliminar a <b>{nombreContacto(borrar)}</b> ({borrar.parentesco}) de los contactos de emergencia?
-            {borrar.esPrincipal ? ' Es el contacto principal: el siguiente de la lista pasará a ser el principal.' : ''}
+          <p><Texto>{"¿Eliminar a "}</Texto><b>{tr(nombreContacto(borrar))}</b> ({tr(borrar.parentesco)}<Texto>{") de los contactos de emergencia?"}</Texto>{tr(borrar.esPrincipal ? ' Es el contacto principal: el siguiente de la lista pasará a ser el principal.' : '')}
           </p>
         )}
       </Sheet>

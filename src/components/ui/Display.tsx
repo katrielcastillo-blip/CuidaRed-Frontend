@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Display.tsx — Componentes de presentación: Badge, RiesgoBadge, Avatar, Card, LinkCard, IconTile,
  * StatTile, Datum, InfoRow, Segmented, Chip, EmptyState, Spinner, StepBar, ProgresoRegistro, HelpTip.
@@ -34,7 +36,7 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; 
         className,
       )}
     >
-      {children}
+      {tr(children)}
     </span>
   )
 }
@@ -59,8 +61,8 @@ export function RiesgoBadge({ riesgo }: { riesgo: Riesgo }) {
     <Badge tone={r.tone}>
       <Icono nombre={r.icono} tamano={14} />
       <span>
-        <span className="sr-only">Riesgo </span>
-        {r.label}
+        <span className="sr-only"><Texto>{"Riesgo "}</Texto></span>
+        {tr(r.label)}
       </span>
     </Badge>
   )
@@ -110,7 +112,7 @@ export function Card({
 } & HTMLAttributes<HTMLDivElement>) {
   return (
     <div className={cn('rounded-sm border border-line', CARD_TONO[tone], padded && 'p-4', className)} {...rest}>
-      {children}
+      {tr(children)}
     </div>
   )
 }
@@ -119,9 +121,9 @@ export function Card({
 export function LinkCard({ to, children, footer = 'Ver más' }: { to: string; children: ReactNode; footer?: string }) {
   return (
     <Link to={to} className="flex flex-col h-full rounded-sm border border-line bg-bg overflow-hidden transition-shadow hover:shadow-1">
-      <div className="p-4 flex-1">{children}</div>
+      <div className="p-4 flex-1">{tr(children)}</div>
       <div className="flex items-center justify-end gap-2 min-h-12 px-4 bg-blue-100 border-t border-navy text-navy text-xs font-semibold">
-        <span>{footer}</span>
+        <span>{tr(footer)}</span>
         <ArrowRight size={18} aria-hidden />
       </div>
     </Link>
@@ -140,13 +142,13 @@ export function IconTile({ children, size = 48 }: { children?: ReactNode; size?:
   )
 }
 
-const STAT_TONO = { default: 'bg-bg', danger: 'bg-[#f6d7d2]', info: 'bg-blue-100' }
+const STAT_TONO = { default: 'bg-bg', danger: 'bg-danger-100', info: 'bg-blue-100' }
 
 export function StatTile({ label, value, tone = 'default' }: { label: string; value: ReactNode; tone?: 'default' | 'danger' | 'info' }) {
   return (
     <div className={cn('flex flex-col justify-between gap-1 px-3 py-2 min-h-[65px] rounded-sm', STAT_TONO[tone])}>
-      <span className="text-sm font-semibold text-muted">{label}</span>
-      <span className="self-end text-[2rem] font-bold leading-[1.1]">{value}</span>
+      <span className="text-sm font-semibold text-muted">{tr(label)}</span>
+      <span className="self-end text-[2rem] font-bold leading-[1.1]">{tr(value)}</span>
     </div>
   )
 }
@@ -156,7 +158,7 @@ export function StatTile({ label, value, tone = 'default' }: { label: string; va
 export function Datum({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
-      <span className="text-xs text-ink">{label}</span>
+      <span className="text-xs text-ink">{tr(label)}</span>
       <span className="text-base font-bold text-ink wrap-anywhere">{value}</span>
     </div>
   )
@@ -166,11 +168,11 @@ export function Datum({ label, value }: { label: string; value: ReactNode }) {
 export function InfoRow({ icon, label, value, action }: { icon?: ReactNode; label: string; value: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-semibold text-ink">{label}</span>
+      <span className="text-sm font-semibold text-ink">{tr(label)}</span>
       <div className="flex items-center gap-3 pb-2 border-b border-line-soft text-muted">
-        {icon}
+        {tr(icon)}
         <span className="flex-1 min-w-0 text-sm text-muted wrap-anywhere">{value}</span>
-        {action}
+        {tr(action)}
       </div>
     </div>
   )
@@ -190,7 +192,7 @@ export function Segmented<T extends string>({
   label?: string
 }) {
   return (
-    <div className="flex gap-2" role="tablist" aria-label={label}>
+    <div className="flex gap-2" role="tablist" aria-label={tr(label)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -203,7 +205,7 @@ export function Segmented<T extends string>({
           )}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {tr(o.label)}
         </button>
       ))}
     </div>
@@ -222,7 +224,7 @@ export function Chip({ active, children, onClick }: { active?: boolean; children
       )}
       onClick={onClick}
     >
-      {children}
+      {tr(children)}
     </button>
   )
 }
@@ -238,9 +240,9 @@ export function EmptyState({ title, text, action, icono = 'inbox', className }: 
       <span className="grid size-[72px] flex-none place-items-center rounded-full bg-blue-100 text-blue-principal" aria-hidden>
         <Icono nombre={icono} tamano={36} />
       </span>
-      <p className="text-tarjeta font-semibold text-ink wrap-anywhere">{title}</p>
-      {text && <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">{text}</p>}
-      {action && <div className="mt-2 flex w-full max-w-sm flex-col [&>*]:w-full">{action}</div>}
+      <p className="text-tarjeta font-semibold text-ink wrap-anywhere">{tr(title)}</p>
+      {text && <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">{tr(text)}</p>}
+      {action && <div className="mt-2 flex w-full max-w-sm flex-col [&>*]:w-full">{tr(action)}</div>}
     </div>
   )
 }
@@ -250,7 +252,7 @@ export function Spinner() {
     <span
       className="inline-block size-7 rounded-full border-[3px] border-blue border-r-transparent animate-spin"
       role="status"
-      aria-label="Cargando"
+      aria-label={tr("Cargando")}
     />
   )
 }
@@ -264,7 +266,7 @@ export function StepBar({ step, total, className }: { step: number; total: numbe
     <div
       className={cn('flex gap-1.5 overflow-hidden', className)}
       role="progressbar"
-      aria-label={`Paso ${step} de ${total}`}
+      aria-label={tr(`Paso ${step} de ${total}`)}
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={step}
@@ -281,8 +283,7 @@ export function StepBar({ step, total, className }: { step: number; total: numbe
 export function ProgresoRegistro({ paso, total, className }: { paso: number; total: number; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-2', className)}>
-      <p className="text-ayuda text-muted" aria-live="polite">
-        Paso {paso} de {total}
+      <p className="text-ayuda text-muted" aria-live="polite"><Texto>{"Paso "}</Texto>{tr(paso)}<Texto>{" de "}</Texto>{tr(total)}
       </p>
       <StepBar step={paso} total={total} />
     </div>
@@ -314,7 +315,7 @@ export function HelpTip({ children, label = 'Ayuda' }: { children: ReactNode; la
       <button
         type="button"
         className="grid place-items-center size-12 -my-3 rounded-full text-blue hover:bg-blue-100"
-        aria-label={label}
+        aria-label={tr(label)}
         aria-expanded={abierto}
         aria-controls={id}
         onClick={() => {
@@ -339,7 +340,7 @@ export function HelpTip({ children, label = 'Ayuda' }: { children: ReactNode; la
         style={ajuste ? { marginLeft: ajuste } : undefined}
         className="absolute z-40 top-full left-1/2 -translate-x-1/2 mt-1 w-[min(280px,80vw)] max-h-[min(60vh,22rem)] overflow-y-auto rounded-md bg-navy text-white text-sm font-normal leading-snug p-3 shadow-2"
       >
-        {children}
+        {tr(children)}
       </span>
     </span>
   )

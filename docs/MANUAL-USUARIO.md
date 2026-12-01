@@ -22,6 +22,7 @@ Este manual explica, paso a paso y sin tecnicismos, las tareas más comunes. Den
 8. [Privacidad y buen uso de la información](#8-privacidad-y-buen-uso-de-la-información)
 9. [Preguntas frecuentes](#9-preguntas-frecuentes)
 10. [Visitante sin cuenta: solicitud y observaciones](#10-visitante-sin-cuenta-solicitud-y-observaciones)
+11. [Idioma, apariencia y nuevos campos del adulto](#11-idioma-apariencia-y-nuevos-campos-del-adulto)
 
 ---
 
@@ -286,6 +287,20 @@ En una organización, **Operación Base** se contrata directamente cuando Backof
 
 La persona titular puede contratar en **Stripe Sandbox** con datos de prueba. Al volver, CuidaRed revisa el estado mientras espera la confirmación. Durante esa espera, **Consultar estado del pago** permite consultar si el pago ya se refleja en el historial. Si saliste de Stripe con un pago todavía abierto, retómalo desde la tarjeta del plan para ver el precio y los cupos de ese intento.
 
+Para simular una suscripción aprobada, confirma que la página indica **Sandbox**, selecciona **Tarjeta / Card** y completa estos datos:
+
+| Campo | Valor de prueba |
+| --- | --- |
+| Número de tarjeta | `4242 4242 4242 4242` |
+| Vencimiento | `12/30` o cualquier fecha futura |
+| Código de seguridad (CVC) | `123` |
+| Nombre | `Persona de prueba` |
+| Correo | Un correo de prueba válido |
+
+Completa el país y los demás campos que solicite Stripe y pulsa **Suscribirse / Subscribe**. Estos valores solo se utilizan en el entorno de pruebas: no se mueve dinero real. Comprueba después el estado y el historial en CuidaRed; el regreso desde Stripe por sí solo no confirma que la suscripción esté activa. Los datos de prueba y otros escenarios están en la [documentación oficial de Stripe](https://docs.stripe.com/testing) y en la [guía de pruebas de suscripciones](https://docs.stripe.com/billing/testing).
+
+Si los campos no responden exclusivamente en la emulación móvil del navegador, prueba **Mobile (no touch)**, si está disponible, y recarga la página. Otra comprobación es desactivar la emulación y reducir el ancho de la ventana. La emulación aproxima un dispositivo; conviene comprobar también un teléfono real. En la [guía de DevTools](https://developer.chrome.com/docs/devtools/device-mode#set-the-device-type) se explica la diferencia entre eventos táctiles y clics. No se ha confirmado una causa específica de Opera.
+
 La persona titular de una suscripción de prueba activa puede cambiar de plan o cancelar la renovación. Un plan más caro con la misma periodicidad se aplica cuando se confirma el cargo proporcional. Un plan de menor precio o una periodicidad distinta se aplica en el próximo corte. Al cancelar la renovación, el acceso se mantiene hasta el final del período pagado.
 
 ## 7. Colores y formas del nivel de riesgo
@@ -333,3 +348,17 @@ Más detalles en *Mi perfil → Política de privacidad* y *Términos de uso*.
 Con el correo activo recibirás el acuse, la decisión, los cambios de horario, el recordatorio y un enlace a observaciones al empezar la visita. Ingresa tu código al abrir el enlace. Si todavía no llega un correo, conserva el código y consulta el estado en la portada.
 
 **Nota para quien instala el proyecto:** la cola local sigue pausada hasta que el propietario del Gmail complete la [configuración mínima de correo](../../CuidaRed-Backend/docs/ACTIVAR-CORREO-PROYECTO.md). No hace falta comprar un dominio ni configurar Resend.
+
+## 11. Idioma, apariencia y nuevos campos del adulto
+
+Actualización: 29/11/2026.
+
+**Cambiar el idioma.** Abre el icono flotante de **Ayuda**, elige **Cambiar idioma** y pulsa **English** o **Español**. Los títulos, menús, ayudas, mensajes de la interfaz y formatos de fecha cambian al idioma elegido. Los nombres de las personas, organizaciones, direcciones y notas conservan lo que escribió el equipo. Puedes volver al otro idioma desde el mismo lugar.
+
+**Cambiar la apariencia.** En Ayuda, entra en **Modo claro u oscuro**. Elige **Claro**, **Oscuro** o **Según el sistema**. La tercera opción sigue la configuración de tu teléfono o computadora; una elección manual tiene prioridad sobre ella. Los colores de los avisos y del riesgo mantienen sus iconos y etiquetas.
+
+Ambas preferencias se guardan en este navegador y se conservan al recargar o cerrar sesión. También se aplican al acceso y a la portada. Están disponibles sin conexión después de instalar o cargar la PWA. No se sincronizan entre dispositivos; borrar los datos del navegador restablece español y modo claro.
+
+**Cédula del adulto.** En el primer paso del registro escribe los 11 dígitos; el campo coloca los guiones como `000-0000000-0`. También puedes pegar el número. El formato no equivale a una verificación de identidad ante la JCE.
+
+**Otra condición.** En el paso **Ubicación y cuidado**, marca **Otro** y describe la condición o apoyo necesario. La descripción es obligatoria al marcar esta opción y admite entre 3 y 200 caracteres. Puedes seleccionar también las otras condiciones. La descripción y las notas adicionales comparten un máximo de 500 caracteres; se conservan al volver al paso anterior y se muestran en la condición general del expediente.

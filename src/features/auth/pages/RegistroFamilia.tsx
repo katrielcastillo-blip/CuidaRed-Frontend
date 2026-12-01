@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RegistroFamilia.tsx — "/registro-familia": crea una cuenta de tipo Familia con su persona Coordinadora
  * (Reglas de Negocio V2 §Cuenta: en Familia no hay Administrador; la Coordinadora es la titular y gestiona accesos).
@@ -132,36 +134,34 @@ export default function RegistroFamilia() {
   const nombreFamilia = d.nombreFamilia.trim() || 'tu familia'
 
   return (
-    <AuthScreen title="Crear cuenta familiar" back={volver} homeLink>
+    <AuthScreen title={tr("Crear cuenta familiar")} back={volver} homeLink>
       <form className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={enviar} noValidate aria-busy={cargando || undefined}>
         <LogoBadge />
         <StepBar step={paso} total={TOTAL} />
-        <p className="-mt-2 text-sm font-semibold text-muted">
-          Paso {paso} de {TOTAL} · {NOMBRE_PASO[paso - 1]}
+        <p className="-mt-2 text-sm font-semibold text-muted"><Texto>{"Paso "}</Texto>{tr(paso)}<Texto>{" de "}</Texto>{tr(TOTAL)} · {tr(NOMBRE_PASO[paso - 1])}
         </p>
 
-        {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para crear la cuenta.</Aviso>}
+        {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para crear la cuenta."}</Texto></Aviso>}
 
         {paso === 1 && (
           <>
-            <Lead>Crea la cuenta de tu familia para organizar el cuidado de tus adultos mayores y mantener a todos informados.</Lead>
+            <Lead><Texto>{"Crea la cuenta de tu familia para organizar el cuidado de tus adultos mayores y mantener a todos informados."}</Texto></Lead>
             <Aviso tono="info" icono={<Gift size={18} />}>
-              <strong>{DIAS_PRUEBA_GRATUITA} días gratis, sin tarjeta.</strong> Empiezas con una prueba de funciones limitadas; cuando esté por terminar podrás elegir un plan.
-            </Aviso>
+              <strong>{tr(DIAS_PRUEBA_GRATUITA)}<Texto>{" días gratis, sin tarjeta."}</Texto></strong><Texto>{" Empiezas con una prueba de funciones limitadas; cuando esté por terminar podrás elegir un plan."}</Texto></Aviso>
             <TextField
-              label="Nombre de la familia"
-              placeholder="Familia Méndez"
+              label={tr("Nombre de la familia")}
+              placeholder={tr("Familia Méndez")}
               value={d.nombreFamilia}
-              error={errores.nombreFamilia}
+              error={tr(errores.nombreFamilia)}
               help="Cómo quieres que se llame la cuenta. Por ejemplo, «Familia Méndez»."
               onChange={(e) => set('nombreFamilia', e.target.value)}
             />
             <SelectField
-              label="Categoría"
-              placeholder="Seleccionar"
+              label={tr("Categoría")}
+              placeholder={tr("Seleccionar")}
               options={categorias}
               value={d.categoriaCuentaId}
-              error={errores.categoriaCuentaId}
+              error={tr(errores.categoriaCuentaId)}
               help="Monitoreo a distancia: no viven con la persona mayor. Cuidado domiciliario: la cuidan en casa de forma continua. Cuidado temporal: por una etapa o un periodo."
               onChange={(e) => set('categoriaCuentaId', e.target.value)}
             />
@@ -180,17 +180,14 @@ export default function RegistroFamilia() {
 
         {paso === 2 && (
           <>
-            <Lead>
-              Datos de la persona que coordinará a <strong className="text-ink">{nombreFamilia}</strong>. Será la titular de la cuenta: registra a los adultos
-              mayores e invita a cuidadores y familiares.
-            </Lead>
+            <Lead><Texto>{"Datos de la persona que coordinará a "}</Texto><strong className="text-ink">{tr(nombreFamilia)}</strong><Texto>{". Será la titular de la cuenta: registra a los adultos mayores e invita a cuidadores y familiares."}</Texto></Lead>
             <CamposTitular valores={coordinadora} errores={errores} onCambio={(campo, valor) => set(campo, valor)} />
           </>
         )}
 
         {paso === 3 && (
           <>
-            <Lead>Crea la contraseña de la persona coordinadora.</Lead>
+            <Lead><Texto>{"Crea la contraseña de la persona coordinadora."}</Texto></Lead>
             <CamposClave
               id="requisitos-familia"
               password={password}
@@ -216,15 +213,13 @@ export default function RegistroFamilia() {
           </>
         )}
 
-        {general && <Aviso tono="error">{general}</Aviso>}
+        {general && <Aviso tono="error">{tr(general)}</Aviso>}
 
         <Acciones>
           <Button type="submit" variant={paso === TOTAL ? 'primary' : 'light'} fullWidth loading={cargando} disabled={!enLinea}>
-            {paso === TOTAL ? (cargando ? 'Creando cuenta…' : 'Crear cuenta familiar') : 'Siguiente'}
+            {tr(paso === TOTAL ? (cargando ? 'Creando cuenta…' : 'Crear cuenta familiar') : 'Siguiente')}
           </Button>
-          <Button variant="ghost" fullWidth onClick={cancelar}>
-            Cancelar
-          </Button>
+          <Button variant="ghost" fullWidth onClick={cancelar}><Texto>{"Cancelar"}</Texto></Button>
           <YaTienesCuenta />
         </Acciones>
       </form>

@@ -80,7 +80,7 @@ export async function apiResponse(path: string, token: string | undefined, metho
     if (res.status >= 500) reportarFallo('api.error', res.headers.get('X-Request-Id'), token)
     const body = await res.json().catch(() => null)
     const code = typeof body?.error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(body.error.code) ? body.error.code : undefined
-    const message =
+    const message = (code && ERRORES_CUIDADOS[code]) || (
       res.status === 401
         ? 'Tu sesión venció. Inicia sesión de nuevo.'
         : code === 'ACCOUNT_DISABLED'
@@ -97,9 +97,10 @@ export async function apiResponse(path: string, token: string | undefined, metho
                 : 'No se pudo guardar el perfil con esos datos.'
               : res.status === 422
                 ? 'Revisa los datos del formulario.'
-                : 'No se pudo conectar con CuidaRed. Intenta de nuevo.'
+                : 'No se pudo conectar con CuidaRed. Intenta de nuevo.')
     throw new ApiError(res.status, message, code)
   }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) avisarCambioCuenta(path)
   return res
 }
 
@@ -271,3 +272,4 @@ export async function logout(session: Pick<BrowserSession, 'access_token'>) {
     window.location.assign(revoked ? '/inicio' : '/inicio?cierre=pendiente')
   }
 }
+import { avisarCambioCuenta, ERRORES_CUIDADOS } from './eventos-cuenta'

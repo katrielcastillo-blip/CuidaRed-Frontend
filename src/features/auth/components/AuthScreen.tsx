@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AuthScreen.tsx — Esqueleto de las pantallas públicas (inicio de sesión, activación, recuperación, avisos legales).
  * Módulo: auth.
@@ -21,6 +23,7 @@ interface Props {
   title?: string
   /** string → ruta · true → historial (o /inicio si se entró directo) · función → acción propia. */
   back?: Volver
+  backLabel?: string
   /** registro: azul → navy (Figma Crear cuenta/Términos) · auth: azul → verde (Figma Recuperar contraseña). */
   gradient?: 'registro' | 'auth'
   /** Textos legales: columna más ancha. */
@@ -31,7 +34,7 @@ interface Props {
   children: ReactNode
 }
 
-export function AuthScreen({ title, back, gradient = 'registro', wide, homeLink, fitViewport, children }: Props) {
+export function AuthScreen({ title, back, backLabel = 'Volver', gradient = 'registro', wide, homeLink, fitViewport, children }: Props) {
   const navigate = useNavigate()
   const location = useLocation()
   const retorno = (location.state as { retornoPortada?: unknown } | null)?.retornoPortada
@@ -49,41 +52,43 @@ export function AuthScreen({ title, back, gradient = 'registro', wide, homeLink,
 
   return (
     <div className="relative isolate min-h-dvh overflow-clip bg-bg">
-      <Circulos />
-      {homeLink && fitViewport && <Link to={portada} aria-label="Volver a la portada" title="Volver a la portada" className="absolute left-2 top-[max(24px,var(--safe-top))] z-10 grid size-12 place-items-center rounded-sm text-navy hover:bg-blue-100"><Icono nombre="arrow_back" /></Link>}
+      <Circulos compacto={fitViewport} />
+      {homeLink && fitViewport && <Link to={portada} aria-label={tr("Volver a la portada")} title={tr("Volver a la portada")} className="absolute left-2 top-[max(24px,var(--safe-top))] z-10 grid size-12 place-items-center rounded-sm text-navy hover:bg-blue-100"><Icono nombre="arrow_back" /></Link>}
       <div className={cn('relative z-[1] mx-auto flex min-h-dvh w-full flex-col md:items-center md:justify-center md:px-6', fitViewport ? 'md:py-3' : 'md:py-10')}>
         <section
           className={cn(
             'flex w-full min-w-0 flex-1 flex-col',
-            'md:flex-none md:overflow-hidden md:rounded-[28px] md:bg-bg md:shadow-[0_28px_60px_-16px_rgba(12,59,110,0.32),0_4px_14px_rgba(12,59,110,0.1)]',
-            wide ? 'md:max-w-[760px]' : 'md:max-w-[520px]',
+            'md:flex-none md:overflow-hidden md:rounded-[28px] md:bg-bg',
+            fitViewport ? 'md:border md:border-surface-2 md:shadow-[0_12px_36px_rgba(12,59,110,0.12)]' : 'md:shadow-[0_28px_60px_-16px_rgba(12,59,110,0.32),0_4px_14px_rgba(12,59,110,0.1)]',
+            wide ? 'md:max-w-[760px]' : fitViewport ? 'md:max-w-[480px]' : 'md:max-w-[520px]',
           )}
         >
           {conCabecera && (
             <EncabezadoPublico
-              titulo={title}
+              titulo={tr(title)}
               tono={gradient === 'auth' ? 'verde' : 'azul'}
               onVolver={back !== undefined ? volver : undefined}
+              etiquetaVolver={backLabel}
             />
           )}
           <div
             className={cn(
-              'relative flex flex-1 flex-col px-4 md:px-10',
+              'relative flex flex-1 flex-col',
+              fitViewport ? 'px-5 md:px-8' : 'px-4 md:px-10',
               conCabecera
                 ? '-mt-8 rounded-t-[32px] bg-bg pb-[max(32px,calc(var(--safe-bottom)+24px))] pt-6 md:pb-10'
-                : fitViewport ? 'pb-[max(16px,var(--safe-bottom))] pt-4 md:pt-6 md:pb-6' : 'pb-[max(24px,calc(var(--safe-bottom)+16px))] pt-[calc(min(100vw,100vh)/428*215)] md:pb-10 md:pt-11',
+                : fitViewport ? 'pb-[max(20px,var(--safe-bottom))] pt-[max(64px,calc(var(--safe-top)+48px))] md:pt-6 md:pb-6' : 'pb-[max(24px,calc(var(--safe-bottom)+16px))] pt-[calc(min(100vw,100vh)/428*215)] md:pb-10 md:pt-11',
               wide && 'md:px-[clamp(40px,6vw,72px)]',
             )}
           >
-            {children}
+            {tr(children)}
             {homeLink && !fitViewport && (
-              <nav aria-label="Navegación pública" className="mt-4 flex justify-center">
+              <nav aria-label={tr("Navegación pública")} className="mt-4 flex justify-center">
                 <Link
                   to={portada}
                   className="inline-flex min-h-12 items-center gap-1.5 rounded-sm px-3 text-cuerpo font-semibold text-navy underline underline-offset-[3px] hover:bg-blue-100 focus-visible:outline-blue"
                 >
-                  <Icono nombre="arrow_back" tamano={20} /> Volver a la portada
-                </Link>
+                  <Icono nombre="arrow_back" tamano={20} /><Texto>{" Volver a la portada"}</Texto></Link>
               </nav>
             )}
           </div>

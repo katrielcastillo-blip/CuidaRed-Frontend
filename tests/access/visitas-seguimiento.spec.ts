@@ -227,6 +227,7 @@ test('el visitante aporta observaciones y una foto antes de la confirmación org
     .fill('La actividad transcurrió según lo previsto.')
   await page.getByRole('button', { name: 'Guardar observación' }).click()
   await expect(page.getByText(/La confirmación de realización por la organización sigue pendiente/)).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Avisos de la aplicación' })).toHaveCount(0)
   await page
     .getByLabel('Selecciona una fotografía')
     .setInputFiles({

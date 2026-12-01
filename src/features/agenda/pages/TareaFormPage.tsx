@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TareaFormPage.tsx — Crear y asignar (o editar) tareas de la agenda (Tarea_agenda), solo con "agenda:gestionar".
  * En 3 pasos que caben en un desplazamiento a 360×640 (FormPasos, con borrador local en useFormulario):
@@ -137,14 +139,12 @@ export default function TareaFormPage() {
 
   if (editando && (!existente || !tareaAbierta(existente))) {
     return existente ? (
-      <Page title="Editar tarea" back={volver}>
-        <p className="p-4 rounded-sm bg-surface-2 text-ink-2">Esta tarea ya está {existente.estado === 'completada' ? 'completada' : 'cancelada'} y no se puede editar.</p>
-        <ButtonLink to={volver} variant="outline">
-          Volver al detalle
-        </ButtonLink>
+      <Page title={tr("Editar tarea")} back={volver}>
+        <p className="p-4 rounded-sm bg-surface-2 text-ink-2"><Texto>{"Esta tarea ya está "}</Texto>{tr(existente.estado === 'completada' ? 'completada' : 'cancelada')}<Texto>{" y no se puede editar."}</Texto></p>
+        <ButtonLink to={volver} variant="outline"><Texto>{"Volver al detalle"}</Texto></ButtonLink>
       </Page>
     ) : (
-      <NoEncontrado titulo="Editar tarea" />
+      <NoEncontrado titulo={tr("Editar tarea")} />
     )
   }
 
@@ -187,36 +187,33 @@ export default function TareaFormPage() {
   const paso1 = (
     <>
       <SelectField
-        label="Adulto mayor"
+        label={tr("Adulto mayor")}
         required
-        placeholder="Selecciona un adulto"
+        placeholder={tr("Selecciona un adulto")}
         {...f.campo('adultoId')}
         onChange={(e) => alElegirAdulto(e.target.value)}
         options={adultosActivos.map((a) => ({ value: a.id, label: nombreCompleto(a) }))}
         disabled={editando}
-        hint={editando ? 'El adulto de una tarea creada no se cambia: crea una nueva si es para otra persona.' : undefined}
+        hint={tr(editando ? 'El adulto de una tarea creada no se cambia: crea una nueva si es para otra persona.' : undefined)}
       />
 
       <div className="flex flex-col gap-2">
         <SelectField
-          label="Cuidador"
+          label={tr("Cuidador")}
           required
-          placeholder={v.adultoId ? 'Selecciona el cuidador' : 'Primero elige el adulto'}
+          placeholder={tr(v.adultoId ? 'Selecciona el cuidador' : 'Primero elige el adulto')}
           {...f.campo('cuidadorId')}
           options={opcionesCuidador}
           disabled={!v.adultoId}
           help="Solo aparecen los cuidadores asignados a este adulto en tu cuenta (vínculo «cuidador asignado»). Si falta alguien, asígnalo desde el perfil del adulto."
-          hint={v.adultoId && !sinCuidadores ? 'Quien realizará la tarea.' : undefined}
+          hint={tr(v.adultoId && !sinCuidadores ? 'Quien realizará la tarea.' : undefined)}
         />
         {sinCuidadores && (
           <p role="status" className="flex flex-col gap-1 p-3 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
             <span>
-              <strong>Este adulto no tiene cuidadores asignados.</strong> Asigna primero un cuidador para poder encargarle tareas.
-            </span>
+              <strong><Texto>{"Este adulto no tiene cuidadores asignados."}</Texto></strong><Texto>{" Asigna primero un cuidador para poder encargarle tareas."}</Texto></span>
             {adulto && puede(user, 'adultos:asignar', adulto, vinculos) && (
-              <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center min-h-12 font-semibold text-navy underline underline-offset-2">
-                Ir al perfil de {adulto.nombre} para asignar
-              </Link>
+              <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center min-h-12 font-semibold text-navy underline underline-offset-2"><Texto>{"Ir al perfil de "}</Texto>{adulto.nombre}<Texto>{" para asignar"}</Texto></Link>
             )}
           </p>
         )}
@@ -224,11 +221,11 @@ export default function TareaFormPage() {
 
       {veIndicaciones && (
         <SelectField
-          label="Indicación médica relacionada"
+          label={tr("Indicación médica relacionada")}
           {...f.campo('indicacionId')}
           options={opcionesIndicacion}
           help="Opcional. Relaciona la tarea con una indicación vigente del adulto (p. ej. un medicamento) para que el cuidador vea su frecuencia u horario."
-          hint={indicacion ? `Frecuencia: ${indicacion.frecuenciaHorario}` : opcionesIndicacion.length <= 1 && adulto ? 'Este adulto no tiene indicaciones vigentes.' : undefined}
+          hint={tr(indicacion ? `Frecuencia: ${indicacion.frecuenciaHorario}` : opcionesIndicacion.length <= 1 && adulto ? 'Este adulto no tiene indicaciones vigentes.' : undefined)}
           onChange={(e) => {
             const i = indicacionPorId.get(e.target.value)
             // Sugerencia: si aún no hay título, se propone uno a partir de la indicación.
@@ -237,7 +234,7 @@ export default function TareaFormPage() {
         />
       )}
 
-      <TextField label="Título de la tarea" required maxLength={80} placeholder="Ej.: Tomar la presión arterial" {...f.campo('titulo')} hint={`${v.titulo.length}/80`} />
+      <TextField label={tr("Título de la tarea")} required maxLength={80} placeholder={tr("Ej.: Tomar la presión arterial")} {...f.campo('titulo')} hint={tr(`${v.titulo.length}/80`)} />
     </>
   )
 
@@ -245,18 +242,18 @@ export default function TareaFormPage() {
     <>
       <div className="grid grid-cols-2 gap-3">
         <TextField
-          label="Fecha"
+          label={tr("Fecha")}
           type="date"
           required
           min={editando ? undefined : hoy}
           {...f.campo('fechaProgramada')}
-          hint={editando ? undefined : 'Si se repite, es la primera.'}
+          hint={tr(editando ? undefined : 'Si se repite, es la primera.')}
         />
-        <TextField label="Hora" type="time" required {...f.campo('horaProgramada')} />
+        <TextField label={tr("Hora")} type="time" required {...f.campo('horaProgramada')} />
       </div>
 
       <ChoicePills<Prioridad>
-        label="Prioridad"
+        label={tr("Prioridad")}
         required
         options={PRIORIDADES}
         {...f.valor('prioridad')}
@@ -264,13 +261,13 @@ export default function TareaFormPage() {
       />
 
       <fieldset className="flex flex-col gap-1 p-3 rounded-sm border border-line-soft bg-surface">
-        <legend className="sr-only">Opciones de la tarea</legend>
+        <legend className="sr-only"><Texto>{"Opciones de la tarea"}</Texto></legend>
         <Switch
           id={f.idDe('requiereEvidencia')}
           label={
             <span className="flex flex-col">
-              <span className="font-semibold">Requiere evidencia</span>
-              <span className="text-sm text-muted">El cuidador adjunta una foto o documento y la coordinación la valida para completarla.</span>
+              <span className="font-semibold"><Texto>{"Requiere evidencia"}</Texto></span>
+              <span className="text-sm text-muted"><Texto>{"El cuidador adjunta una foto o documento y la coordinación la valida para completarla."}</Texto></span>
             </span>
           }
           checked={v.requiereEvidencia}
@@ -281,10 +278,8 @@ export default function TareaFormPage() {
             id={f.idDe('aplicarASiguientes')}
             label={
               <span className="flex flex-col">
-                <span className="font-semibold">Aplicar a las siguientes</span>
-                <span className="text-sm text-muted">
-                  También cambia el cuidador, el título, la hora, la prioridad y la evidencia de las {siguientes} ocurrencias siguientes.
-                </span>
+                <span className="font-semibold"><Texto>{"Aplicar a las siguientes"}</Texto></span>
+                <span className="text-sm text-muted"><Texto>{"También cambia el cuidador, el título, la hora, la prioridad y la evidencia de las "}</Texto>{tr(siguientes)}<Texto>{" ocurrencias siguientes."}</Texto></span>
               </span>
             }
             checked={v.aplicarASiguientes}
@@ -317,14 +312,13 @@ export default function TareaFormPage() {
     <div role="status" className="flex items-start gap-3 p-3 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
       <WifiOff size={20} className="flex-none mt-0.5 text-warning-700" aria-hidden />
       <p>
-        <strong>Sin conexión.</strong> Guardar tareas necesita internet porque se asignan al cuidador en el servidor central. Lo que escribiste se conserva.
-      </p>
+        <strong><Texto>{"Sin conexión."}</Texto></strong><Texto>{" Guardar tareas necesita internet porque se asignan al cuidador en el servidor central. Lo que escribiste se conserva."}</Texto></p>
     </div>
   ) : undefined
 
   const n = fechas.length > MAX_OCURRENCIAS ? 0 : fechas.length
   return (
-    <Page title={editando ? 'Editar tarea' : 'Nueva tarea'} back={volver}>
+    <Page title={tr(editando ? 'Editar tarea' : 'Nueva tarea')} back={volver}>
       <FormPasos
         formulario={f}
         pasos={pasos}

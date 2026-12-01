@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AdjuntarArchivo.tsx — Botones "Tomar foto" (cámara trasera) y "Elegir archivo" para adjuntar evidencias.
  * Valida cada archivo según RS-013 (JPG, PNG, WEBP o PDF de hasta 5 MB), reduce las imágenes en el cliente y avisa
@@ -67,12 +69,8 @@ export function AdjuntarArchivo({
   return (
     <div className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" size="sm" disabled={bloqueado} loading={procesando} onClick={() => camara.current?.click()} icon={<Camera size={20} aria-hidden />}>
-          Tomar foto
-        </Button>
-        <Button variant="outline" size="sm" disabled={bloqueado} onClick={() => archivo.current?.click()} icon={<Paperclip size={20} aria-hidden />}>
-          Elegir archivo
-        </Button>
+        <Button variant="outline" size="sm" disabled={bloqueado} loading={procesando} onClick={() => camara.current?.click()} icon={<Camera size={20} aria-hidden />}><Texto>{"Tomar foto"}</Texto></Button>
+        <Button variant="outline" size="sm" disabled={bloqueado} onClick={() => archivo.current?.click()} icon={<Paperclip size={20} aria-hidden />}><Texto>{"Elegir archivo"}</Texto></Button>
       </div>
       <input ref={camara} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={elegir} />
       <input ref={archivo} type="file" accept={ACCEPT_EVIDENCIA} multiple={multiple} className="sr-only" tabIndex={-1} aria-hidden onChange={elegir} />
@@ -83,16 +81,16 @@ export function AdjuntarArchivo({
             {mensajes.map((m) => (
               <li key={m} className="flex items-start gap-1.5 text-sm text-danger" role="alert">
                 <CircleAlert size={16} className="mt-0.5 flex-none" aria-hidden />
-                <span>{m}</span>
+                <span>{tr(m)}</span>
               </li>
             ))}
           </ul>
         ) : procesando ? (
-          <p className="text-sm text-muted">Procesando la imagen…</p>
+          <p className="text-sm text-muted"><Texto>{"Procesando la imagen…"}</Texto></p>
         ) : motivoDeshabilitado ? (
-          <p className="text-sm font-semibold text-warning-700">{motivoDeshabilitado}</p>
+          <p className="text-sm font-semibold text-warning-700">{tr(motivoDeshabilitado)}</p>
         ) : compacto ? null : (
-          <p className="text-sm text-muted">{AYUDA_LIMITES_EVIDENCIA}</p>
+          <p className="text-sm text-muted">{tr(AYUDA_LIMITES_EVIDENCIA)}</p>
         )}
       </div>
     </div>

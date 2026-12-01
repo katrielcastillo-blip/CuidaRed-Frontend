@@ -194,16 +194,16 @@ export interface IdiomaAyuda { id: string; nombre: string; detalle: string; disp
 
 export const IDIOMAS: IdiomaAyuda[] = [
   { id: 'es', nombre: 'Español', detalle: 'Español (República Dominicana)', disponible: true },
-  { id: 'en', nombre: 'English', detalle: 'Inglés', disponible: false },
+  { id: 'en', nombre: 'English', detalle: 'Inglés', disponible: true },
 ]
 
 export interface TemaVisual { id: 'claro' | 'oscuro' | 'sistema'; nombre: string; detalle: string; icono: NombreIcono; disponible: boolean }
 
 /** Solo existe el tema claro: los demás se muestran deshabilitados como «Próximamente». */
 export const TEMAS_VISUALES: TemaVisual[] = [
-  { id: 'claro', nombre: 'Claro', detalle: 'Fondo claro, el que usa CuidaRed hoy', icono: 'light_mode', disponible: true },
-  { id: 'oscuro', nombre: 'Oscuro', detalle: 'Fondo oscuro', icono: 'dark_mode', disponible: false },
-  { id: 'sistema', nombre: 'Según el sistema', detalle: 'Sigue el ajuste de tu teléfono', icono: 'brightness_auto', disponible: false },
+  { id: 'claro', nombre: 'Claro', detalle: 'Superficies claras y texto oscuro', icono: 'light_mode', disponible: true },
+  { id: 'oscuro', nombre: 'Oscuro', detalle: 'Superficies oscuras y texto claro', icono: 'dark_mode', disponible: true },
+  { id: 'sistema', nombre: 'Según el sistema', detalle: 'Sigue el ajuste de tu teléfono', icono: 'brightness_auto', disponible: true },
 ]
 
 export interface TemaSoporte { id: string; nombre: string; icono: NombreIcono }

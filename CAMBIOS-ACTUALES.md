@@ -1,5 +1,87 @@
 # Cambios actuales
 
+## 30/11/2026 — Publicación para revisión de cuidados, acceso y preferencias
+
+- Preparada una rama de PR sobre la integración local de `Katriel-Cuidared-Desarrollo`, conservando los antecedentes de visitas y rediseño pendientes de integración. Backend coordinado: https://github.com/cyberwarrior8/CuidaRed-Backend/pull/13.
+- Verificados nuevamente lint, 222 pruebas de componentes, compilación de producción y caché PWA de 3,85 MB. La suite ampliada de acceso también detecta discrepancias de navegación, notificaciones, formularios y medidas de registro: se documentan para revisión de compatibilidad en el PR y no se declara aprobada toda la suite.
+- Se publican código, recursos utilizados y pruebas; los originales de `Imagenes/`, entornos, credenciales y artefactos locales quedan fuera. Las nuevas funciones requieren el backend coordinado y CUIDARED-020, ya aplicada con aprobación.
+
+## 30/11/2026 — Activación de CUIDARED-020
+
+- El esquema que requieren cuidados, evidencias privadas, invitaciones con adultos y solicitud familiar ya está aplicado en Supabase: versión `20261130101256`. Se verificaron funciones, permisos, almacenamiento privado y programación de recurrencias; el registro de despliegue está en `CuidaRed-Backend/docs/CAMBIOS-SCHEMA-CUIDARED-020.md`.
+- Iniciar backend y frontend actualizados, volver a iniciar sesión y recargar la PWA para probar los flujos. La sesión anterior ya no estaba vigente durante la comprobación; no se ha dado por validado un recorrido autenticado real con esa sesión.
+
+## 30/11/2026 — Necesidades, cuidados por horario, familiares y auditoría
+
+- Formulario de necesidad en tres pasos: catálogo ampliable desde la API, detalle de medicamento, cantidad/unidad obligatorias, frecuencia transcrita, cuidador asignado, indicación existente y foto privada. Mantiene campos al volver y permite reintentar una foto sin duplicar el alta. Recurrencias diaria/semanal/por intervalo, con inicio, horarios y fin por fecha/cantidad/sin fin. No se proponen fármacos ni dosis.
+- Agenda conectada reúne cuidados programados, tareas, necesidades y alertas, con selección de adulto. Cada administración se registra individualmente y coordinación la revisa después; completar una no cierra la necesidad. Se conservan las vistas y reglas de evidencia de las tareas existentes y los enlaces directos. El filtro del adulto permite también registrar su necesidad desde la agenda.
+- Indicador de pendientes al ingresar para cuidadores y campana de avisos; los conteos vienen de la API y se actualizan tras cambios, al recuperar foco y por sondeo. Alertas con adulto, necesidad/medicamento y descripción; imágenes privadas al registrar atención. Errores en línea y confirmaciones temporales evitan avisos duplicados.
+- Invitación familiar con adultos autorizados. Se reutiliza la identidad registrada en otra cuenta y se mantienen roles por membresía. El familiar de una Organización solicita una visita futura con correo obligatorio y código; no ejecuta ni autoriza visitas. Las cuentas Familia siguen sin módulo operativo de Visitas.
+- Auditoría de Organización con filtros de fecha, acción, entidad y actor, tabla detallada, referencia y paginación. Los filtros de reportes aclaran su fecha y eliminan la categoría al salir de Necesidades. Encabezado PDF claro con logo oficial legible, comprobado mediante render.
+- Textos de los nuevos controles y errores incorporados a English; se conservan datos personales, valores canónicos y preferencias. Agenda revisada a 320 px en oscuro/English y retorno a español, y formularios revisados en móvil/escritorio sin desbordamiento horizontal. Iconos Material Symbols, tipografías y tokens existentes.
+- Validación: 222 pruebas de componentes y 144 escenarios conectados de navegador aprobados; producción y verificador de caché PWA aprobados (3,85 MB). Las pruebas interceptan API/Auth: no envían correos ni guardan pacientes reales. Un conflicto de otro servidor en 5174 se resolvió para la validación utilizando 5198, sin alterar el servidor del usuario.
+- Activación completada el 30/11/2026: el backend incorpora CUIDARED-020 y la migración remota quedó aplicada con autorización explícita; consultar la entrada de activación anterior.
+
+
+## 29/11/2026 — Registro del adulto, English y modo oscuro
+
+- La cédula del adulto muestra `000-0000000-0`, admite pegar el número, elimina caracteres ajenos y exige 11 dígitos. La API sigue recibiendo solo los dígitos. Esta mejora valida el formato; no consulta identidad ante la JCE.
+- Ubicación y cuidado incorpora Otro con descripción obligatoria de 3 a 200 caracteres. Se conserva en la nota existente con el prefijo `Otra condición: `, junto a las notas adicionales (máximo conjunto de 500). Se restaura al editar y al volver de paso, sin enviar un valor nuevo al catálogo cerrado de condiciones ni requerir una migración.
+- Ayuda flotante activa Español/English y Claro/Oscuro/Según el sistema. Las preferencias se guardan por navegador, sincronizan pestañas, sobreviven al cierre de sesión y se aplican a la portada y al acceso. Cambiarlas no remonta el formulario abierto. El catálogo inglés se distribuye localmente con la PWA, sin llamadas de traducción ni claves externas.
+- Se localizan textos de interfaz, ayudas, avisos de resultado, errores, validación nativa, fechas de presentación, menús y metadatos de gráficos. Los nombres, lugares y notas conservan su contenido; las opciones que representan datos se marcan con `traducir: false`. Los valores de controles, roles, identificadores, fechas ISO y contratos de la API permanecen canónicos. Los correos del servidor constituyen un flujo independiente.
+- El tema oscuro adapta superficies, texto, bordes, controles, avisos, focos, colores de riesgo, sombras y gráficos; los logos conservan el archivo oficial con una base blanca cuando hace falta. Los pares principales de texto/estado verifican contraste AA de 4,5:1 o superior. El tema Sistema responde a los cambios del dispositivo.
+- Verificación funcional: 46 pruebas de navegador aprobadas para preferencias, registro, miembros y seguimiento de visitas; otras 6 aprobadas para gráficos, tipos de reporte y análisis avanzado. Las pruebas de componentes y la compilación de producción pasan. La PWA compilada abre acceso, creación, activación y recuperación sin conexión, conserva English/oscuro y vuelve a español/claro sin conexión; cero errores de página y ninguna respuesta de API guardada en caché. Precache: 3,80 MB de 50 MB.
+- La revisión ampliada de acceso, distribución y soporte obtuvo 51 aprobadas, una omitida y seis fallos de distribución de registro, invitación y recuperación (ancho de tarjeta y altura). No se eliminan ni se flexibilizan esas pruebas; la regresión general conserva pendientes de los diseños integrados previamente.
+- Guía de uso: sección 11 de `docs/MANUAL-USUARIO.md`. Mantenimiento y compatibilidad de los datos: sección Idiomas y apariencia de `README.md`.
+
+## 29/11/2026 — Soporte desde Ayuda y confirmaciones de acciones
+
+- El contacto general de soporte se abre desde Ayuda flotante; Miembros conserva la solicitud contextual de eliminación para un integrante inactivo. Se mantienen los permisos, seguimiento y respuestas del servicio existente.
+- Los cambios completados muestran avisos temporales con los colores de información, éxito, advertencia y error del sistema. Los formularios esperan la respuesta del servidor; los pasos intermedios no anuncian un guardado y las capturas pendientes explican su estado sin afirmar que ya se sincronizaron.
+- Los errores que ya tienen una explicación dentro del formulario conservan ese único mensaje. Login, envío público de solicitudes, observaciones del visitante y confirmación de soporte evitan avisos duplicados. Los avisos temporales se cierran automáticamente, permiten cierre manual y pausan el tiempo al recibir foco o pasar el ratón.
+- Los círculos del login móvil son más grandes y permanecen en los bordes, sin cubrir el logo ni los campos. Se conserva la distribución adaptable y la tipografía del proyecto.
+- Verificación: 202 pruebas de componentes aprobadas; 13 pruebas centradas en acceso, soporte y distribución aprobadas y una omisión exclusiva de escritorio. La comprobación final añade 14 casos correctos de suscripción, soporte y observaciones en móvil y escritorio. Compilación y revisión de diferencias correctas.
+- La regresión amplia no está certificada: 277 casos aprobados, 27 omitidos y 24 fallidos. Quedan por revisar expectativas del rediseño y problemas de adaptación en operación, navegación de registro/reportes y el acceso a preferencias Push desde la nueva bandeja. No se ocultan ni se eliminan esas pruebas. La compilación y las pruebas focalizadas no sustituyen esta revisión pendiente.
+
+## 29/11/2026 — Comprobación de Checkout y guía de Sandbox
+
+- El Checkout facilitado abre en Stripe, permite seleccionar tarjeta y escribir el número de prueba en una ventana de 390 px. Esto no reproduce la emulación táctil de Opera ni certifica su comportamiento en un teléfono real; la causa específica del bloqueo sigue sin confirmar.
+- El manual de usuario incluye los datos oficiales para simular una suscripción aprobada, el regreso a CuidaRed y las comprobaciones de emulación. No se cambia la integración de pagos ni se completa una transacción durante esta revisión.
+
+## 28/11/2026 — Distribución adaptable del login
+
+- El logo, título y formulario se centran en el espacio disponible en móvil, mientras Términos y Privacidad ocupan el pie. Los espacios entre grupos se ajustan a la altura de la pantalla y las opciones de cuenta mantienen sus iconos en una fila separada.
+- El acceso de escritorio utiliza una tarjeta de 480 px como máximo, márgenes interiores proporcionados, borde sutil y sombra suave. Las demás pantallas conservan sus medidas. Los campos y botones mantienen sus tamaños táctiles.
+- Verificación: cinco pruebas de navegador aprobadas y un caso exclusivo de teclado móvil omitido en escritorio. Se revisan móviles de 320 a 428 px, escritorio de 768 a 1920 px, áreas seguras, entrada de datos, errores y una ventana móvil reducida a 340 px de altura. Compilación correcta.
+
+## 28/11/2026 — Animación Lottie para la pantalla sin cuentas activas
+
+- Sustituido el sticker por la animación proporcionada de LottieFiles, conservando la flecha de portada y las acciones de cuenta. Se reproduce automáticamente y en bucle continuo, sin controles visibles de reproducción, pausa o reanudación.
+- Integración SVG local mediante `lottie-web` 5.13.0 (versión fijada y carga diferida del reproductor ligero). Se utiliza el JSON original contenido en el archivo dotLottie, sin modificar su diseño. El archivo y el reproductor están precacheados: no se consulta LottieFiles desde la aplicación ni se incrusta un iframe.
+- Se respeta movimiento reducido mostrando un fotograma estático, se pausa cuando la pestaña se oculta y se libera el reproductor al salir. Si la carga falla se conserva la ilustración de respaldo y todas las acciones.
+- La verificación de la caché incluye el archivo de animación; ambos recursos se recuperaron correctamente con la red del navegador desconectada. La caché completa permanece por debajo del límite de la PWA.
+- Validación final sin controles: ocho pruebas aprobadas en móvil y escritorio, incluyendo reproducción automática, regreso y creación de cuenta, movimiento reducido e imagen de respaldo. Diseño revisado en 320, 360 y 1280 px de ancho.
+
+## 28/11/2026 — Regreso a portada y recuperación en tres pasos
+
+- Inicio sin membresías incorpora una flecha superior que abre la portada manteniendo la sesión. La navegación explícita a la portada evita el rebote inmediato hacia Inicio. El sticker utiliza únicamente un zoom de 1 a 1,035, con dos ciclos suaves de 2,4 segundos y sin movimiento con la preferencia de movimiento reducido.
+- Recuperación solicita el correo una sola vez y avanza automáticamente a la verificación del código. El correo se conserva en el estado de navegación, incluso al recargar; Cambiar correo permite corregirlo. Solo después de verificar el código se pide la nueva contraseña.
+- Se mantienen el reenvío, las respuestas genéricas del proveedor, los enlaces con token de recuperación, los errores junto al campo y el cierre global de sesiones después del cambio. Un fallo al guardar la contraseña permite reintentar sin consumir nuevamente el código. Los formularios conectados se separan en `recuperacion-cuenta.tsx`.
+- Verificación: dieciocho pruebas de navegador aprobadas con servicios simulados, incluyendo vuelta a portada sin cerrar sesión, recuperación normal, errores, corrección del correo y enlaces directos. Compilación de producción correcta; el código conserva la sesión de recuperación solo en memoria.
+
+## 28/11/2026 — Usuarios sin cuentas activas y regreso al origen
+
+- Inicio explica la ausencia de membresías activas sin confundirla con la eliminación del perfil. Conserva Crear una cuenta, Mi cuenta y Cerrar sesión, con tamaños táctiles uniformes e iconos Material. Las invitaciones pendientes siguen disponibles.
+- El registro conserva la pantalla de origen: la flecha inicial y Cancelar regresan a Inicio cuando se abrió desde allí, o a Mi cuenta cuando se abrió desde el perfil. La creación correcta mantiene su recorrido existente.
+- Se incorpora el sticker de acompañamiento proporcionado en `Imagenes/Stickers`, con entrada suave y un movimiento breve de dos ciclos; se respeta movimiento reducido y el recurso se incluye en la caché de la PWA.
+- Verificación: doce pruebas de navegador aprobadas con servicios simulados para acceso, navegación, creación con sesión y ausencia de membresías; las seis pruebas de esta última pantalla se repiten tras el ajuste final de espacio. Las tres acciones caben en 320 y 360 px de ancho. Compilación y revisión de caché correctas.
+
+## 28/11/2026 — Acceso móvil y navegación del registro
+
+- Login móvil con el logo centrado y separado de los campos; los círculos decorativos se sitúan en los bordes para conservar la legibilidad. Activar cuenta y Crear cuenta comparten una fila con iconos de la familia Material y áreas táctiles de 48 px.
+- Crear cuenta elimina el enlace inferior repetido a la portada y el botón de texto Volver. La flecha superior regresa al paso anterior con una etiqueta accesible y conserva los datos introducidos.
+- Verificación: compilación de producción correcta y seis pruebas de navegador aprobadas en móvil y escritorio. Se comprueba el login en 320, 360 y 390 px de ancho y en dos tamaños de escritorio, además del regreso entre pasos y la conservación de los datos ante el registro deshabilitado. Los servicios de las pruebas son simulados.
+
 ## 28/11/2026 — Actualización e integración del rediseño del equipo
 
 - Descargado `origin/Katriel-Cuidared-Desarrollo` hasta `3bce74f` y actualizada su referencia local. La rama `integracion-actualizacion-20261128` combina esa revisión con `0818e4d`; `feat/redisenio-pwa` conserva la revisión anterior sin modificaciones.

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * DetalleVisita.tsx — Detalle de una visita en SOLO LECTURA para el familiar responsable (CU-06): motivo
  * (Visit_razon), fechas y horas (Visit_HoraInicio/Fin), responsable, estado del adulto, aspectos verificados,
@@ -31,67 +33,64 @@ export default function DetalleVisita() {
   const [params] = useSearchParams()
   const consulta = useVisitaFamiliar(visitaId, params.get('adulto') ?? undefined)
 
-  if (consulta.estado !== 'listo') return <SinDatos consulta={consulta} titulo={TITULO} />
+  if (consulta.estado !== 'listo') return <SinDatos consulta={consulta} titulo={tr(TITULO)} />
   const v = consulta.datos
   const estado = ESTADO_VISITA[v.estado]
   const realizada = v.estado === 'completada'
   const otrosAjenos = v.otrosSinAcceso
 
   return (
-    <Page title={TITULO} back={`${base}/adultos/${v.adulto.id}?tab=visitas`}>
+    <Page title={tr(TITULO)} back={`${base}/adultos/${v.adulto.id}?tab=visitas`}>
       <Link to={`${base}/adultos/${v.adulto.id}`} className="flex items-center gap-4 min-h-16 rounded-md hover:bg-blue-100/50">
         <IconTile size={60}>
           <UserRound size={32} aria-hidden />
         </IconTile>
         <span className="flex flex-col min-w-0">
           <strong className="text-xl font-medium leading-tight text-ink wrap-anywhere">{v.adulto.nombre}</strong>
-          <span className="text-sm text-navy font-semibold">Ver perfil</span>
+          <span className="text-sm text-navy font-semibold"><Texto>{"Ver perfil"}</Texto></span>
         </span>
       </Link>
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-ink wrap-anywhere">{v.razon || v.tipo}</h2>
-          <Badge tone={estado.tono}>{estado.label}</Badge>
+          <h2 className="text-lg font-bold text-ink wrap-anywhere">{tr(v.razon || v.tipo)}</h2>
+          <Badge tone={estado.tono}>{tr(estado.label)}</Badge>
         </div>
-        {v.razon && <p className="-mt-2 text-sm text-muted">{v.tipo}</p>}
+        {v.razon && <p className="-mt-2 text-sm text-muted">{tr(v.tipo)}</p>}
         {v.pendienteSync && (
           <span>
-            <Badge tone="warning">Pendiente de sincronización</Badge>
+            <Badge tone="warning"><Texto>{"Pendiente de sincronización"}</Texto></Badge>
           </span>
         )}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-ink-2">
-          <Meta etiqueta="Fecha" valor={fechaCorta(v.fecha)} />
-          <Meta etiqueta="Hora pautada" valor={hhmmA12(v.horaPautada)} />
-          <Meta etiqueta="Inicio" valor={v.inicio ? hora12(v.inicio) : '—'} />
-          <Meta etiqueta="Fin" valor={v.fin ? hora12(v.fin) : '—'} />
+          <Meta etiqueta={tr("Fecha")} valor={fechaCorta(v.fecha)} />
+          <Meta etiqueta={tr("Hora pautada")} valor={hhmmA12(v.horaPautada)} />
+          <Meta etiqueta={tr("Inicio")} valor={v.inicio ? hora12(v.inicio) : '—'} />
+          <Meta etiqueta={tr("Fin")} valor={v.fin ? hora12(v.fin) : '—'} />
           {v.visitante ? (
             <>
-              <Meta etiqueta="Visitante" valor={v.visitante} ancho />
-              <Meta etiqueta="Autorizada por" valor={v.responsable} ancho />
+              <Meta etiqueta={tr("Visitante")} valor={v.visitante} ancho />
+              <Meta etiqueta={tr("Autorizada por")} valor={v.responsable} ancho />
             </>
           ) : (
-            <Meta etiqueta="Responsable" valor={v.responsable} ancho />
+            <Meta etiqueta={tr("Responsable")} valor={v.responsable} ancho />
           )}
         </dl>
         {v.visitante && (
           <p className="flex items-start gap-2 p-3 rounded-sm bg-surface-2 text-sm text-ink-2">
             <UserRound size={18} className="flex-none mt-0.5 text-navy" aria-hidden />
-            <span>Esta visita la realizó una persona externa autorizada por el equipo de la cuenta.</span>
+            <span><Texto>{"Esta visita la realizó una persona externa autorizada por el equipo de la cuenta."}</Texto></span>
           </p>
         )}
         {(v.otrosAutorizados.length > 0 || otrosAjenos > 0) && (
           <p className="flex items-start gap-2 p-3 rounded-sm bg-surface-2 text-sm text-ink-2">
             <Users size={18} className="flex-none mt-0.5 text-navy" aria-hidden />
-            <span>
-              Visita compartida en el hogar.
-              {v.otrosAutorizados.length > 0 && (
+            <span><Texto>{"Visita compartida en el hogar."}</Texto>{v.otrosAutorizados.length > 0 && (
                 <>
-                  {' '}
-                  También se atendió a{' '}
+                  {tr(' ')}<Texto>{"También se atendió a"}</Texto>{tr(' ')}
                   {v.otrosAutorizados.map((a, i) => (
                     <span key={a.id}>
-                      {i > 0 && ', '}
+                      {tr(i > 0 && ', ')}
                       <Link to={`${base}/visitas/${v.id}?adulto=${a.id}`} className="font-semibold text-navy underline">
                         {a.nombre}
                       </Link>
@@ -100,7 +99,7 @@ export default function DetalleVisita() {
                   .
                 </>
               )}
-              {otrosAjenos > 0 && ` ${otrosAjenos === 1 ? 'Otro adulto' : `Otros ${otrosAjenos} adultos`} del hogar también recibieron la visita.`}
+              {tr(otrosAjenos > 0 && ` ${otrosAjenos === 1 ? 'Otro adulto' : `Otros ${otrosAjenos} adultos`} del hogar también recibieron la visita.`)}
             </span>
           </p>
         )}
@@ -110,8 +109,8 @@ export default function DetalleVisita() {
         <>
           {(v.esPrincipal || v.estadoAdulto) && (
             <section className="flex flex-col gap-3">
-              <h3 className="text-base font-bold text-ink">Estado durante la visita</h3>
-              <ul className="grid grid-cols-3 gap-2 w-full max-w-[400px] mx-auto" aria-label="Estado del adulto mayor durante la visita">
+              <h3 className="text-base font-bold text-ink"><Texto>{"Estado durante la visita"}</Texto></h3>
+              <ul className="grid grid-cols-3 gap-2 w-full max-w-[400px] mx-auto" aria-label={tr("Estado del adulto mayor durante la visita")}>
                 {ESTADOS_ADULTO.map((e) => {
                   const activo = v.estadoAdulto === e.valor
                   return (
@@ -124,8 +123,8 @@ export default function DetalleVisita() {
                       )}
                     >
                       <e.icon size={24} aria-hidden />
-                      <span>{e.label}</span>
-                      {activo && <span className="sr-only">(registrado)</span>}
+                      <span>{tr(e.label)}</span>
+                      {activo && <span className="sr-only"><Texto>{"(registrado)"}</Texto></span>}
                     </li>
                   )
                 })}
@@ -135,12 +134,12 @@ export default function DetalleVisita() {
 
           {v.checklist.length > 0 && (
             <section className="flex flex-col gap-3">
-              <h3 className="text-base font-bold text-ink">Aspectos verificados</h3>
+              <h3 className="text-base font-bold text-ink"><Texto>{"Aspectos verificados"}</Texto></h3>
               <ul className="flex flex-wrap gap-2">
                 {v.checklist.map((c) => (
                   <li key={c} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-success-100 text-success-700 text-sm font-semibold">
                     <Check size={16} aria-hidden />
-                    {ASPECTOS_VISITA.find((a) => a.value === c)?.label ?? c}
+                    {tr(ASPECTOS_VISITA.find((a) => a.value === c)?.label ?? c)}
                   </li>
                 ))}
               </ul>
@@ -148,30 +147,30 @@ export default function DetalleVisita() {
           )}
 
           <section className="flex flex-col gap-3 p-4 rounded-sm bg-blue-100">
-            <h3 className="text-base font-bold text-ink">Observación sobre {v.adulto.nombres}</h3>
+            <h3 className="text-base font-bold text-ink"><Texto>{"Observación sobre "}</Texto>{v.adulto.nombres}</h3>
             <p className="min-h-[96px] p-4 rounded-sm bg-bg text-sm text-ink-2 whitespace-pre-wrap wrap-anywhere">{v.observacion?.trim() || 'Sin observaciones.'}</p>
           </section>
         </>
       ) : (
         <p className="p-4 rounded-sm bg-surface-2 text-sm text-ink-2">
-          {v.estado === 'cancelada'
+          {tr(v.estado === 'cancelada'
             ? 'Esta visita fue cancelada por el equipo de la cuenta.'
-            : 'Esta visita aún no se ha realizado. Cuando se registre, aquí verás cómo encontraron a tu familiar.'}
+            : 'Esta visita aún no se ha realizado. Cuando se registre, aquí verás cómo encontraron a tu familiar.')}
         </p>
       )}
 
       {v.notas && (
         <section className="flex flex-col gap-2">
-          <h3 className="text-base font-bold text-ink">Indicaciones para la visita</h3>
-          <p className="text-sm text-ink-2 whitespace-pre-wrap wrap-anywhere">{v.notas}</p>
+          <h3 className="text-base font-bold text-ink"><Texto>{"Indicaciones para la visita"}</Texto></h3>
+          <p className="text-sm text-ink-2 whitespace-pre-wrap wrap-anywhere">{tr(v.notas)}</p>
         </section>
       )}
 
       {v.esPrincipal && (
-        <section aria-label="Evidencias">
+        <section aria-label={tr("Evidencias")}>
           {v.evidencias.length === 0 ? (
             <div className="flex items-center justify-between gap-3 min-h-12 px-4 rounded-sm bg-surface-2 border border-line-soft font-medium text-muted">
-              <span>Sin evidencias</span>
+              <span><Texto>{"Sin evidencias"}</Texto></span>
               <Paperclip size={22} aria-hidden />
             </div>
           ) : (
@@ -193,7 +192,7 @@ export default function DetalleVisita() {
 function Meta({ etiqueta, valor, ancho }: { etiqueta: string; valor: string; ancho?: boolean }) {
   return (
     <div className={cn('flex flex-wrap gap-x-1', ancho && 'col-span-2')}>
-      <dt className="font-semibold">{etiqueta}:</dt> <dd className={cn(ancho ? 'wrap-anywhere' : 'whitespace-nowrap')}>{valor}</dd>
+      <dt className="font-semibold">{tr(etiqueta)}:</dt> <dd className={cn(ancho ? 'wrap-anywhere' : 'whitespace-nowrap')}>{tr(valor)}</dd>
     </div>
   )
 }

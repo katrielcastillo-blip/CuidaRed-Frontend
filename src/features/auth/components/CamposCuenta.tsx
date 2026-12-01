@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * CamposCuenta.tsx — Bloques de formulario compartidos por los registros de Organización y de Familia:
  * provincia + municipio, datos de la persona titular y contraseña con requisitos y aceptación legal.
@@ -28,26 +29,26 @@ export function SelectoresUbicacion({
 }) {
   const catalogos = useDB((s) => s.catalogos)
   const municipios = useMemo(
-    () => catalogos.municipios.filter((m) => m.provinciaCod === provinciaCod).map((m) => ({ value: m.cod, label: m.nombre })),
+    () => catalogos.municipios.filter((m) => m.provinciaCod === provinciaCod).map((m) => ({ value: m.cod, label: m.nombre, traducir: false })),
     [catalogos, provinciaCod],
   )
   return (
     <div className="grid gap-5 md:grid-cols-2">
       <SelectField
-        label="Provincia"
-        placeholder="Seleccionar"
-        options={catalogos.provincias.map((p) => ({ value: p.cod, label: p.nombre }))}
+        label={tr("Provincia")}
+        placeholder={tr("Seleccionar")}
+        options={catalogos.provincias.map((p) => ({ value: p.cod, label: p.nombre, traducir: false }))}
         value={provinciaCod}
-        error={errores.provinciaCod}
+        error={tr(errores.provinciaCod)}
         onChange={(e) => onProvincia(e.target.value)}
       />
       <SelectField
-        label="Municipio"
-        placeholder={provinciaCod ? 'Seleccionar' : 'Elige primero la provincia'}
+        label={tr("Municipio")}
+        placeholder={tr(provinciaCod ? 'Seleccionar' : 'Elige primero la provincia')}
         options={municipios}
         value={municipioCod}
         disabled={!provinciaCod}
-        error={errores.municipioCod}
+        error={tr(errores.municipioCod)}
         onChange={(e) => onMunicipio(e.target.value)}
       />
     </div>
@@ -68,7 +69,7 @@ export function CamposTitular({ valores, errores, onCambio }: { valores: Valores
     <div className="grid gap-5 md:grid-cols-2">
       <div className="md:col-span-2">
         <TextField
-          label="Cédula"
+          label={tr("Cédula")}
           inputMode="numeric"
           autoComplete="off"
           placeholder="000-0000000-0"
@@ -78,10 +79,10 @@ export function CamposTitular({ valores, errores, onCambio }: { valores: Valores
           onChange={(e) => onCambio('cedula', formatCedula(e.target.value))}
         />
       </div>
-      <TextField label="Nombre" autoComplete="given-name" value={valores.nombre} error={errores.nombre} onChange={(e) => onCambio('nombre', e.target.value)} />
-      <TextField label="Apellido" autoComplete="family-name" value={valores.apellido} error={errores.apellido} onChange={(e) => onCambio('apellido', e.target.value)} />
+      <TextField label={tr("Nombre")} autoComplete="given-name" value={valores.nombre} error={errores.nombre} onChange={(e) => onCambio('nombre', e.target.value)} />
+      <TextField label={tr("Apellido")} autoComplete="family-name" value={valores.apellido} error={tr(errores.apellido)} onChange={(e) => onCambio('apellido', e.target.value)} />
       <TextField
-        label="Teléfono"
+        label={tr("Teléfono")}
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"
@@ -92,14 +93,14 @@ export function CamposTitular({ valores, errores, onCambio }: { valores: Valores
         onChange={(e) => onCambio('telefono', formatTelefono(e.target.value))}
       />
       <TextField
-        label="Correo electrónico"
+        label={tr("Correo electrónico")}
         type="email"
         inputMode="email"
         autoComplete="email"
         placeholder="ejemplo@correo.com"
         value={valores.email}
-        error={errores.email}
-        hint="Lo usarás para iniciar sesión."
+        error={tr(errores.email)}
+        hint={tr("Lo usarás para iniciar sesión.")}
         onChange={(e) => onCambio('email', e.target.value)}
       />
     </div>
@@ -128,10 +129,10 @@ export function CamposClave({
 }) {
   return (
     <>
-      <PasswordField label="Contraseña" autoComplete="new-password" value={password} error={errores.password} onChange={(e) => onPassword(e.target.value)} />
-      <PasswordField label="Confirmar contraseña" autoComplete="new-password" value={confirmar} error={errores.confirmar} onChange={(e) => onConfirmar(e.target.value)} />
+      <PasswordField label={tr("Contraseña")} autoComplete="new-password" value={password} error={tr(errores.password)} onChange={(e) => onPassword(e.target.value)} />
+      <PasswordField label={tr("Confirmar contraseña")} autoComplete="new-password" value={confirmar} error={tr(errores.confirmar)} onChange={(e) => onConfirmar(e.target.value)} />
       <RequisitosPassword id={id} password={password} confirmar={confirmar} />
-      <CasillaLegal checked={acepto} error={errores.acepto} onChange={onAcepto} />
+      <CasillaLegal checked={acepto} error={tr(errores.acepto)} onChange={onAcepto} />
     </>
   )
 }

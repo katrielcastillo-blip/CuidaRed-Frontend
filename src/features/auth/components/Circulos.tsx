@@ -27,11 +27,11 @@ const FONDOS = {
 
 /** Mantiene las decoraciones en los bordes, fuera del logo y los campos del acceso móvil. */
 const ACCESO_MOVIL = [
-  'max-md:size-72 max-md:-right-32 max-md:-bottom-32',
-  'max-md:size-52 max-md:-left-24 max-md:-top-36',
-  'max-md:size-5 max-md:left-auto max-md:right-6 max-md:top-6',
-  'max-md:size-6 max-md:left-2 max-md:bottom-16',
-  'max-md:size-4 max-md:-right-2 max-md:bottom-64',
+  'max-md:size-96 max-md:-right-60 max-md:-bottom-64',
+  'max-md:size-72 max-md:-left-48 max-md:-top-44',
+  'max-md:size-7 max-md:left-auto max-md:right-6 max-md:top-6',
+  'max-md:size-8 max-md:-left-3 max-md:bottom-12',
+  'max-md:size-5 max-md:-right-3 max-md:bottom-64',
 ]
 
 export function Circulos({ variante = 'acceso', compacto = false }: { variante?: keyof typeof FONDOS; compacto?: boolean }) {

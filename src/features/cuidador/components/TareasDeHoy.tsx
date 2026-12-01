@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TareasDeHoy.tsx — Tareas de hoy de la agenda del cuidador (Tarea_agenda): hora, título, adulto, prioridad,
  * «requiere evidencia» y estado, con enlace al detalle de cada tarea y a la agenda completa.
@@ -25,17 +27,14 @@ export function TareasDeHoy({ tareas, adultoDe, base }: { tareas: Tarea[]; adult
   return (
     <section className="flex flex-col gap-3" aria-labelledby="tareas-titulo">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="section-title" id="tareas-titulo">
-          Tareas del día{' '}
+        <h2 className="section-title" id="tareas-titulo"><Texto>{"Tareas del día"}</Texto>{tr(' ')}
           {tareas.length > 0 && (
             <span className="text-base font-semibold text-muted">
-              ({hechas} de {tareas.length})
+              ({tr(hechas)}<Texto>{" de "}</Texto>{tr(tareas.length)})
             </span>
           )}
         </h2>
-        <Link to={`${base}/agenda`} className="inline-flex items-center min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-4">
-          Ver agenda
-        </Link>
+        <Link to={`${base}/agenda`} className="inline-flex items-center min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-4"><Texto>{"Ver agenda"}</Texto></Link>
       </div>
       {tareas.length > 0 ? (
         <ul className="flex flex-col gap-2 m-0 p-0 list-none">
@@ -51,20 +50,19 @@ export function TareasDeHoy({ tareas, adultoDe, base }: { tareas: Tarea[]; adult
                   className={cn('flex flex-col gap-1.5 min-h-12 p-3 rounded-sm border bg-bg transition-shadow hover:shadow-1', hecha ? 'border-line-soft' : 'border-line')}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-navy">{hhmmA12(t.horaProgramada)}</span>
+                    <span className="text-sm font-bold text-navy">{tr(hhmmA12(t.horaProgramada))}</span>
                     <Badge tone={est.tone}>
                       {hecha && <CircleCheck size={11} strokeWidth={3} aria-hidden />}
-                      {est.label}
+                      {tr(est.label)}
                     </Badge>
                   </span>
-                  <span className={cn('font-semibold wrap-anywhere', hecha ? 'text-muted line-through' : 'text-ink')}>{t.titulo}</span>
-                  <span className="text-sm text-ink-2 wrap-anywhere">{adulto ? nombreCompleto(adulto) : 'Adulto mayor'}</span>
+                  <span className={cn('font-semibold wrap-anywhere', hecha ? 'text-muted line-through' : 'text-ink')}>{tr(t.titulo)}</span>
+                  <span className="text-sm text-ink-2 wrap-anywhere">{tr(adulto ? nombreCompleto(adulto) : 'Adulto mayor')}</span>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <Badge tone={prio.tone}>Prioridad {prio.label.toLowerCase()}</Badge>
+                    <Badge tone={prio.tone}><Texto>{"Prioridad "}</Texto>{tr(prio.label.toLowerCase())}</Badge>
                     {t.requiereEvidencia && (
                       <span className="inline-flex items-center gap-1 text-xs text-ink-2">
-                        <Camera size={13} aria-hidden /> Requiere evidencia
-                      </span>
+                        <Camera size={13} aria-hidden /><Texto>{" Requiere evidencia"}</Texto></span>
                     )}
                   </span>
                 </Link>
@@ -74,8 +72,7 @@ export function TareasDeHoy({ tareas, adultoDe, base }: { tareas: Tarea[]; adult
         </ul>
       ) : (
         <p className="flex items-center gap-2 text-sm text-ink-2">
-          <ListTodo size={18} aria-hidden /> No tienes tareas programadas para hoy.
-        </p>
+          <ListTodo size={18} aria-hidden /><Texto>{" No tienes tareas programadas para hoy."}</Texto></p>
       )}
     </section>
   )

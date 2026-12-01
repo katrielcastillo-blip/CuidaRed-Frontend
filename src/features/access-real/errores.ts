@@ -8,8 +8,10 @@
  * genérico por estado que ya arma `client.ts`.
  */
 import { ApiError } from './client'
+import { ERRORES_CUIDADOS } from './eventos-cuenta'
 
 const POR_CODIGO: Record<string, string> = {
+  ...ERRORES_CUIDADOS,
   // Alta de cuenta
   INVALID_CATEGORY: 'La categoría elegida no corresponde al tipo de cuenta. Elige otra de la lista.',
   TRIAL_IN_PROGRESS: 'Ya tienes una cuenta con prueba gratuita vigente. Podrás abrir otra cuando termine.',

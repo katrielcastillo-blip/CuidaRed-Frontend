@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Piezas.tsx — Piezas visuales del módulo de gestión: prioridad (urgencia) y estado de alertas, nota
  * informativa, títulos de sección y pantalla de "no encontrado o sin permiso". El nombre de la prioridad se
@@ -29,8 +31,7 @@ export function UrgenciaBadge({ severidad, className }: { severidad: SeveridadAl
   const nombre = prioridades.find((p) => p.id === severidad)?.nombre ?? SEVERIDAD_TEXTO[severidad]
   return (
     <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[11px] font-bold uppercase leading-4 whitespace-nowrap', v.chip, className)}>
-      <v.Icono size={12} strokeWidth={3} aria-hidden />
-      Prioridad {nombre}
+      <v.Icono size={12} strokeWidth={3} aria-hidden /><Texto>{"Prioridad "}</Texto>{nombre}
     </span>
   )
 }
@@ -46,7 +47,7 @@ export function EstadoAlertaBadge({ estado }: { estado: EstadoAlerta }) {
   return (
     <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-xs font-semibold whitespace-nowrap', v.clase)}>
       <v.Icono size={13} aria-hidden />
-      {ESTADO_ALERTA_TEXTO[estado]}
+      {tr(ESTADO_ALERTA_TEXTO[estado])}
     </span>
   )
 }
@@ -59,7 +60,7 @@ export function NotaInfo({ children, tono = 'info' }: { children: ReactNode; ton
       role="note"
     >
       {tono === 'info' ? <Info size={20} className="flex-none mt-px text-blue" aria-hidden /> : <TriangleAlert size={20} className="flex-none mt-px text-warning-700" aria-hidden />}
-      <div className="min-w-0">{children}</div>
+      <div className="min-w-0">{tr(children)}</div>
     </div>
   )
 }
@@ -70,11 +71,11 @@ export function Seccion({ titulo, id, accion, children, className }: { titulo: s
     <section className={cn('flex flex-col gap-3 min-w-0', className)} aria-labelledby={id}>
       <div className="flex items-center justify-between gap-3 min-h-12">
         <h2 id={id} className="text-xl font-semibold text-ink">
-          {titulo}
+          {tr(titulo)}
         </h2>
-        {accion}
+        {tr(accion)}
       </div>
-      {children}
+      {tr(children)}
     </section>
   )
 }
@@ -84,10 +85,10 @@ export function NoEncontrado({ volverA, que = 'este registro', textoVolver = 'Vo
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
       <SearchX size={44} className="text-muted" aria-hidden />
-      <p className="text-lg font-bold">No encontramos {que}</p>
-      <p className="text-muted max-w-md">No existe, fue eliminado o no tienes permiso para consultarlo.</p>
+      <p className="text-lg font-bold"><Texto>{"No encontramos "}</Texto>{tr(que)}</p>
+      <p className="text-muted max-w-md"><Texto>{"No existe, fue eliminado o no tienes permiso para consultarlo."}</Texto></p>
       <ButtonLink to={volverA} replace size="sm">
-        {textoVolver}
+        {tr(textoVolver)}
       </ButtonLink>
     </div>
   )

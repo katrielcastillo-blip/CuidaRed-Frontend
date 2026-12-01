@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * MisCuentas.tsx — "Mis cuentas": membresías activas de la persona (cuenta, tipo Familia u Organización y rol) con la
  * actual marcada y el botón "Usar esta cuenta". Solo se muestra si pertenece a más de una cuenta.
@@ -30,10 +32,8 @@ export function MisCuentas() {
   return (
     <section aria-labelledby="mis-cuentas" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="section-title" id="mis-cuentas">
-          Mis cuentas
-        </h2>
-        <p className="text-sm leading-snug text-muted">Perteneces a {cuentas.length} cuentas. En cada una puedes tener un rol distinto.</p>
+        <h2 className="section-title" id="mis-cuentas"><Texto>{"Mis cuentas"}</Texto></h2>
+        <p className="text-sm leading-snug text-muted"><Texto>{"Perteneces a "}</Texto>{tr(cuentas.length)}<Texto>{" cuentas. En cada una puedes tener un rol distinto."}</Texto></p>
       </div>
       <ul className="flex flex-col gap-3">
         {cuentas.map(({ membresia, org, activa }) => {
@@ -53,18 +53,14 @@ export function MisCuentas() {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="wrap-anywhere font-semibold leading-snug text-ink">{nombre}</span>
                   <span className="text-sm text-ink-2">
-                    {TIPO_CUENTA_LABEL[tipo]} · {ROL_LABEL[membresia.rol]}
+                    {tr(TIPO_CUENTA_LABEL[tipo])} · {tr(ROL_LABEL[membresia.rol])}
                   </span>
                 </div>
               </div>
               {activa ? (
-                <Badge tone="navy" className="self-start sm:self-center">
-                  Cuenta actual
-                </Badge>
+                <Badge tone="navy" className="self-start sm:self-center"><Texto>{"Cuenta actual"}</Texto></Badge>
               ) : (
-                <Button variant="outline" size="sm" className="sm:flex-none" aria-label={`Usar esta cuenta: ${nombre}, como ${ROL_LABEL[membresia.rol]}`} onClick={() => usar(membresia.id, nombre)}>
-                  Usar esta cuenta
-                </Button>
+                <Button variant="outline" size="sm" className="sm:flex-none" aria-label={tr(`Usar esta cuenta: ${nombre}, como ${ROL_LABEL[membresia.rol]}`)} onClick={() => usar(membresia.id, nombre)}><Texto>{"Usar esta cuenta"}</Texto></Button>
               )}
             </li>
           )

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * BarraSuperior.tsx — Barra superior fija de todas las pantallas autenticadas: logotipo (izquierda),
  * indicador de conexión/sincronización, notificaciones y usuario con su rol (derecha). Si el usuario pertenece a
@@ -39,15 +41,15 @@ export function IndicadorConexion() {
     <Link
       to={`${base}/sincronizacion`}
       className={cn('inline-flex items-center gap-1.5 min-h-12 px-2 -my-2 rounded-pill text-xs font-bold whitespace-nowrap')}
-      aria-label={`${texto}${pendientes ? `: ${pendientes} registro(s) pendiente(s) de sincronización` : ''}. Ver sincronización`}
+      aria-label={tr(`${texto}${pendientes ? `: ${pendientes} registro(s) pendiente(s) de sincronización` : ''}. Ver sincronización`)}
       data-testid="indicador-conexion"
     >
       <span className={cn('inline-flex items-center gap-1.5 h-7 px-2.5 rounded-pill border', estilo)}>
         <Icono size={14} strokeWidth={2.5} aria-hidden className={sincronizando ? 'animate-spin' : undefined} />
-        <span className={cn(enLinea && pendientes === 0 && 'sr-only sm:not-sr-only')}>{texto}</span>
+        <span className={cn(enLinea && pendientes === 0 && 'sr-only sm:not-sr-only')}>{tr(texto)}</span>
         {pendientes > 0 && (
           <span className="grid place-items-center min-w-5 h-5 px-1 rounded-full bg-current/15" data-testid="pendientes-sync">
-            {pendientes}
+            {tr(pendientes)}
           </span>
         )}
       </span>
@@ -77,31 +79,29 @@ function Notificaciones() {
       <button
         type="button"
         className="relative size-12 -my-2 grid place-items-center rounded-full text-navy hover:bg-blue-100"
-        aria-label={sinLeer.length ? `Notificaciones: ${sinLeer.length} sin leer` : 'Notificaciones'}
+        aria-label={tr(sinLeer.length ? `Notificaciones: ${sinLeer.length} sin leer` : 'Notificaciones')}
         onClick={() => setAbierto(true)}
         data-testid="notificaciones"
       >
         <Bell size={20} aria-hidden />
         {sinLeer.length > 0 && (
           <span className="absolute top-1.5 right-1.5 min-w-5 h-5 px-1 grid place-items-center rounded-full bg-danger text-white text-[11px] font-bold">
-            {sinLeer.length > 99 ? '99+' : sinLeer.length}
+            {tr(sinLeer.length > 99 ? '99+' : sinLeer.length)}
           </span>
         )}
       </button>
       <Sheet
         open={abierto}
         onClose={() => setAbierto(false)}
-        title="Notificaciones"
+        title={tr("Notificaciones")}
         footer={
           sinLeer.length > 0 ? (
-            <Button variant="outline" size="sm" onClick={() => marcarNotificacionesLeidas(user, sinLeer.map((n) => n.id))}>
-              Marcar todas como leídas
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => marcarNotificacionesLeidas(user, sinLeer.map((n) => n.id))}><Texto>{"Marcar todas como leídas"}</Texto></Button>
           ) : undefined
         }
       >
         {todas.length === 0 ? (
-          <EmptyState title="Sin notificaciones" text="Te avisaremos aquí cuando haya alertas o novedades de tu organización." />
+          <EmptyState title={tr("Sin notificaciones")} text="Te avisaremos aquí cuando haya alertas o novedades de tu organización." />
         ) : (
           <ul className="flex flex-col gap-2">
             {todas.map((n) => (
@@ -115,11 +115,11 @@ function Notificaciones() {
                   onClick={() => abrir(n)}
                 >
                   <span className="flex items-center gap-2">
-                    {n.estado === 'no_leida' ? <Badge tone="info">Nueva</Badge> : <Badge tone="neutral">Leída</Badge>}
-                    <span className="text-xs text-muted ml-auto">{relativo(n.fecha)}</span>
+                    {n.estado === 'no_leida' ? <Badge tone="info"><Texto>{"Nueva"}</Texto></Badge> : <Badge tone="neutral"><Texto>{"Leída"}</Texto></Badge>}
+                    <span className="text-xs text-muted ml-auto">{tr(relativo(n.fecha))}</span>
                   </span>
-                  <span className="text-sm text-ink">{n.mensaje}</span>
-                  {n.fechaLectura && <span className="text-xs text-muted">Leída {relativo(n.fechaLectura)}</span>}
+                  <span className="text-sm text-ink">{tr(n.mensaje)}</span>
+                  {n.fechaLectura && <span className="text-xs text-muted"><Texto>{"Leída "}</Texto>{tr(relativo(n.fechaLectura))}</span>}
                 </button>
               </li>
             ))}
@@ -142,9 +142,9 @@ export function BarraSuperior() {
   return (
     <div className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-line-soft pt-safe no-print" role="banner">
       <div className="flex items-center gap-2 h-11 px-3 md:px-6">
-        <Link to={base} className="flex items-center gap-2 flex-none min-h-12 -my-2 px-1 md:hidden" aria-label="CuidaRed, inicio">
+        <Link to={base} className="flex items-center gap-2 flex-none min-h-12 -my-2 px-1 md:hidden" aria-label={tr("CuidaRed, inicio")}>
           <img src="/favicon.svg" alt="" width={24} height={24} />
-          <span className={cn('font-bold text-navy', compacta && 'max-[430px]:sr-only')}>CuidaRed</span>
+          <span className={cn('font-bold text-navy', compacta && 'max-[430px]:sr-only')}><Texto>{"CuidaRed"}</Texto></span>
         </Link>
         <div className="flex-1" />
         <IndicadorConexion />
@@ -153,8 +153,8 @@ export function BarraSuperior() {
           <SelectorCuenta className="max-w-[48vw] -my-2" />
         ) : (
           <Link to={perfilPath} className="flex flex-col items-end leading-tight min-w-0 max-w-[45vw] min-h-12 justify-center -my-2" data-testid="usuario-actual">
-            <span className="text-sm font-semibold text-ink truncate max-w-full">{nombreCompleto(user)}</span>
-            <span className="text-[11px] text-muted truncate max-w-full">{ROL_LABEL[user.rol]}</span>
+            <span className="text-sm font-semibold text-ink truncate max-w-full">{tr(nombreCompleto(user))}</span>
+            <span className="text-[11px] text-muted truncate max-w-full">{tr(ROL_LABEL[user.rol])}</span>
           </Link>
         ))}
       </div>

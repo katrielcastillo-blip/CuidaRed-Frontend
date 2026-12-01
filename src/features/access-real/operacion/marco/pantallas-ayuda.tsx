@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * pantallas-ayuda.tsx — Pantallas de la ayuda flotante: Aprende a usar CuidaRed (y su guía), Preguntas frecuentes,
  * Cambiar idioma, Modo claro u oscuro, Accesibilidad y Contactar soporte (contenido fijo, ver datos-ayuda.ts).
@@ -7,6 +9,8 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } f
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Aviso, Button, Chip, FilaLista, Icono, SearchInput, TextField, TextareaField, type NombreIcono } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { avisar } from '@/domain/avisos'
+import { guardarPreferencias, usePreferencias, type Idioma, type Tema } from '@/i18n/preferencias'
 import { guardarTamanoTexto, leerTamanoTexto, TAMANOS_TEXTO, type TamanoTexto } from './accesibilidad'
 import {
   ARTICULOS_AYUDA, CATEGORIAS_AYUDA, CATEGORIAS_PREGUNTAS, IDIOMAS, MAS_CONSULTADOS, PREGUNTAS_FRECUENTES, TEMAS_SOPORTE, TEMAS_VISUALES,
@@ -24,8 +28,8 @@ function FilaGuia({ articulo }: { articulo: ArticuloAyuda }) {
   return <Link to={`?guia=${articulo.id}`} className="flex min-h-16 items-center gap-3 px-3 py-3 hover:bg-blue-100/50 focus-visible:-outline-offset-2">
     <span aria-hidden className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre="menu_book" /></span>
     <span className="grid min-w-0 flex-1">
-      <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{articulo.titulo}</span>
-      <span className="text-ayuda text-muted">Guía paso a paso</span>
+      <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(articulo.titulo)}</span>
+      <span className="text-ayuda text-muted"><Texto>{"Guía paso a paso"}</Texto></span>
     </span>
     <Icono nombre="chevron_right" className="flex-none text-muted" />
   </Link>
@@ -37,25 +41,24 @@ function Guia({ articulo }: { articulo: ArticuloAyuda }) {
   const categoria = CATEGORIAS_AYUDA.find((item) => item.id === articulo.categoria)?.nombre
   useEffect(() => { window.scrollTo(0, 0) }, [articulo.id])
   return <article className="grid gap-4" aria-labelledby="titulo-guia">
-    {categoria && <p className="text-ayuda text-muted">{categoria}</p>}
-    <h2 id="titulo-guia" className="text-seccion text-ink wrap-anywhere">{articulo.titulo}</h2>
+    {categoria && <p className="text-ayuda text-muted">{tr(categoria)}</p>}
+    <h2 id="titulo-guia" className="text-seccion text-ink wrap-anywhere">{tr(articulo.titulo)}</h2>
     <ol className={cn(TARJETA, 'grid gap-4 p-4')}>
       {articulo.pasos.map((paso, indice) => <li key={paso} className="flex items-start gap-3">
-        <span aria-hidden className="grid size-8 flex-none place-items-center rounded-full bg-blue-100 text-ayuda font-bold text-blue-principal">{indice + 1}</span>
-        <span className="min-w-0 pt-1 text-cuerpo text-ink wrap-anywhere">{paso}</span>
+        <span aria-hidden className="grid size-8 flex-none place-items-center rounded-full bg-blue-100 text-ayuda font-bold text-blue-principal">{tr(indice + 1)}</span>
+        <span className="min-w-0 pt-1 text-cuerpo text-ink wrap-anywhere">{tr(paso)}</span>
       </li>)}
     </ol>
-    {articulo.consejo && <Aviso tipo="exito" icono="info">{articulo.consejo}</Aviso>}
+    {articulo.consejo && <Aviso tipo="exito" icono="info">{tr(articulo.consejo)}</Aviso>}
     <section aria-labelledby="util-guia" className="grid gap-3">
-      <h3 id="util-guia" className="text-cuerpo font-semibold text-ink">¿Te sirvió esta guía?</h3>
+      <h3 id="util-guia" className="text-cuerpo font-semibold text-ink"><Texto>{"¿Te sirvió esta guía?"}</Texto></h3>
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="outline" aria-pressed={util === true} icon={<Icono nombre="thumb_up" tamano={20} />} onClick={() => setUtil(true)}>Sí</Button>
-        <Button variant="outline" aria-pressed={util === false} icon={<Icono nombre="thumb_down" tamano={20} />} onClick={() => setUtil(false)}>No</Button>
+        <Button variant="outline" aria-pressed={util === true} icon={<Icono nombre="thumb_up" tamano={20} />} onClick={() => setUtil(true)}><Texto>{"Sí"}</Texto></Button>
+        <Button variant="outline" aria-pressed={util === false} icon={<Icono nombre="thumb_down" tamano={20} />} onClick={() => setUtil(false)}><Texto>{"No"}</Texto></Button>
       </div>
-      {util === true && <p role="status" className="text-ayuda text-ink-2">Qué bueno que te ayudó.</p>}
-      {util === false && <p role="status" className="text-ayuda text-ink-2">
-        Lamentamos que no te sirviera. Puedes consultar las <Link className="font-semibold text-navy underline" to={`/operacion/${cuentaId}/preguntas`}>preguntas frecuentes</Link> o{' '}
-        <Link className="font-semibold text-navy underline" to={`/operacion/${cuentaId}/soporte`}>escribir a soporte</Link>.
+      {util === true && <p role="status" className="text-ayuda text-ink-2"><Texto>{"Qué bueno que te ayudó."}</Texto></p>}
+      {util === false && <p role="status" className="text-ayuda text-ink-2"><Texto>{"Lamentamos que no te sirviera. Puedes consultar las "}</Texto><Link className="font-semibold text-navy underline" to={`/operacion/${cuentaId}/preguntas`}><Texto>{"preguntas frecuentes"}</Texto></Link><Texto>{" o"}</Texto>{tr(' ')}
+        <Link className="font-semibold text-navy underline" to={`/operacion/${cuentaId}/soporte`}><Texto>{"escribir a soporte"}</Texto></Link>.
       </p>}
     </section>
   </article>
@@ -77,22 +80,22 @@ export function PantallaAprende() {
   if (guia) return <Guia articulo={guia} />
   const tituloLista = categoria ? temas.find((item) => item.id === categoria)?.nombre : consulta ? 'Resultados' : 'Lo más consultado'
   return <div className="grid gap-5">
-    <SearchInput value={texto} onChange={(event) => setTexto(event.currentTarget.value)} placeholder="¿Qué quieres aprender?" aria-label="Buscar en la ayuda" />
+    <SearchInput value={texto} onChange={(event) => setTexto(event.currentTarget.value)} placeholder={tr("¿Qué quieres aprender?")} aria-label={tr("Buscar en la ayuda")} />
     <section aria-labelledby={`${prefijo}-temas`} className="grid gap-3">
-      <h2 id={`${prefijo}-temas`} className="text-seccion text-ink">Temas</h2>
-      <div role="group" aria-label="Categorías de ayuda" className="grid grid-cols-2 gap-3">
+      <h2 id={`${prefijo}-temas`} className="text-seccion text-ink"><Texto>{"Temas"}</Texto></h2>
+      <div role="group" aria-label={tr("Categorías de ayuda")} className="grid grid-cols-2 gap-3">
         {temas.map((item) => <button key={item.id} type="button" aria-pressed={categoria === item.id} onClick={() => setCategoria(categoria === item.id ? '' : item.id)}
           className={cn('grid min-h-28 min-w-0 content-start justify-items-start gap-2 rounded-md border bg-surface p-4 text-start shadow-1', categoria === item.id ? 'border-navy ring-2 ring-navy/30' : 'border-surface-2 hover:border-blue')}>
           <span aria-hidden className="grid size-10 place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre={item.icono} /></span>
-          <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{item.nombre}</span>
-          <span className="text-ayuda text-muted">{item.guias} {item.guias === 1 ? 'guía' : 'guías'}</span>
+          <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(item.nombre)}</span>
+          <span className="text-ayuda text-muted">{tr(item.guias)} {tr(item.guias === 1 ? 'guía' : 'guías')}</span>
         </button>)}
       </div>
     </section>
-    <section aria-label="Artículos de ayuda" className="grid gap-3">
-      <h2 className="text-seccion text-ink">{tituloLista}</h2>
+    <section aria-label={tr("Artículos de ayuda")} className="grid gap-3">
+      <h2 className="text-seccion text-ink">{tr(tituloLista)}</h2>
       {articulos.length === 0
-        ? <p role="status" className={SIN_RESULTADOS}>No hay artículos que coincidan con tu búsqueda.</p>
+        ? <p role="status" className={SIN_RESULTADOS}><Texto>{"No hay artículos que coincidan con tu búsqueda."}</Texto></p>
         : <ul className={cn(TARJETA, 'divide-y divide-surface-2')}>
           {articulos.map((articulo) => <li key={articulo.id}><FilaGuia articulo={articulo} /></li>)}
         </ul>}
@@ -112,13 +115,13 @@ export function PantallaPreguntas() {
   const preguntas = PREGUNTAS_FRECUENTES.filter((item) => (!categoria || item.categoria === categoria)
     && (!consulta || normalizar(`${item.pregunta} ${item.respuesta}`).includes(consulta)))
   return <div className="grid gap-4">
-    <SearchInput value={texto} onChange={(event) => setTexto(event.currentTarget.value)} placeholder="Buscar una pregunta" aria-label="Buscar una pregunta" />
-    <div role="group" aria-label="Categorías de preguntas" className="flex gap-2 overflow-x-auto pb-1">
-      <Chip active={!categoria} onClick={() => setCategoria('')}>Todas</Chip>
-      {CATEGORIAS_PREGUNTAS.map((item) => <Chip key={item.id} active={categoria === item.id} onClick={() => setCategoria(categoria === item.id ? '' : item.id)}>{item.nombre}</Chip>)}
+    <SearchInput value={texto} onChange={(event) => setTexto(event.currentTarget.value)} placeholder={tr("Buscar una pregunta")} aria-label={tr("Buscar una pregunta")} />
+    <div role="group" aria-label={tr("Categorías de preguntas")} className="flex gap-2 overflow-x-auto pb-1">
+      <Chip active={!categoria} onClick={() => setCategoria('')}><Texto>{"Todas"}</Texto></Chip>
+      {CATEGORIAS_PREGUNTAS.map((item) => <Chip key={item.id} active={categoria === item.id} onClick={() => setCategoria(categoria === item.id ? '' : item.id)}>{tr(item.nombre)}</Chip>)}
     </div>
     {preguntas.length === 0
-      ? <p role="status" className={SIN_RESULTADOS}>No hay preguntas que coincidan con tu búsqueda.</p>
+      ? <p role="status" className={SIN_RESULTADOS}><Texto>{"No hay preguntas que coincidan con tu búsqueda."}</Texto></p>
       : <div className={cn(TARJETA, 'divide-y divide-surface-2')}>
         {preguntas.map((item) => {
           const abierto = abierta === item.id
@@ -127,16 +130,16 @@ export function PantallaPreguntas() {
             <h2>
               <button type="button" id={`${id}-boton`} aria-expanded={abierto} aria-controls={`${id}-panel`} onClick={() => setAbierta(abierto ? undefined : item.id)}
                 className={cn('flex min-h-14 w-full items-center justify-between gap-3 px-4 py-3 text-start text-cuerpo font-semibold hover:bg-blue-100/60 focus-visible:-outline-offset-2', abierto ? 'text-blue-principal' : 'text-ink')}>
-                <span className="min-w-0 wrap-anywhere">{item.pregunta}</span>
+                <span className="min-w-0 wrap-anywhere">{tr(item.pregunta)}</span>
                 <Icono nombre={abierto ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} className="flex-none text-muted" />
               </button>
             </h2>
-            <div id={`${id}-panel`} role="region" aria-labelledby={`${id}-boton`} hidden={!abierto} className="px-4 pb-4 text-cuerpo text-ink wrap-anywhere">{item.respuesta}</div>
+            <div id={`${id}-panel`} role="region" aria-labelledby={`${id}-boton`} hidden={!abierto} className="px-4 pb-4 text-cuerpo text-ink wrap-anywhere">{tr(item.respuesta)}</div>
           </div>
         })}
       </div>}
     <div className={cn(TARJETA, 'px-3')}>
-      <FilaLista icono="support_agent" titulo="¿No encontraste tu respuesta?" descripcion="Escríbele al equipo de soporte." to={`/operacion/${cuentaId}/soporte`} />
+      <FilaLista icono="support_agent" titulo={tr("¿No encontraste tu respuesta?")} descripcion="Escríbele al equipo de soporte." to={`/operacion/${cuentaId}/soporte`} />
     </div>
   </div>
 }
@@ -146,39 +149,41 @@ export function PantallaPreguntas() {
 type OpcionLista = { id: string; nombre: string; detalle: string; disponible: boolean; icono?: NombreIcono }
 
 /** Lista con una opción seleccionada y las demás «Próximamente» (sin guardar nada: solo existe una opción real). */
-function ListaOpciones({ etiqueta, opciones, seleccionada }: { etiqueta: string; opciones: OpcionLista[]; seleccionada: string }) {
-  return <ul aria-label={etiqueta} className={cn(TARJETA, 'divide-y divide-surface-2')}>
+function ListaOpciones({ etiqueta, opciones, seleccionada, alElegir }: { etiqueta: string; opciones: OpcionLista[]; seleccionada: string; alElegir: (valor: string) => void }) {
+  return <ul aria-label={tr(etiqueta)} className={cn(TARJETA, 'divide-y divide-surface-2')}>
     {opciones.map((opcion) => {
       const activa = opcion.id === seleccionada
-      return <li key={opcion.id} aria-disabled={!opcion.disponible || undefined}
-        className={cn('flex min-h-16 items-center gap-3 px-4 py-3', activa && 'bg-blue-100', !opcion.disponible && 'text-muted')}>
+      return <li key={opcion.id}><button type="button" aria-pressed={activa} disabled={!opcion.disponible} onClick={() => alElegir(opcion.id)}
+        className={cn('flex w-full min-h-16 items-center gap-3 px-4 py-3 text-left focus-visible:outline-offset-[-3px]', activa && 'bg-blue-100', !opcion.disponible && 'text-muted')}>
         {opcion.icono && <span aria-hidden className={cn('grid size-10 flex-none place-items-center rounded-md', activa ? 'bg-surface text-navy' : 'bg-surface-2 text-muted')}><Icono nombre={opcion.icono} /></span>}
         <span className="grid min-w-0 flex-1">
           <span className={cn('text-cuerpo font-semibold wrap-anywhere', activa ? 'text-blue-principal' : opcion.disponible ? 'text-ink' : 'text-muted')}>
-            {opcion.nombre}
-            {activa && <span className="sr-only"> (seleccionado)</span>}
+            {tr(opcion.nombre)}
+            {activa && <span className="sr-only"><Texto>{" (seleccionado)"}</Texto></span>}
           </span>
-          <span className="text-ayuda text-muted wrap-anywhere">{opcion.detalle}</span>
+          <span className="text-ayuda text-muted wrap-anywhere">{tr(opcion.detalle)}</span>
         </span>
         {activa ? <Icono nombre="check_circle" className="flex-none text-blue-principal" />
           : opcion.disponible ? <Icono nombre="radio_button_unchecked" className="flex-none text-muted" />
-            : <span className="flex-none rounded-pill bg-surface-2 px-3 py-1 text-etiqueta text-muted">Próximamente</span>}
-      </li>
+            : <span className="flex-none rounded-pill bg-surface-2 px-3 py-1 text-etiqueta text-muted"><Texto>{"Próximamente"}</Texto></span>}
+      </button></li>
     })}
   </ul>
 }
 
 export function PantallaIdioma() {
+  const { idioma } = usePreferencias()
   return <div className="grid gap-4">
-    <p className="text-cuerpo text-ink-2">Elige el idioma en el que quieres ver CuidaRed. Los datos que registró tu equipo no se traducen. Por ahora solo está disponible el español.</p>
-    <ListaOpciones etiqueta="Idiomas" opciones={IDIOMAS} seleccionada="es" />
+    <p className="text-cuerpo text-ink-2"><Texto>{"Elige el idioma de la aplicación. Los nombres y los datos que registra tu equipo conservan su contenido original."}</Texto></p>
+    <ListaOpciones etiqueta={tr("Idiomas")} opciones={IDIOMAS} seleccionada={idioma} alElegir={(value) => guardarPreferencias({ idioma: value as Idioma })} />
   </div>
 }
 
 export function PantallaTema() {
+  const { tema } = usePreferencias()
   return <div className="grid gap-4">
-    <p className="text-cuerpo text-ink-2">Elige cómo quieres ver CuidaRed. Por ahora solo está disponible el modo claro.</p>
-    <ListaOpciones etiqueta="Modo de color" opciones={TEMAS_VISUALES} seleccionada="claro" />
+    <p className="text-cuerpo text-ink-2"><Texto>{"Elige una apariencia cómoda para leer. También puedes seguir la configuración de tu dispositivo."}</Texto></p>
+    <ListaOpciones etiqueta={tr("Modo de color")} opciones={TEMAS_VISUALES} seleccionada={tema} alElegir={(value) => guardarPreferencias({ tema: value as Tema })} />
   </div>
 }
 
@@ -196,7 +201,7 @@ function OpcionRadio({ grupo, valor, marcada, alElegir, children, className }: {
   return <label className={cn('relative flex min-h-14 cursor-pointer items-center gap-3 rounded-md border px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-principal',
     marcada ? 'border-2 border-blue-principal bg-blue-100 px-[15px] py-[11px]' : 'border-surface-2 bg-surface hover:bg-blue-100/50', className)}>
     <input type="radio" name={grupo} value={valor} checked={marcada} onChange={alElegir} className="sr-only" />
-    {children}
+    {tr(children)}
     <Icono nombre={marcada ? 'check_circle' : 'radio_button_unchecked'} className={cn('ms-auto flex-none', marcada ? 'text-blue-principal' : 'text-muted')} />
   </label>
 }
@@ -206,21 +211,20 @@ export function PantallaAccesibilidad() {
   const elegir = (nuevo: TamanoTexto) => {
     setTamano(nuevo)
     guardarTamanoTexto(nuevo)
+    avisar('Tamaño del texto actualizado en este dispositivo.', 'info')
   }
   return <div className="grid gap-4">
     <fieldset className="grid gap-3">
-      <legend className="mb-1 text-seccion text-ink">Tamaño del texto</legend>
-      <p className="text-cuerpo text-ink-2">Elige un tamaño más cómodo para leer. Se aplica a toda la aplicación y se recuerda en este dispositivo.</p>
+      <legend className="mb-1 text-seccion text-ink"><Texto>{"Tamaño del texto"}</Texto></legend>
+      <p className="text-cuerpo text-ink-2"><Texto>{"Elige un tamaño más cómodo para leer. Se aplica a toda la aplicación y se recuerda en este dispositivo."}</Texto></p>
       {TAMANOS_TEXTO.map((opcion) => <OpcionRadio key={opcion.id} grupo="tamano-texto" valor={opcion.id} marcada={tamano === opcion.id} alElegir={() => elegir(opcion.id)}>
         <span className="grid min-w-0">
-          <span className="text-cuerpo font-semibold text-ink">{opcion.nombre}</span>
-          <span className="text-ayuda text-muted">{String(opcion.porcentaje).replace('.', ',')} %</span>
+          <span className="text-cuerpo font-semibold text-ink">{tr(opcion.nombre)}</span>
+          <span className="text-ayuda text-muted">{tr(String(opcion.porcentaje).replace('.', ','))} %</span>
         </span>
       </OpcionRadio>)}
     </fieldset>
-    <p className="rounded-md border border-surface-2 bg-surface p-4 text-cuerpo text-ink-2" aria-live="polite">
-      Así se verá el texto: visitas, necesidades y alertas de las personas que acompañas.
-    </p>
+    <p className="rounded-md border border-surface-2 bg-surface p-4 text-cuerpo text-ink-2" aria-live="polite"><Texto>{"Así se verá el texto: visitas, necesidades y alertas de las personas que acompañas."}</Texto></p>
   </div>
 }
 
@@ -244,30 +248,28 @@ export function PantallaSoporte({ cuenta, volver, abrir = (url) => { window.loca
   if (enviado) {
     return <div role="status" className="grid justify-items-center gap-4 pt-6 text-center">
       <span aria-hidden className="grid size-24 place-items-center rounded-full bg-teal-100 text-teal"><Icono nombre="mark_email_read" tamano={48} /></span>
-      <h2 className="text-seccion text-ink">Tu mensaje está listo</h2>
-      <p className="text-cuerpo text-ink-2">Abrimos tu aplicación de correo con el mensaje listo para enviar a {correo}. Si no se abrió, escríbenos a esa dirección. Si es urgente y alguien está en peligro, llama al 9-1-1.</p>
-      <Button onClick={volver}>Finalizar</Button>
+      <h2 className="text-seccion text-ink"><Texto>{"Tu mensaje está listo"}</Texto></h2>
+      <p className="text-cuerpo text-ink-2"><Texto>{"Abrimos tu aplicación de correo con el mensaje listo para enviar a "}</Texto>{correo}<Texto>{". Si no se abrió, escríbenos a esa dirección. Si es urgente y alguien está en peligro, llama al 9-1-1."}</Texto></p>
+      <Button onClick={volver}><Texto>{"Finalizar"}</Texto></Button>
     </div>
   }
   return <form onSubmit={enviar} className="grid gap-5">
-    <p className="text-cuerpo text-ink-2">Cuéntanos qué pasó. Se abrirá tu aplicación de correo con el mensaje listo para enviarlo al equipo de CuidaRed.</p>
-    {!correo && <Aviso tipo="advertencia" icono="mail">
-      El correo de soporte todavía no está configurado en esta versión de CuidaRed, así que no podemos enviar ni abrir un mensaje. Consulta a la persona responsable de tu organización.
-    </Aviso>}
+    <p className="text-cuerpo text-ink-2"><Texto>{"Cuéntanos qué pasó. Se abrirá tu aplicación de correo con el mensaje listo para enviarlo al equipo de CuidaRed."}</Texto></p>
+    {!correo && <Aviso tipo="advertencia" icono="mail"><Texto>{"El correo de soporte todavía no está configurado en esta versión de CuidaRed, así que no podemos enviar ni abrir un mensaje. Consulta a la persona responsable de tu organización."}</Texto></Aviso>}
     <fieldset className="grid gap-2">
-      <legend className="mb-1 text-cuerpo font-semibold text-ink">¿Sobre qué es?<span aria-hidden> *</span><span className="sr-only"> (obligatorio)</span></legend>
+      <legend className="mb-1 text-cuerpo font-semibold text-ink"><Texto>{"¿Sobre qué es?"}</Texto><span aria-hidden> *</span><span className="sr-only"><Texto>{" (obligatorio)"}</Texto></span></legend>
       <div className="grid grid-cols-2 gap-3">
         {TEMAS_SOPORTE.map((item) => <OpcionRadio key={item.id} grupo="tema-soporte" valor={item.id} marcada={tema === item.id} alElegir={() => setTema(item.id)} className="[&>svg:last-child]:hidden">
           <Icono nombre={item.icono} className={tema === item.id ? 'flex-none text-blue-principal' : 'flex-none text-muted'} />
-          <span className="min-w-0 text-cuerpo font-semibold text-ink wrap-anywhere">{item.nombre}</span>
+          <span className="min-w-0 text-cuerpo font-semibold text-ink wrap-anywhere">{tr(item.nombre)}</span>
         </OpcionRadio>)}
       </div>
     </fieldset>
-    <TextField label="Asunto" name="asunto" required maxLength={120} placeholder="Ej.: No puedo subir una foto de evidencia" />
-    <TextareaField label="Mensaje" name="mensaje" required maxLength={2000} placeholder="Describe qué estabas haciendo y qué pasó" />
+    <TextField label={tr("Asunto")} name="asunto" required maxLength={120} placeholder={tr("Ej.: No puedo subir una foto de evidencia")} />
+    <TextareaField label={tr("Mensaje")} name="mensaje" required maxLength={2000} placeholder={tr("Describe qué estabas haciendo y qué pasó")} />
     <div className="grid gap-3">
-      <Button type="submit" disabled={!correo} icon={<Icono nombre="send" tamano={20} />}>Enviar mensaje</Button>
-      <Button variant="outline" onClick={volver}>Cancelar</Button>
+      <Button type="submit" disabled={!correo} icon={<Icono nombre="send" tamano={20} />}><Texto>{"Enviar mensaje"}</Texto></Button>
+      <Button variant="outline" onClick={volver}><Texto>{"Cancelar"}</Texto></Button>
     </div>
   </form>
 }

@@ -1,8 +1,12 @@
+import { formatoFecha, formatoNumero } from '@/i18n/formatos'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * suscripcion.tsx — Estado de la cuenta, planes compatibles y pagos de prueba.
  * Módulo: access-real · ID08, RF-20.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
+import { avisar } from '@/domain/avisos'
 import { Check, RefreshCw } from '@/components/icons'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -14,11 +18,11 @@ import { suscripcionTexto } from '../cuentas-datos'
 import { mensajeDeError } from '../errores'
 import { Estado, Paginador, useConexionReal, useDatos, usePagina } from './controles'
 
-const formatearFecha = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
+const formatearFecha = formatoFecha({ dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
 const fecha = (valor: string) => formatearFecha.format(new Date(valor))
 function monto(unidadesMenores: number, moneda: string) {
   const codigo = moneda.toUpperCase()
-  const formato = new Intl.NumberFormat('es-DO', { style: 'currency', currency: codigo, currencyDisplay: 'code' })
+  const formato = formatoNumero({ style: 'currency', currency: codigo, currencyDisplay: 'code' })
   // Stripe recibe dos decimales para ISK y UGX por compatibilidad, aunque los precios se muestran sin decimales.
   const digitos = codigo === 'ISK' || codigo === 'UGX' ? 2 : (formato.resolvedOptions().maximumFractionDigits ?? 2)
   return formato.format(unidadesMenores / (10 ** digitos))
@@ -29,20 +33,20 @@ const CODIGO_AVANZADA = 'gestion_comunitaria_avanzada'
 
 function CuposCotizados({ limites, titulo = 'Cupos de la cotización' }: { limites: OfertaSuscripcion['limites']; titulo?: string }) {
   return <div className="grid grid-cols-1 gap-1 rounded-sm border border-line-soft bg-surface p-3">
-    <p className="text-sm font-semibold text-ink wrap-anywhere">{titulo}</p>
-    <ul aria-label={titulo} className="grid grid-cols-1 gap-1 text-sm text-ink-2">
-      <li>{capacidad(limites.envejecientes, 'Adultos mayores')}</li>
-      <li>{capacidad(limites.usuarios, 'Integrantes del equipo')}</li>
-      {limites.cuidadores !== undefined && <li>{capacidad(limites.cuidadores, 'Cuidadores')}</li>}
-      <li>{capacidad(limites.familiares, 'Familiares')}</li>
+    <p className="text-sm font-semibold text-ink wrap-anywhere">{tr(titulo)}</p>
+    <ul aria-label={tr(titulo)} className="grid grid-cols-1 gap-1 text-sm text-ink-2">
+      <li>{tr(capacidad(limites.envejecientes, 'Adultos mayores'))}</li>
+      <li>{tr(capacidad(limites.usuarios, 'Integrantes del equipo'))}</li>
+      {limites.cuidadores !== undefined && <li>{tr(capacidad(limites.cuidadores, 'Cuidadores'))}</li>}
+      <li>{tr(capacidad(limites.familiares, 'Familiares'))}</li>
     </ul>
   </div>
 }
 
 function DatoSuscripcion({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return <div className="grid grid-cols-1 min-w-0 gap-0.5">
-    <dt className="text-xs text-ink-2">{etiqueta}</dt>
-    <dd className="wrap-anywhere font-semibold text-ink">{valor}</dd>
+    <dt className="text-xs text-ink-2">{tr(etiqueta)}</dt>
+    <dd className="wrap-anywhere font-semibold text-ink">{tr(valor)}</dd>
   </div>
 }
 
@@ -151,45 +155,42 @@ function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocup
     <div className="grid grid-cols-1 min-w-0 gap-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={titulo} className="wrap-anywhere text-lg font-semibold text-navy">{plan.nombre}</h3>
-        {actual && <Badge tone="info">Plan actual</Badge>}
+        {actual && <Badge tone="info"><Texto>{"Plan actual"}</Texto></Badge>}
       </div>
-      {descripciones[plan.codigo] && <p className="text-sm text-ink-2 wrap-anywhere">{descripciones[plan.codigo]}</p>}
+      {descripciones[plan.codigo] && <p className="text-sm text-ink-2 wrap-anywhere">{tr(descripciones[plan.codigo])}</p>}
     </div>
     <ul className="grid grid-cols-1 gap-2 text-sm text-ink">
       {beneficios.map((beneficio) => <li key={beneficio} className="flex items-start gap-2">
         <Check aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-navy" />
-        <span>{beneficio}</span>
+        <span>{tr(beneficio)}</span>
       </li>)}
     </ul>
     <div className="mt-auto grid gap-3 rounded-sm border border-line-soft bg-surface-2 p-3">
-      <ChoicePills label="Periodicidad" options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
+      <ChoicePills label={tr("Periodicidad")} options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
       <div className="grid grid-cols-1 gap-1" aria-live="polite">
-        {pagoEnCurso && <div><Badge tone="warning">Pago iniciado</Badge></div>}
-        {cambioEnCurso && <div><Badge tone="warning">Cambio en curso</Badge></div>}
-        {estado && <div><Badge tone={estado.tono}>{estado.texto}</Badge></div>}
+        {pagoEnCurso && <div><Badge tone="warning"><Texto>{"Pago iniciado"}</Texto></Badge></div>}
+        {cambioEnCurso && <div><Badge tone="warning"><Texto>{"Cambio en curso"}</Texto></Badge></div>}
+        {estado && <div><Badge tone={estado.tono}>{tr(estado.texto)}</Badge></div>}
         {precio === undefined
-          ? <p className="text-sm font-semibold text-navy wrap-anywhere">{cotizacion?.estado === 'solicitada'
+          ? <p className="text-sm font-semibold text-navy wrap-anywhere">{tr(cotizacion?.estado === 'solicitada'
             ? 'Verás el precio y los cupos cuando publiquen la cotización.'
-            : cotizado ? 'Precio y cupos por cotización' : 'Tarifa pendiente de publicación'}</p>
-          : <p className="wrap-anywhere text-lg font-bold text-navy">{monto(precio, oferta?.moneda ?? cotizacion?.moneda ?? 'USD')} por {periodo({ periodicidad })}</p>}
-        {!oferta && plan.precios_referencia && <p className="text-sm text-ink-2 wrap-anywhere">Precio de referencia, pendiente de publicación.</p>}
-        {actual && actual.periodicidad !== periodicidad && <p className="text-sm text-ink-2 wrap-anywhere">
-          Facturación actual: {actual.periodicidad}.
+            : cotizado ? 'Precio y cupos por cotización' : 'Tarifa pendiente de publicación')}</p>
+          : <p className="wrap-anywhere text-lg font-bold text-navy">{tr(monto(precio, oferta?.moneda ?? cotizacion?.moneda ?? 'USD'))}<Texto>{" por "}</Texto>{tr(periodo({ periodicidad }))}</p>}
+        {!oferta && plan.precios_referencia && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Precio de referencia, pendiente de publicación."}</Texto></p>}
+        {actual && actual.periodicidad !== periodicidad && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Facturación actual: "}</Texto>{tr(actual.periodicidad)}.
         </p>}
-        {actual && oferta && !oferta.actual && !oferta.en_curso && actual.periodicidad === periodicidad && <p className="text-sm text-ink-2 wrap-anywhere">
-          Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción.
-        </p>}
+        {actual && oferta && !oferta.actual && !oferta.en_curso && actual.periodicidad === periodicidad && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción."}</Texto></p>}
       </div>
-      {cupos && <CuposCotizados limites={cupos} titulo={oferta?.actual ? 'Cupos contratados' : pagoEnCurso ? 'Cupos del pago iniciado' : undefined} />}
-      {oferta && accionesOferta(oferta)}
+      {cupos && <CuposCotizados limites={cupos} titulo={tr(oferta?.actual ? 'Cupos contratados' : pagoEnCurso ? 'Cupos del pago iniciado' : undefined)} />}
+      {tr(oferta && accionesOferta(oferta))}
       {titular && !oferta && cotizacion?.estado === 'sin_cotizar' && <Button size="sm" variant="outline"
         className="w-full sm:w-fit" loading={ocupada === `cotizacion:${cotizacion.codigo}`} disabled={!enLinea || !!ocupada || consultandoCotizaciones}
-        aria-label={`Solicitar cotización para ${plan.nombre} (${periodicidad})`}
-        onClick={() => solicitar(cotizacion.codigo)}>Solicitar cotización</Button>}
+        aria-label={tr(`Solicitar cotización para ${plan.nombre} (${periodicidad})`)}
+        onClick={() => solicitar(cotizacion.codigo)}><Texto>{"Solicitar cotización"}</Texto></Button>}
       {avisoPlan && varianteAviso && <p role={avisoPlan.error ? 'alert' : 'status'}
         className={avisoPlan.error ? 'rounded-sm bg-danger-100 p-2 text-sm text-danger-700' : 'rounded-sm bg-info-100 p-2 text-sm text-ink'}>
-        {varianteAviso.periodicidad !== periodicidad && <strong>{varianteAviso.periodicidad === 'mensual' ? 'Mensual. ' : 'Anual. '}</strong>}
-        {avisoPlan.texto}
+        {varianteAviso.periodicidad !== periodicidad && <strong>{tr(varianteAviso.periodicidad === 'mensual' ? 'Mensual. ' : 'Anual. ')}</strong>}
+        {tr(avisoPlan.texto)}
       </p>}
     </div>
   </article>
@@ -205,16 +206,14 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
   const organizacion = tipo === 'organizacion'
   return <section aria-labelledby="planes-suscripcion" className="grid grid-cols-1 min-w-0 gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="planes-suscripcion" className={TITULO}>{organizacion ? 'Planes para tu organización' : 'Planes para tu familia'}</h2>
+      <h2 id="planes-suscripcion" className={TITULO}>{tr(organizacion ? 'Planes para tu organización' : 'Planes para tu familia')}</h2>
       <Button size="sm" variant="outline" icon={<RefreshCw size={16} aria-hidden />} loading={consultandoPlanes}
-        disabled={!opciones.enLinea || !!opciones.ocupada} onClick={consultarPlanes}>Actualizar planes</Button>
+        disabled={!opciones.enLinea || !!opciones.ocupada} onClick={consultarPlanes}><Texto>{"Actualizar planes"}</Texto></Button>
     </div>
-    {organizacion && <p className="text-sm text-ink-2 wrap-anywhere">Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización.</p>}
-    {!opciones.enLinea && <p role="status" className="rounded-sm bg-warning-100 p-3 text-sm text-ink">Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos.</p>}
-    {!opciones.titular && <p className="text-sm text-ink-2 wrap-anywhere">Solo la persona titular puede gestionar la contratación.</p>}
-    {opciones.titular && !opciones.gestion.pagos_disponibles && <p role="status" className="rounded-md bg-warning-100 p-3 text-sm text-ink">
-      Los pagos de prueba no están disponibles ahora.
-    </p>}
+    {organizacion && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización."}</Texto></p>}
+    {!opciones.enLinea && <p role="status" className="rounded-sm bg-warning-100 p-3 text-sm text-ink"><Texto>{"Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos."}</Texto></p>}
+    {!opciones.titular && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Solo la persona titular puede gestionar la contratación."}</Texto></p>}
+    {opciones.titular && !opciones.gestion.pagos_disponibles && <p role="status" className="rounded-md bg-warning-100 p-3 text-sm text-ink"><Texto>{"Los pagos de prueba no están disponibles ahora."}</Texto></p>}
     <Estado consulta={catalogo} vacio={catalogo.datos?.length === 0 ? 'No hay planes activos para esta cuenta.' : undefined} />
     {organizacion && <Estado consulta={consultaCotizaciones} />}
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -228,21 +227,21 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
 function HistorialPagos({ ruta, token, revision }: { ruta: string; token: string; revision: number }) {
   const pagos = usePagina<PagoSuscripcion>(ruta, token, revision)
   return <section aria-labelledby="historial-pagos" className={TARJETA}>
-    <h2 id="historial-pagos" className={TITULO}>Historial de pagos</h2>
+    <h2 id="historial-pagos" className={TITULO}><Texto>{"Historial de pagos"}</Texto></h2>
     <Estado consulta={pagos} vacio={pagos.datos?.data.length === 0 ? 'Aún no hay pagos de prueba registrados.' : undefined} />
     {pagos.datos && pagos.datos.data.length > 0 && <ul className="divide-y divide-line-soft">
       {pagos.datos.data.map((pago) => <li key={pago.pago_id} className="grid grid-cols-1 min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-center">
         <div className="min-w-0">
-          <p className="wrap-anywhere font-semibold text-ink">{pago.plan}</p>
+          <p className="wrap-anywhere font-semibold text-ink">{tr(pago.plan)}</p>
           <p className="text-sm text-ink-2 wrap-anywhere">
-            <time dateTime={pago.fecha}>{fecha(pago.fecha)}</time> · {pago.periodicidad}
+            <time dateTime={pago.fecha}>{tr(fecha(pago.fecha))}</time> · {tr(pago.periodicidad)}
           </p>
         </div>
         <div className="min-w-0">
-          <p className="font-semibold text-ink wrap-anywhere">{monto(pago.importe_centavos, pago.moneda)}</p>
-          {pago.importe_reembolsado_centavos > 0 && <p className="text-sm text-ink-2 wrap-anywhere">Reembolso {monto(pago.importe_reembolsado_centavos, pago.moneda)}</p>}
+          <p className="font-semibold text-ink wrap-anywhere">{tr(monto(pago.importe_centavos, pago.moneda))}</p>
+          {pago.importe_reembolsado_centavos > 0 && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Reembolso "}</Texto>{tr(monto(pago.importe_reembolsado_centavos, pago.moneda))}</p>}
         </div>
-        <div><Badge tone={estadoPago[pago.estado].tono}>{estadoPago[pago.estado].texto}</Badge></div>
+        <div><Badge tone={estadoPago[pago.estado].tono}>{tr(estadoPago[pago.estado].texto)}</Badge></div>
       </li>)}
     </ul>}
     <Paginador pagina={pagos.pagina} total={pagos.datos?.meta.totalPages ?? 0} cambiar={pagos.cambiar} />
@@ -266,7 +265,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   const [revision, revisar] = useState(0)
   const [ocupada, setOcupada] = useState<string>()
   const [error, setError] = useState('')
-  const [aviso, setAviso] = useState('')
+
   const [avisoPlan, setAvisoPlan] = useState<AvisoPlan>()
   const [revisionSolicitada, setRevisionSolicitada] = useState<number>()
   const [confirmacion, setConfirmacion] = useState<Confirmacion>()
@@ -341,7 +340,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       : accion.tipo === 'checkout' ? accion.oferta.codigo : accion.tipo
     setOcupada(identificador)
     setError('')
-    setAviso('')
+
     setAvisoPlan(undefined)
     let destino: string | null = null
     let mensaje = ''
@@ -366,7 +365,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         window.location.assign(destino)
       } else {
         if (accion.tipo === 'cotizacion') setAvisoPlan({ codigo: accion.codigo, texto: mensaje })
-        else setAviso(mensaje)
+        else avisar(mensaje)
         setConfirmacion(undefined)
         actualizar()
       }
@@ -398,14 +397,14 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         loading={ocupada === oferta.codigo}
         aria-label={retomar ? `Retomar pago de prueba de ${oferta.nombre} (${oferta.periodicidad})` : `Elegir ${oferta.nombre} (${oferta.periodicidad})`}
         onClick={() => void ejecutar({ tipo: 'checkout', oferta })}>
-        {retomar ? 'Retomar pago de prueba' : 'Elegir plan'}
+        {tr(retomar ? 'Retomar pago de prueba' : 'Elegir plan')}
       </Button>}
-      {retomar && <p className="text-sm text-ink-2 wrap-anywhere">Stripe muestra el importe del pago que iniciaste.</p>}
+      {retomar && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Stripe muestra el importe del pago que iniciaste."}</Texto></p>}
       {modificarPlan && !retomar && !oferta.actual && (retomarCambio || (!cambio && oferta.publicada !== false)) && <Button size="sm" variant="outline"
         className="w-full sm:w-fit" disabled={!enLinea || !!ocupada || consultandoGestion}
-        aria-label={`${retomarCambio ? 'Retomar cambio a' : 'Cambiar a'} ${oferta.nombre} (${oferta.periodicidad})`}
+        aria-label={tr(`${retomarCambio ? 'Retomar cambio a' : 'Cambiar a'} ${oferta.nombre} (${oferta.periodicidad})`)}
         onClick={() => { setError(''); setConfirmacion({ tipo: 'cambio', oferta, retomar: retomarCambio }) }}>
-        {retomarCambio ? 'Retomar cambio de plan' : 'Cambiar a este plan'}
+        {tr(retomarCambio ? 'Retomar cambio de plan' : 'Cambiar a este plan')}
       </Button>}
     </>
   }
@@ -413,42 +412,39 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   return <>
     <section aria-labelledby="estado-suscripcion" className={TARJETA}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="estado-suscripcion" className={TITULO}>Estado de la suscripción</h2>
-        <Badge tone="info">Stripe Sandbox</Badge>
+        <h2 id="estado-suscripcion" className={TITULO}><Texto>{"Estado de la suscripción"}</Texto></h2>
+        <Badge tone="info"><Texto>{"Stripe Sandbox"}</Texto></Badge>
       </div>
-      {gestion?.pagos_disponibles && <p className="text-sm text-ink-2 wrap-anywhere">Stripe procesa únicamente pagos de prueba.</p>}
+      {gestion?.pagos_disponibles && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Stripe procesa únicamente pagos de prueba."}</Texto></p>}
       {retorno === 'retorno' && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">
-        {esperandoPago ? 'Volviste de Stripe. El estado y el historial se actualizan cuando CuidaRed recibe la confirmación del pago.' : 'Volviste de Stripe. Consulta los pagos confirmados en el historial.'}
+        {tr(esperandoPago ? 'Volviste de Stripe. El estado y el historial se actualizan cuando CuidaRed recibe la confirmación del pago.' : 'Volviste de Stripe. Consulta los pagos confirmados en el historial.')}
       </p>}
-      {retorno === 'cancelado' && <p role="status" className="rounded-md bg-surface-2 p-3 text-ink">
-        Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan.
-      </p>}
-      {aviso && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">{aviso}</p>}
-      {error && !confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{error}</p>}
+      {retorno === 'cancelado' && <p role="status" className="rounded-md bg-surface-2 p-3 text-ink"><Texto>{"Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan."}</Texto></p>}
+      {error && !confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{tr(error)}</p>}
       <Estado consulta={consulta} />
       {gestion && <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-        <DatoSuscripcion etiqueta="Estado" valor={suscripcionTexto(gestion.estado)} />
-        <DatoSuscripcion etiqueta="Acceso a la plataforma" valor={gestion.acceso_operativo ? 'Operativo' : 'Limitado a la cuenta'} />
-        {actual && <DatoSuscripcion etiqueta="Plan contratado" valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} por ${periodo(actual)}`} />}
-        {gestion.vigencia_hasta && <DatoSuscripcion etiqueta="Vigente hasta" valor={fecha(gestion.vigencia_hasta)} />}
-        {gestion.cancelacion_programada && <DatoSuscripcion etiqueta="Renovación" valor="Cancelación programada" />}
+        <DatoSuscripcion etiqueta={tr("Estado")} valor={suscripcionTexto(gestion.estado)} />
+        <DatoSuscripcion etiqueta={tr("Acceso a la plataforma")} valor={gestion.acceso_operativo ? 'Operativo' : 'Limitado a la cuenta'} />
+        {actual && <DatoSuscripcion etiqueta={tr("Plan contratado")} valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} por ${periodo(actual)}`} />}
+        {gestion.vigencia_hasta && <DatoSuscripcion etiqueta={tr("Vigente hasta")} valor={fecha(gestion.vigencia_hasta)} />}
+        {gestion.cancelacion_programada && <DatoSuscripcion etiqueta={tr("Renovación")} valor="Cancelación programada" />}
       </dl>}
-      {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo="Cupos contratados" />}
+      {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo={tr("Cupos contratados")} />}
       {cambio && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">
-        {cambio.modo === 'proximo_corte' && cambio.efectivo_en
+        {tr(cambio.modo === 'proximo_corte' && cambio.efectivo_en
           ? `Cambio programado para el ${fecha(cambio.efectivo_en)}.`
-          : 'El cambio de plan está en revisión.'}
+          : 'El cambio de plan está en revisión.')}
       </p>}
       {revisionSolicitada !== undefined && !consulta.error && !revisando && <p className="text-sm text-ink-2 wrap-anywhere" role="status">
-        {conciliacionPendiente ? 'Estado consultado. Todavía esperamos la confirmación de Stripe.' : 'Estado consultado.'}
+        {tr(conciliacionPendiente ? 'Estado consultado. Todavía esperamos la confirmación de Stripe.' : 'Estado consultado.')}
       </p>}
       {gestion && (conciliacionPendiente || (modificar && !gestion.cancelacion_programada)) && <div className="flex flex-wrap gap-2">
         {conciliacionPendiente && <Button size="sm" variant="outline" disabled={!enLinea || revisando} loading={revisando}
           onClick={() => { setRevisionSolicitada(revision + 1); actualizar() }}>
-          {revisando ? 'Consultando…' : 'Consultar estado del pago'}
+          {tr(revisando ? 'Consultando…' : 'Consultar estado del pago')}
         </Button>}
         {modificar && !gestion.cancelacion_programada && <Button size="sm" variant="outline" disabled={!enLinea || !!ocupada || consultandoGestion}
-          onClick={() => { setError(''); setConfirmacion({ tipo: 'cancelacion' }) }}>Cancelar renovación</Button>}
+          onClick={() => { setError(''); setConfirmacion({ tipo: 'cancelacion' }) }}><Texto>{"Cancelar renovación"}</Texto></Button>}
       </div>}
     </section>
 
@@ -458,22 +454,22 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       solicitar={(codigo) => void ejecutar({ tipo: 'cotizacion', codigo })} />}
     <HistorialPagos ruta={`${ruta}/pagos`} token={token} revision={revision} />
 
-    <Sheet open={!!confirmacion} onClose={cerrar} title={confirmacion?.tipo === 'cambio' ? 'Cambiar plan de prueba' : 'Cancelar renovación'}
+    <Sheet open={!!confirmacion} onClose={cerrar} title={tr(confirmacion?.tipo === 'cambio' ? 'Cambiar plan de prueba' : 'Cancelar renovación')}
       footer={<>
-        <Button size="sm" variant="outline" disabled={!!ocupada} onClick={cerrar}>Volver</Button>
+        <Button size="sm" variant="outline" disabled={!!ocupada} onClick={cerrar}><Texto>{"Volver"}</Texto></Button>
         <Button size="sm" variant={confirmacion?.tipo === 'cancelacion' ? 'danger' : 'primary'}
           loading={!!ocupada} disabled={!enLinea || !confirmarAccion || consultandoGestion}
-          onClick={() => { if (confirmacion && confirmarAccion) void ejecutar(confirmacion) }}>Confirmar</Button>
+          onClick={() => { if (confirmacion && confirmarAccion) void ejecutar(confirmacion) }}><Texto>{"Confirmar"}</Texto></Button>
       </>}>
       {confirmacion?.tipo === 'cambio' && <>
-        <p className="font-semibold text-ink wrap-anywhere">{confirmacion.oferta.nombre} · {monto(confirmacion.oferta.importe_centavos, confirmacion.oferta.moneda)} por {periodo(confirmacion.oferta)}</p>
+        <p className="font-semibold text-ink wrap-anywhere">{confirmacion.oferta.nombre} · {tr(monto(confirmacion.oferta.importe_centavos, confirmacion.oferta.moneda))}<Texto>{" por "}</Texto>{tr(periodo(confirmacion.oferta))}</p>
         {confirmacion.oferta.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={confirmacion.oferta.limites} />}
-        <p className="text-sm text-ink-2 wrap-anywhere">{confirmacion.retomar
+        <p className="text-sm text-ink-2 wrap-anywhere">{tr(confirmacion.retomar
           ? 'Se abrirá la factura de prueba en Stripe si el pago todavía necesita confirmación.'
-          : condicionesCambio(confirmacion.oferta, actual)}</p>
+          : condicionesCambio(confirmacion.oferta, actual))}</p>
       </>}
-      {confirmacion?.tipo === 'cancelacion' && <p className="text-sm text-ink-2 wrap-anywhere">La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.</p>}
-      {error && confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{error}</p>}
+      {confirmacion?.tipo === 'cancelacion' && <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción."}</Texto></p>}
+      {error && confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{tr(error)}</p>}
     </Sheet>
   </>
 }

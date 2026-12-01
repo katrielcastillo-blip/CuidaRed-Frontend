@@ -1,7 +1,10 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * visitas-publicas.tsx — Solicitud y seguimiento de visitas para personas sin cuenta.
  * Módulo: access-real. © 2026 Equipo CuidaRed – INTEC.
  */
+import { avisar } from '@/domain/avisos'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ScanSearch, ImagePlus, FileImage } from '@/components/icons'
 import { Link } from 'react-router-dom'
@@ -110,9 +113,7 @@ function FormularioPublico() {
       <div className="flex min-w-0 flex-col gap-3">
         <SolicitarVisita organizaciones={catalogo.datos} enviar={enviarSolicitud} soloMemoria />
         {catalogo.datos.length === 0 && (
-          <Button size="sm" variant="outline" className="self-start" onClick={recargar}>
-            Volver a cargar organizaciones
-          </Button>
+          <Button size="sm" variant="outline" className="self-start" onClick={recargar}><Texto>{"Volver a cargar organizaciones"}</Texto></Button>
         )}
       </div>
     )
@@ -120,19 +121,15 @@ function FormularioPublico() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h3 className="text-xl font-bold text-navy">Solicitar una visita</h3>
+      <h3 className="text-xl font-bold text-navy"><Texto>{"Solicitar una visita"}</Texto></h3>
       {!catalogo && (
-        <p role="status" className="text-ink-2">
-          Cargando organizaciones…
-        </p>
+        <p role="status" className="text-ink-2"><Texto>{"Cargando organizaciones…"}</Texto></p>
       )}
       {catalogo && 'mensaje' in catalogo && (
         <>
-          <Aviso tono="info">{catalogo.mensaje}</Aviso>
+          <Aviso tono="info">{tr(catalogo.mensaje)}</Aviso>
           {catalogo.temporal && (
-            <Button size="sm" variant="outline" className="self-start" onClick={recargar}>
-              Volver a cargar
-            </Button>
+            <Button size="sm" variant="outline" className="self-start" onClick={recargar}><Texto>{"Volver a cargar"}</Texto></Button>
           )}
         </>
       )}
@@ -152,24 +149,20 @@ export function SolicitudVisitaPublica() {
           to="/"
           className="inline-flex min-h-12 items-center gap-2 justify-self-start font-semibold text-navy underline-offset-4 hover:underline"
         >
-          <ArrowLeft size={18} aria-hidden /> Volver a la portada
-        </Link>
-        <h1 className="text-2xl font-bold leading-tight text-navy">Visitas a personas y organizaciones</h1>
+          <ArrowLeft size={18} aria-hidden /><Texto>{" Volver a la portada"}</Texto></Link>
+        <h1 className="text-2xl font-bold leading-tight text-navy"><Texto>{"Visitas a personas y organizaciones"}</Texto></h1>
         <div className="rounded-md border border-line-soft bg-white p-5 sm:p-8">
           <FormularioPublico />
         </div>
         <Link
           to="/solicitud-visita"
           className="inline-flex min-h-12 items-center gap-2 justify-self-start font-semibold text-navy underline underline-offset-4"
-        >
-          Consultar mi solicitud <ScanSearch size={17} aria-hidden />
+        ><Texto>{"Consultar mi solicitud "}</Texto><ScanSearch size={17} aria-hidden />
         </Link>
         <Link
           to="/guias"
           className="inline-flex min-h-12 items-center justify-self-start font-semibold text-navy underline underline-offset-4"
-        >
-          Ver la guía de visitas
-        </Link>
+        ><Texto>{"Ver la guía de visitas"}</Texto></Link>
       </div>
     </main>
   )
@@ -218,9 +211,7 @@ function FotosVisitante({
   return (
     <section className="grid min-w-0 gap-3" aria-labelledby="fotos-visitante">
       <h3 id="fotos-visitante" className="flex items-center gap-2 font-semibold text-navy">
-        <FileImage size={18} aria-hidden />
-        Fotografías de la visita
-      </h3>
+        <FileImage size={18} aria-hidden /><Texto>{"Fotografías de la visita"}</Texto></h3>
       {!!estado.evidencias?.length && (
         <ul className="grid gap-2 text-sm">
           {estado.evidencias.map((f) => (
@@ -229,8 +220,8 @@ function FotosVisitante({
               className="flex min-h-12 items-center gap-2 rounded-sm border border-line-soft px-3"
             >
               <FileImage size={18} className="shrink-0" aria-hidden />
-              <span className="break-all">{f.nombre_archivo}</span>
-              <span className="ml-auto shrink-0 text-success-700">Adjunta</span>
+              <span className="break-all">{tr(f.nombre_archivo)}</span>
+              <span className="ml-auto shrink-0 text-success-700"><Texto>{"Adjunta"}</Texto></span>
             </li>
           ))}
         </ul>
@@ -238,7 +229,7 @@ function FotosVisitante({
       {estado.puede_adjuntar_evidencias && (
         <form
           className="grid min-w-0 gap-3 rounded-sm border border-line-soft p-3"
-          aria-label="Adjuntar fotografía de la visita"
+          aria-label={tr("Adjuntar fotografía de la visita")}
           aria-busy={busy}
           onSubmit={async (e) => {
             e.preventDefault()
@@ -266,6 +257,7 @@ function FotosVisitante({
                 })
               )
               setArchivo(undefined)
+              avisar('Fotografía adjuntada a tu observación.')
               form.reset()
             } catch (issue) {
               setError(
@@ -276,9 +268,7 @@ function FotosVisitante({
             }
           }}
         >
-          <label className="grid min-w-0 gap-2 text-sm font-semibold text-navy">
-            Selecciona una fotografía
-            <input
+          <label className="grid min-w-0 gap-2 text-sm font-semibold text-navy"><Texto>{"Selecciona una fotografía"}</Texto><input
               className="min-h-12 w-full min-w-0 rounded-sm border border-line bg-bg p-2 text-base file:mr-2 file:rounded-sm file:border-0 file:bg-blue-100 file:p-2 file:text-sm file:font-semibold"
               type="file"
               accept="image/jpeg,image/png,image/webp"
@@ -291,24 +281,17 @@ function FotosVisitante({
               }}
             />
           </label>
-          <p className="text-xs text-muted">
-            Hasta tres fotografías de 2 MB. Adjunta solo imágenes autorizadas; evita información médica y documentos de
-            identidad.
-          </p>
+          <p className="text-xs text-muted"><Texto>{"Hasta tres fotografías de 2 MB. Adjunta solo imágenes autorizadas; evita información médica y documentos de identidad."}</Texto></p>
           {error && (
             <p role="alert" className="text-sm text-danger-700">
-              {error}
+              {tr(error)}
             </p>
           )}
-          <Button type="submit" size="sm" loading={busy} disabled={!archivo} icon={<ImagePlus size={18} aria-hidden />}>
-            Adjuntar fotografía
-          </Button>
+          <Button type="submit" size="sm" loading={busy} disabled={!archivo} icon={<ImagePlus size={18} aria-hidden />}><Texto>{"Adjuntar fotografía"}</Texto></Button>
         </form>
       )}
       {estado.evidencias?.length === 3 && (
-        <p role="status" className="text-sm text-muted">
-          Ya adjuntaste las tres fotografías permitidas.
-        </p>
+        <p role="status" className="text-sm text-muted"><Texto>{"Ya adjuntaste las tres fotografías permitidas."}</Texto></p>
       )}
     </section>
   )
@@ -399,25 +382,22 @@ export function SeguimientoVisita() {
           to="/"
           className="inline-flex min-h-12 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"
         >
-          <ArrowLeft size={18} aria-hidden /> Volver a la portada
-        </Link>
+          <ArrowLeft size={18} aria-hidden /><Texto>{" Volver a la portada"}</Texto></Link>
         <article className="mt-4 flex flex-col gap-5 rounded-md border border-line bg-white p-5 sm:p-8">
           <header>
-            <h1 className="text-2xl font-bold leading-tight text-navy">Consultar mi solicitud</h1>
-            <p className="mt-2 text-ink-2">
-              Usa el código que recibiste al enviar la solicitud para ver el estado de tu visita.
-            </p>
+            <h1 className="text-2xl font-bold leading-tight text-navy"><Texto>{"Consultar mi solicitud"}</Texto></h1>
+            <p className="mt-2 text-ink-2"><Texto>{"Usa el código que recibiste al enviar la solicitud para ver el estado de tu visita."}</Texto></p>
           </header>
           <form onSubmit={consultar} className="flex min-w-0 flex-col gap-3" aria-busy={ocupado}>
             <TextField
-              label="Código de seguimiento"
+              label={tr("Código de seguimiento")}
               placeholder="VIS-XXXX-XXXX"
               maxLength={13}
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
               value={codigo}
-              error={errorCodigo}
+              error={tr(errorCodigo)}
               disabled={ocupado}
               onChange={(event) => {
                 setCodigo(normalizarCodigoEscrito(event.target.value))
@@ -436,44 +416,42 @@ export function SeguimientoVisita() {
               disabled={ocupado}
               icon={<ScanSearch size={18} aria-hidden />}
             >
-              {estado ? 'Actualizar estado' : 'Consultar solicitud'}
+              {tr(estado ? 'Actualizar estado' : 'Consultar solicitud')}
             </Button>
           </form>
-          {mensaje && <Aviso tono="error">{mensaje}</Aviso>}
+          {mensaje && <Aviso tono="error">{tr(mensaje)}</Aviso>}
           {estado && (
             <section className="flex flex-col gap-3 border-t border-line pt-4" aria-labelledby="estado-solicitud">
-              <h2 id="estado-solicitud" className="text-lg font-bold text-navy">
-                Estado de tu solicitud
-              </h2>
+              <h2 id="estado-solicitud" className="text-lg font-bold text-navy"><Texto>{"Estado de tu solicitud"}</Texto></h2>
               <div role="status">
-                <Badge tone={estado.estado === 'realizada' ? 'success' : 'navy'}>{estado.estado_texto}</Badge>
-                <p className="mt-2 text-ink-2">{mensajeEstado(estado)}</p>
+                <Badge tone={estado.estado === 'realizada' ? 'success' : 'navy'}>{tr(estado.estado_texto)}</Badge>
+                <p className="mt-2 text-ink-2">{tr(mensajeEstado(estado))}</p>
               </div>
-              {avisoDeCita && <p className="rounded-sm bg-teal-100 p-3 font-semibold text-navy">{avisoDeCita}</p>}
+              {avisoDeCita && <p className="rounded-sm bg-teal-100 p-3 font-semibold text-navy">{tr(avisoDeCita)}</p>}
               <dl className="grid gap-3 rounded-sm bg-bg p-4 sm:grid-cols-2">
                 <div>
-                  <dt className="text-sm text-ink-2">Organización</dt>
-                  <dd className="font-semibold">{estado.organizacion}</dd>
+                  <dt className="text-sm text-ink-2"><Texto>{"Organización"}</Texto></dt>
+                  <dd className="font-semibold">{tr(estado.organizacion)}</dd>
                 </div>
                 <div>
                   <dt className="text-sm text-ink-2">
-                    {estado.estado === 'pendiente' || estado.estado === 'rechazada' ? 'Propuesta' : 'Cita'}
+                    {tr(estado.estado === 'pendiente' || estado.estado === 'rechazada' ? 'Propuesta' : 'Cita')}
                   </dt>
                   <dd className="font-semibold">
-                    {fechaCorta(estado.fecha)}
-                    {estado.hora && ' · ' + hhmmA12(estado.hora)}
-                    {estado.hora_fin_programada && ` – ${hhmmA12(estado.hora_fin_programada)}`}
+                    {tr(fechaCorta(estado.fecha))}
+                    {tr(estado.hora && ' · ' + hhmmA12(estado.hora))}
+                    {tr(estado.hora_fin_programada && ` – ${hhmmA12(estado.hora_fin_programada)}`)}
                   </dd>
                 </div>
                 {estado.motivo_rechazo && (
                   <div className="sm:col-span-2">
-                    <dt className="text-sm text-ink-2">Motivo</dt>
+                    <dt className="text-sm text-ink-2"><Texto>{"Motivo"}</Texto></dt>
                     <dd>{estado.motivo_rechazo}</dd>
                   </div>
                 )}
                 {estado.observacion && (
                   <div className="sm:col-span-2">
-                    <dt className="text-sm text-ink-2">Tu observación</dt>
+                    <dt className="text-sm text-ink-2"><Texto>{"Tu observación"}</Texto></dt>
                     <dd className="whitespace-pre-line">{estado.observacion}</dd>
                   </div>
                 )}
@@ -482,32 +460,27 @@ export function SeguimientoVisita() {
                 <section
                   id="observaciones-visita"
                   className="grid min-w-0 scroll-mt-4 gap-4 border-t border-line pt-4"
-                  aria-label="Observaciones y evidencias de la visita"
+                  aria-label={tr("Observaciones y evidencias de la visita")}
                 >
-                  <h3 className="font-semibold text-navy">Comparte cómo fue tu visita</h3>
+                  <h3 className="font-semibold text-navy"><Texto>{"Comparte cómo fue tu visita"}</Texto></h3>
                   {!permiteObservacion && !estado.observacion && (
-                    <p className="text-sm text-ink-2">
-                      Las observaciones y fotografías se habilitan al comenzar el horario de la visita. Si ya comenzó,
-                      actualiza el estado o consulta con la organización.
-                    </p>
+                    <p className="text-sm text-ink-2"><Texto>{"Las observaciones y fotografías se habilitan al comenzar el horario de la visita. Si ya comenzó, actualiza el estado o consulta con la organización."}</Texto></p>
                   )}
                   {permiteObservacion && (
                     <form onSubmit={guardar} className="flex flex-col gap-3">
                       <TextareaField
-                        label="Tu observación"
+                        label={tr("Tu observación")}
                         rows={4}
                         maxLength={600}
                         value={observacion}
-                        error={errorObs}
+                        error={tr(errorObs)}
                         help="Puedes compartir cómo fue la visita y alguna sugerencia para próximos encuentros. Evita incluir datos médicos."
                         onChange={(event) => {
                           setObservacion(event.target.value)
                           setErrorObs(undefined)
                         }}
                       />
-                      <Button size="sm" type="submit" className="self-start" disabled={ocupado}>
-                        Guardar observación
-                      </Button>
+                      <Button size="sm" type="submit" className="self-start" disabled={ocupado}><Texto>{"Guardar observación"}</Texto></Button>
                     </form>
                   )}
                   <FotosVisitante key={codigo} codigo={codigo} estado={estado} actualizar={setEstado} />

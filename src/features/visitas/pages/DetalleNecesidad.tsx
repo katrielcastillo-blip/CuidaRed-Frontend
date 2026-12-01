@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * DetalleNecesidad.tsx — Detalle de una necesidad (CU-08 · RF-03). Muestra todas las columnas de Env_Necesidad:
  * categoría y necesidad del catálogo, descripción, cantidad y unidad, prioridad, recurrente, responsable
@@ -34,7 +36,7 @@ export function DetalleNecesidad() {
   const adulto = useMemo(() => adultos.find((a) => a.id === necesidad?.adultoId), [adultos, necesidad])
 
   if (!user) return null
-  if (!necesidad || !adulto || !puede(user, 'necesidades:ver') || !alcanzaAdulto(user, adulto)) return <NoEncontrado titulo={TITULO} />
+  if (!necesidad || !adulto || !puede(user, 'necesidades:ver') || !alcanzaAdulto(user, adulto)) return <NoEncontrado titulo={tr(TITULO)} />
   return <Contenido necesidad={necesidad} adulto={adulto} user={user} />
 }
 
@@ -68,7 +70,7 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
   }, [necesidad])
 
   return (
-    <Page title={TITULO} back wide>
+    <Page title={tr(TITULO)} back wide>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         {/* Tarjeta azul clara con medallón que sobresale por arriba. */}
         <article className="mt-11 flex flex-col gap-4 px-5 pb-6 rounded-sm bg-blue-100 md:px-8">
@@ -76,52 +78,50 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
             <tipo.icon size={47} strokeWidth={1.5} aria-hidden />
           </span>
           <div className="-mt-2 pb-4 flex flex-col items-center gap-1 text-center border-b border-blue">
-            <h2 className="text-xl font-bold text-blue">{tipo.label}</h2>
+            <h2 className="text-xl font-bold text-blue">{tr(tipo.label)}</h2>
             {delCatalogo && <p className="text-base font-semibold text-ink">{delCatalogo.nombre}</p>}
           </div>
 
           <div className="flex flex-col items-center gap-2 pb-4 text-center border-b border-blue">
-            <h3 className="text-2xl font-medium text-ink wrap-anywhere">{nombreCompleto(adulto)}</h3>
+            <h3 className="text-2xl font-medium text-ink wrap-anywhere">{tr(nombreCompleto(adulto))}</h3>
             <RiesgoBadge riesgo={adulto.riesgo} />
             <Link
               to={`${base}/adultos/${adulto.id}`}
               className="inline-flex items-center min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-4 hover:text-blue"
-            >
-              Ver perfil
-            </Link>
+            ><Texto>{"Ver perfil"}</Texto></Link>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <EstadoPunto dot={estado.dot} className="text-lg">
-              {estado.label}
+              {tr(estado.label)}
             </EstadoPunto>
             <div className="flex flex-wrap gap-2">
-              <Badge tone={estado.tone}>{estado.badge}</Badge>
-              {atrasada && <Badge tone="danger">ATRASADA</Badge>}
+              <Badge tone={estado.tone}>{tr(estado.badge)}</Badge>
+              {atrasada && <Badge tone="danger"><Texto>{"ATRASADA"}</Texto></Badge>}
               <SyncBadge visible={!!necesidad.pendienteSync} />
             </div>
           </div>
 
-          <h3 className="text-lg font-bold text-ink">Descripción</h3>
+          <h3 className="text-lg font-bold text-ink"><Texto>{"Descripción"}</Texto></h3>
           <Caja>{necesidad.descripcion}</Caja>
 
           <div className="grid grid-cols-2 gap-4">
-            <Datum label="Fecha" value={fechaCorta(necesidad.creadaEn)} />
-            <Datum label="Hora" value={hora12(necesidad.creadaEn)} />
-            <Datum label="Prioridad" value={<Badge tone={prio.tone}>{prio.label.toUpperCase()}</Badge>} />
-            <Datum label="Recurrente" value={necesidad.recurrente ? 'Sí, se repite' : 'No'} />
-            <Datum label="Cantidad" value={necesidad.cantidad ? `${necesidad.cantidad} ${necesidad.unidad ?? ''}`.trim() : 'No indicada'} />
-            <Datum label="Umbral de alerta" value={`${umbral} día${umbral === 1 ? '' : 's'}${umbralPropio === undefined ? ' (organización)' : ''}`} />
+            <Datum label={tr("Fecha")} value={fechaCorta(necesidad.creadaEn)} />
+            <Datum label={tr("Hora")} value={hora12(necesidad.creadaEn)} />
+            <Datum label={tr("Prioridad")} value={<Badge tone={prio.tone}>{tr(prio.label.toUpperCase())}</Badge>} />
+            <Datum label={tr("Recurrente")} value={necesidad.recurrente ? 'Sí, se repite' : 'No'} />
+            <Datum label={tr("Cantidad")} value={necesidad.cantidad ? `${necesidad.cantidad} ${necesidad.unidad ?? ''}`.trim() : 'No indicada'} />
+            <Datum label={tr("Umbral de alerta")} value={`${umbral} día${umbral === 1 ? '' : 's'}${umbralPropio === undefined ? ' (organización)' : ''}`} />
             <div className="col-span-2">
-              <Datum label="Responsable" value={necesidad.responsableId ? nombreDe(necesidad.responsableId) : 'Sin asignar'} />
+              <Datum label={tr("Responsable")} value={necesidad.responsableId ? nombreDe(necesidad.responsableId) : 'Sin asignar'} />
             </div>
             <div className="col-span-2">
-              <Datum label="Registrada por" value={nombreDe(necesidad.registradaPor)} />
+              <Datum label={tr("Registrada por")} value={nombreDe(necesidad.registradaPor)} />
             </div>
             {necesidad.indicacionId && (
               <div className="col-span-2">
                 <Datum
-                  label="Indicación médica relacionada"
+                  label={tr("Indicación médica relacionada")}
                   value={
                     !verIndicacion
                       ? 'Sí (información de salud con acceso restringido)'
@@ -134,17 +134,15 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
             )}
             {abierta && (
               <div className="col-span-2">
-                <Datum label="Tiempo sin resolver" value={`${diasAbierta} día${diasAbierta === 1 ? '' : 's'}${atrasada ? ' · supera el umbral' : ''}`} />
+                <Datum label={tr("Tiempo sin resolver")} value={`${diasAbierta} día${diasAbierta === 1 ? '' : 's'}${atrasada ? ' · supera el umbral' : ''}`} />
               </div>
             )}
             {necesidad.visitaId && (
               <div className="col-span-2">
                 <Datum
-                  label="Detectada en"
+                  label={tr("Detectada en")}
                   value={
-                    <Link to={`${base}/visitas/${necesidad.visitaId}`} className="inline-flex items-center min-h-12 -my-3 text-navy underline underline-offset-4">
-                      Ver la visita
-                    </Link>
+                    <Link to={`${base}/visitas/${necesidad.visitaId}`} className="inline-flex items-center min-h-12 -my-3 text-navy underline underline-offset-4"><Texto>{"Ver la visita"}</Texto></Link>
                   }
                 />
               </div>
@@ -153,14 +151,12 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
 
           {necesidad.satisfechaEn && !abierta && (
             <section className="flex flex-col gap-3 pt-4 border-t border-blue" aria-labelledby="resolucion-titulo">
-              <h3 className="text-lg font-bold text-ink" id="resolucion-titulo">
-                Resolución
-              </h3>
+              <h3 className="text-lg font-bold text-ink" id="resolucion-titulo"><Texto>{"Resolución"}</Texto></h3>
               <div className="grid grid-cols-2 gap-4">
-                <Datum label="Fecha de resolución" value={fechaHora(necesidad.satisfechaEn)} />
-                <Datum label="Resuelta por" value={nombreDe(necesidad.satisfechaPor)} />
+                <Datum label={tr("Fecha de resolución")} value={fechaHora(necesidad.satisfechaEn)} />
+                <Datum label={tr("Resuelta por")} value={nombreDe(necesidad.satisfechaPor)} />
               </div>
-              <Caja>{necesidad.motivoResolucion?.trim() || 'Sin motivo registrado.'}</Caja>
+              <Caja>{tr(necesidad.motivoResolucion?.trim() || 'Sin motivo registrado.')}</Caja>
             </section>
           )}
         </article>
@@ -170,9 +166,7 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
           {puedeActualizar && <AsignarResponsable key={`${necesidad.id}-${necesidad.responsableId ?? ''}`} necesidad={necesidad} user={user} orgId={adulto.orgId} />}
 
           <section className="flex flex-col gap-3" aria-labelledby="historial-titulo">
-            <h2 className="section-title" id="historial-titulo">
-              Historial de estados
-            </h2>
+            <h2 className="section-title" id="historial-titulo"><Texto>{"Historial de estados"}</Texto></h2>
             <ol className="relative m-0 p-0 list-none flex flex-col gap-4 before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-line-soft">
               {historial.map((c, i) => {
                 const v = ESTADO_NECESIDAD[c.estado]
@@ -181,10 +175,10 @@ function Contenido({ necesidad, adulto, user }: { necesidad: Necesidad; adulto: 
                     <span className={cn('relative z-10 mt-1 size-5 flex-none rounded-full border-[3px] border-bg', v.dot)} aria-hidden />
                     <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                       <span className="font-semibold text-ink">
-                        {i === historial.length - 1 && c.estado === 'pendiente' ? 'Registrada como Pendiente' : `Cambió a ${v.label}`}
+                        {tr(i === historial.length - 1 && c.estado === 'pendiente' ? 'Registrada como Pendiente' : `Cambió a ${v.label}`)}
                       </span>
                       <span className="text-sm text-ink-2">
-                        {nombreDe(c.usuarioId)} · {fechaHora(c.fecha)}
+                        {tr(nombreDe(c.usuarioId))} · {tr(fechaHora(c.fecha))}
                       </span>
                       {c.nota && <span className="text-sm text-ink-2 italic wrap-anywhere">«{c.nota}»</span>}
                     </div>
@@ -230,9 +224,7 @@ function CambiarEstado({ necesidad, user }: { necesidad: Necesidad; user: Usuari
 
   return (
     <section className="flex flex-col gap-4 p-4 rounded-sm border border-line-soft bg-bg" aria-labelledby="cambiar-titulo">
-      <h2 className="text-lg font-bold text-ink" id="cambiar-titulo">
-        Actualizar estado
-      </h2>
+      <h2 className="text-lg font-bold text-ink" id="cambiar-titulo"><Texto>{"Actualizar estado"}</Texto></h2>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="cambiar-titulo">
         {opciones.map((e) => {
           const v = ESTADO_NECESIDAD[e]
@@ -253,28 +245,26 @@ function CambiarEstado({ necesidad, user }: { necesidad: Necesidad; user: Usuari
               }}
             >
               <span className={cn('size-2.5 rounded-full', v.dot, on && 'ring-2 ring-white')} aria-hidden />
-              {ACCION_ESTADO_NECESIDAD[e]}
+              {tr(ACCION_ESTADO_NECESIDAD[e])}
             </button>
           )
         })}
       </div>
       <TextareaField
-        label={exigeMotivo ? 'Motivo de la resolución' : 'Nota (opcional)'}
+        label={tr(exigeMotivo ? 'Motivo de la resolución' : 'Nota (opcional)')}
         required={exigeMotivo}
         rows={2}
         maxLength={300}
-        placeholder={exigeMotivo ? 'Ej.: se entregó el medicamento donado por la farmacia' : 'Ej.: se está gestionando con la junta de vecinos'}
+        placeholder={tr(exigeMotivo ? 'Ej.: se entregó el medicamento donado por la farmacia' : 'Ej.: se está gestionando con la junta de vecinos')}
         help={exigeMotivo ? 'Al marcarla como satisfecha o inactiva, indica cómo se resolvió o por qué se cierra. Queda en el historial.' : undefined}
         value={nota}
         onChange={(e) => {
           setNota(e.target.value)
           if (error) setError(undefined)
         }}
-        error={error}
+        error={tr(error)}
       />
-      <Button fullWidth loading={guardando} disabled={!nuevo} onClick={guardar}>
-        Guardar cambio de estado
-      </Button>
+      <Button fullWidth loading={guardando} disabled={!nuevo} onClick={guardar}><Texto>{"Guardar cambio de estado"}</Texto></Button>
     </section>
   )
 }
@@ -305,18 +295,16 @@ function AsignarResponsable({ necesidad, user, orgId }: { necesidad: Necesidad; 
 
   return (
     <section className="flex flex-col gap-4 p-4 rounded-sm border border-line-soft bg-bg" aria-labelledby="responsable-titulo">
-      <h2 className="text-lg font-bold text-ink" id="responsable-titulo">
-        Responsable
-      </h2>
+      <h2 className="text-lg font-bold text-ink" id="responsable-titulo"><Texto>{"Responsable"}</Texto></h2>
       <SelectField
-        label="Persona a cargo de gestionarla"
+        label={tr("Persona a cargo de gestionarla")}
         value={sel}
         onChange={(e) => setSel(e.target.value)}
         help="Quién se encarga de conseguir el apoyo o darle seguimiento. Puede ser un coordinador, un administrador o un voluntario de la organización."
         options={[{ value: '', label: 'Sin asignar' }, ...opciones]}
       />
       <Button variant="outline" fullWidth loading={guardando} disabled={sel === (necesidad.responsableId ?? '')} onClick={asignar}>
-        {sel ? 'Asignar responsable' : 'Quitar responsable'}
+        {tr(sel ? 'Asignar responsable' : 'Quitar responsable')}
       </Button>
     </section>
   )

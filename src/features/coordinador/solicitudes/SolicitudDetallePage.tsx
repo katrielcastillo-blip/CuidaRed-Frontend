@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * SolicitudDetallePage.tsx — Detalle de una solicitud de visita: datos del visitante y su motivo, y la decisión de
  * un usuario principal (visitas:autorizar): autorizar confirmando adulto, fecha y hora, o rechazar con un motivo
@@ -51,14 +53,12 @@ export function SolicitudDetallePage() {
 
   if (!s) {
     return (
-      <Page title="Solicitud de visita" back={volver}>
+      <Page title={tr("Solicitud de visita")} back={volver}>
         <EmptyState
-          title="No encontramos esta solicitud"
+          title={tr("No encontramos esta solicitud")}
           text="Puede que ya no exista o que pertenezca a otra cuenta."
           action={
-            <ButtonLink to={volver} variant="outline">
-              Volver a las solicitudes
-            </ButtonLink>
+            <ButtonLink to={volver} variant="outline"><Texto>{"Volver a las solicitudes"}</Texto></ButtonLink>
           }
         />
       </Page>
@@ -77,9 +77,9 @@ export function SolicitudDetallePage() {
       detalle: (
         <>
           <p>
-            {nombre} · {nombreCompleto(a)}
+            {nombre} · {tr(nombreCompleto(a))}
           </p>
-          <p className="mt-2 font-semibold">El visitante verá el resultado con su código de seguimiento.</p>
+          <p className="mt-2 font-semibold"><Texto>{"El visitante verá el resultado con su código de seguimiento."}</Texto></p>
         </>
       ),
     })
@@ -88,13 +88,13 @@ export function SolicitudDetallePage() {
     setModo(null)
     setExito({
       mensaje: 'Respuesta enviada',
-      detalle: <p>El visitante verá el motivo con su código de seguimiento.</p>,
+      detalle: <p><Texto>{"El visitante verá el motivo con su código de seguimiento."}</Texto></p>,
       icono: <Send size={56} strokeWidth={1.6} aria-hidden />,
     })
   }
 
   return (
-    <Page title="Solicitud de visita" back={volver} wide>
+    <Page title={tr("Solicitud de visita")} back={volver} wide>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-8 lg:items-start">
         {/* ───── Datos del visitante y de la visita pedida ───── */}
         <div className="flex flex-col gap-5 min-w-0">
@@ -103,17 +103,17 @@ export function SolicitudDetallePage() {
             <div className="flex flex-col flex-1 min-w-0 gap-1">
               <h2 className="text-xl font-bold leading-snug text-ink wrap-anywhere">{nombre}</h2>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={TONO_SOLICITUD[s.estado]}>{ESTADO_SOLICITUD[s.estado]}</Badge>
-                <span className="text-sm text-muted">Recibida {cuandoRecibida(s.creadaEn)}</span>
+                <Badge tone={TONO_SOLICITUD[s.estado]}>{tr(ESTADO_SOLICITUD[s.estado])}</Badge>
+                <span className="text-sm text-muted"><Texto>{"Recibida "}</Texto>{tr(cuandoRecibida(s.creadaEn))}</span>
               </div>
             </div>
           </Card>
 
-          <Bloque id="sol-visitante" titulo="Datos del visitante">
+          <Bloque id="sol-visitante" titulo={tr("Datos del visitante")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Datum label="Cédula" value={s.visitante.cedula} />
+              <Datum label={tr("Cédula")} value={s.visitante.cedula} />
               <Datum
-                label="Teléfono"
+                label={tr("Teléfono")}
                 value={
                   <a href={`tel:${s.visitante.telefono.replace(/\s+/g, '')}`} className={ENLACE}>
                     <Phone size={18} className="flex-none" aria-hidden />
@@ -123,7 +123,7 @@ export function SolicitudDetallePage() {
               />
               {s.visitante.correo && (
                 <Datum
-                  label="Correo electrónico"
+                  label={tr("Correo electrónico")}
                   value={
                     <a href={`mailto:${s.visitante.correo}`} className={ENLACE}>
                       <Mail size={18} className="flex-none" aria-hidden />
@@ -135,22 +135,22 @@ export function SolicitudDetallePage() {
             </div>
           </Bloque>
 
-          <Bloque id="sol-visita" titulo="Visita solicitada">
+          <Bloque id="sol-visita" titulo={tr("Visita solicitada")}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Datum label="Quiere visitar a" value={s.personaAVisitar} />
+              <Datum label={tr("Quiere visitar a")} value={s.personaAVisitar} />
               <Datum
-                label="Fecha y hora propuestas"
+                label={tr("Fecha y hora propuestas")}
                 value={
                   <span className="inline-flex items-center gap-2">
                     <CalendarDays size={18} className="flex-none text-navy" aria-hidden />
-                    {fechaCorta(s.fechaPropuesta)} · {horaPautada12(s.horaPropuesta)}
+                    {tr(fechaCorta(s.fechaPropuesta))} · {tr(horaPautada12(s.horaPropuesta))}
                   </span>
                 }
               />
             </div>
             <div className="flex flex-col gap-1 pt-1">
-              <span className="text-xs text-ink">Motivo de la visita</span>
-              <p className="text-base leading-normal text-ink wrap-anywhere">{s.motivo}</p>
+              <span className="text-xs text-ink"><Texto>{"Motivo de la visita"}</Texto></span>
+              <p className="text-base leading-normal text-ink wrap-anywhere">{tr(s.motivo)}</p>
             </div>
           </Bloque>
         </div>
@@ -160,20 +160,14 @@ export function SolicitudDetallePage() {
           {pendiente ? (
             <Card padded={false} role="region" aria-labelledby="sol-decision" className="flex flex-col gap-4 p-5">
               <h2 id="sol-decision" className="text-xl font-bold text-ink">
-                {modo === 'autorizar' ? 'Autorizar la visita' : modo === 'rechazar' ? 'No autorizar la visita' : 'Tu decisión'}
+                {tr(modo === 'autorizar' ? 'Autorizar la visita' : modo === 'rechazar' ? 'No autorizar la visita' : 'Tu decisión')}
               </h2>
               {modo === null && (
                 <>
-                  <p className="text-sm text-ink-2">
-                    Revisa los datos. Si autorizas, confirmarás a qué adulto mayor corresponde y se programará la visita; si no, el visitante verá el motivo que escribas.
-                  </p>
+                  <p className="text-sm text-ink-2"><Texto>{"Revisa los datos. Si autorizas, confirmarás a qué adulto mayor corresponde y se programará la visita; si no, el visitante verá el motivo que escribas."}</Texto></p>
                   <div className="flex flex-col gap-3">
-                    <Button fullWidth icon={<CircleCheck size={22} aria-hidden />} onClick={() => setModo('autorizar')}>
-                      Autorizar visita
-                    </Button>
-                    <Button variant="danger-soft" fullWidth icon={<Ban size={22} aria-hidden />} onClick={() => setModo('rechazar')}>
-                      No autorizar
-                    </Button>
+                    <Button fullWidth icon={<CircleCheck size={22} aria-hidden />} onClick={() => setModo('autorizar')}><Texto>{"Autorizar visita"}</Texto></Button>
+                    <Button variant="danger-soft" fullWidth icon={<Ban size={22} aria-hidden />} onClick={() => setModo('rechazar')}><Texto>{"No autorizar"}</Texto></Button>
                   </div>
                 </>
               )}
@@ -184,22 +178,20 @@ export function SolicitudDetallePage() {
             </Card>
           ) : (
             <Card padded={false} role="region" aria-labelledby="sol-resultado" className="flex flex-col gap-4 p-5">
-              <h2 id="sol-resultado" className="text-xl font-bold text-ink">
-                Resultado de la revisión
-              </h2>
+              <h2 id="sol-resultado" className="text-xl font-bold text-ink"><Texto>{"Resultado de la revisión"}</Texto></h2>
               <dl className="flex flex-col gap-3 m-0">
                 {s.revisadaPor && (
-                  <Fila etiqueta={s.estado === 'rechazada' ? 'No autorizada por' : 'Autorizada por'}>
-                    {nombreDe(s.revisadaPor)}
-                    {s.revisadaEn && <span className="font-normal text-muted"> · {fechaHora(s.revisadaEn)}</span>}
+                  <Fila etiqueta={tr(s.estado === 'rechazada' ? 'No autorizada por' : 'Autorizada por')}>
+                    {tr(nombreDe(s.revisadaPor))}
+                    {s.revisadaEn && <span className="font-normal text-muted"> · {tr(fechaHora(s.revisadaEn))}</span>}
                   </Fila>
                 )}
-                {s.estado === 'rechazada' && s.motivoRechazo && <Fila etiqueta="Motivo que ve el visitante">{s.motivoRechazo}</Fila>}
+                {s.estado === 'rechazada' && s.motivoRechazo && <Fila etiqueta={tr("Motivo que ve el visitante")}>{tr(s.motivoRechazo)}</Fila>}
                 {s.adultoId && (
-                  <Fila etiqueta="Adulto mayor confirmado">
+                  <Fila etiqueta={tr("Adulto mayor confirmado")}>
                     {adulto ? (
                       <Link to={`${base}/adultos/${adulto.id}`} className={ENLACE}>
-                        {nombreCompleto(adulto)} <ArrowRight size={16} aria-hidden />
+                        {tr(nombreCompleto(adulto))} <ArrowRight size={16} aria-hidden />
                       </Link>
                     ) : (
                       'Adulto mayor'
@@ -207,26 +199,24 @@ export function SolicitudDetallePage() {
                   </Fila>
                 )}
                 {visita && (
-                  <Fila etiqueta="Visita programada">
+                  <Fila etiqueta={tr("Visita programada")}>
                     <Link to={`${base}/visitas/${visita.id}`} className={ENLACE}>
-                      {fechaCorta(visita.fecha)} · {horaPautada12(visita.horaPautada)} <ArrowRight size={16} aria-hidden />
+                      {tr(fechaCorta(visita.fecha))} · {tr(horaPautada12(visita.horaPautada))} <ArrowRight size={16} aria-hidden />
                     </Link>
                   </Fila>
                 )}
                 {s.estado === 'realizada' && s.observacion && (
-                  <Fila etiqueta="Observación del visitante">
+                  <Fila etiqueta={tr("Observación del visitante")}>
                     {s.observacion}
-                    {s.observacionEn && <span className="font-normal text-muted"> · {fechaHora(s.observacionEn)}</span>}
+                    {s.observacionEn && <span className="font-normal text-muted"> · {tr(fechaHora(s.observacionEn))}</span>}
                   </Fila>
                 )}
               </dl>
               <p className="flex items-start gap-2 p-3 rounded-sm bg-blue-100 border border-blue text-sm text-ink-2">
                 <Send size={18} className="flex-none mt-0.5 text-navy" aria-hidden />
-                <span>El visitante ve este resultado en la página de bienvenida con su código de seguimiento.</span>
+                <span><Texto>{"El visitante ve este resultado en la página de bienvenida con su código de seguimiento."}</Texto></span>
               </p>
-              <ButtonLink to={volver} variant="outline" fullWidth>
-                Volver a las solicitudes
-              </ButtonLink>
+              <ButtonLink to={volver} variant="outline" fullWidth><Texto>{"Volver a las solicitudes"}</Texto></ButtonLink>
             </Card>
           )}
         </div>
@@ -241,9 +231,9 @@ function Bloque({ id, titulo, children }: { id: string; titulo: string; children
   return (
     <Card padded={false} role="region" aria-labelledby={id} className="flex flex-col gap-4 p-5">
       <h2 id={id} className="text-lg font-bold text-ink">
-        {titulo}
+        {tr(titulo)}
       </h2>
-      {children}
+      {tr(children)}
     </Card>
   )
 }
@@ -251,8 +241,8 @@ function Bloque({ id, titulo, children }: { id: string; titulo: string; children
 function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
-      <dt className="text-xs text-ink">{etiqueta}</dt>
-      <dd className="m-0 text-base font-bold text-ink wrap-anywhere">{children}</dd>
+      <dt className="text-xs text-ink">{tr(etiqueta)}</dt>
+      <dd className="m-0 text-base font-bold text-ink wrap-anywhere">{tr(children)}</dd>
     </div>
   )
 }

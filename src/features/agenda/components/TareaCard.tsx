@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TareaCard.tsx — Tarjeta de una tarea de la agenda (Tarea_agenda): hora (o fecha y hora), título, adulto mayor,
  * cuidador y tipo de cuidado, prioridad, estado, indicación relacionada, situación de la evidencia (sin adjuntar ·
@@ -61,9 +63,9 @@ export function TareaCard({
   return (
     <article className={cn('relative flex flex-col gap-3 p-4 rounded-sm border border-line bg-bg transition-shadow hover:shadow-1 focus-within:shadow-1', BORDE[tarea.prioridad])}>
       <div className="flex items-start justify-between gap-2">
-        <span className="text-base font-bold leading-snug text-navy">{soloHora ? horaTarea(tarea.horaProgramada) : cuandoTarea(tarea)}</span>
+        <span className="text-base font-bold leading-snug text-navy">{tr(soloHora ? horaTarea(tarea.horaProgramada) : cuandoTarea(tarea))}</span>
         <span className="flex flex-wrap justify-end gap-1.5">
-          {vencida ? <Badge tone="danger">Vencida</Badge> : <Badge tone={estado.tono}>{estado.label}</Badge>}
+          {vencida ? <Badge tone="danger"><Texto>{"Vencida"}</Texto></Badge> : <Badge tone={estado.tono}>{tr(estado.label)}</Badge>}
         </span>
       </div>
 
@@ -72,23 +74,23 @@ export function TareaCard({
           to={to}
           className="after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-3 focus-visible:after:outline-blue focus-visible:after:rounded-sm"
         >
-          {tarea.titulo}
+          {tr(tarea.titulo)}
         </Link>
       </h3>
 
       <dl className="flex flex-col gap-1.5 text-sm text-ink-2">
         <div className="flex items-start gap-2">
-          <dt className="sr-only">Adulto mayor</dt>
+          <dt className="sr-only"><Texto>{"Adulto mayor"}</Texto></dt>
           <UserRound size={18} className="flex-none mt-px text-navy" aria-hidden />
-          <dd className="min-w-0 wrap-anywhere font-semibold text-ink">{adulto ? nombreCompleto(adulto) : 'Adulto mayor'}</dd>
+          <dd className="min-w-0 wrap-anywhere font-semibold text-ink">{tr(adulto ? nombreCompleto(adulto) : 'Adulto mayor')}</dd>
         </div>
         <div className="flex items-start gap-2">
-          <dt className="sr-only">Cuidador</dt>
+          <dt className="sr-only"><Texto>{"Cuidador"}</Texto></dt>
           <ClipboardCheck size={18} className="flex-none mt-px text-navy" aria-hidden />
           <dd className="min-w-0 wrap-anywhere">
             {cuidador ? (
               <>
-                {cuidador.nombre} <span className="text-muted">· {cuidador.tipo}</span>
+                {cuidador.nombre} <span className="text-muted">· {tr(cuidador.tipo)}</span>
               </>
             ) : (
               'Cuidador no disponible'
@@ -97,39 +99,37 @@ export function TareaCard({
         </div>
         {indicacion && (
           <div className="flex items-start gap-2">
-            <dt className="sr-only">Indicación relacionada</dt>
+            <dt className="sr-only"><Texto>{"Indicación relacionada"}</Texto></dt>
             <Pill size={18} className="flex-none mt-px text-navy" aria-hidden />
-            <dd className="min-w-0 wrap-anywhere">{indicacion.titulo}</dd>
+            <dd className="min-w-0 wrap-anywhere">{tr(indicacion.titulo)}</dd>
           </div>
         )}
       </dl>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={prioridad.tono}>{prioridad.label}</Badge>
+        <Badge tone={prioridad.tono}>{tr(prioridad.label)}</Badge>
         {tarea.requiereEvidencia && (
           <Badge tone={ev.tono}>
-            <Camera size={11} strokeWidth={3} aria-hidden /> {ev.label}
+            <Camera size={11} strokeWidth={3} aria-hidden /> {tr(ev.label)}
           </Badge>
         )}
         {tarea.repetitiva && (
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2">
-            <Repeat size={16} className="text-navy" aria-hidden /> Se repite
-          </span>
+            <Repeat size={16} className="text-navy" aria-hidden /><Texto>{" Se repite"}</Texto></span>
         )}
-        {porValidar > 0 && <Badge tone="warning">{porValidar === 1 ? '1 evidencia por validar' : `${porValidar} evidencias por validar`}</Badge>}
+        {porValidar > 0 && <Badge tone="warning">{tr(porValidar === 1 ? '1 evidencia por validar' : `${porValidar} evidencias por validar`)}</Badge>}
       </div>
 
       {rechazo && (
         <p className="p-2.5 rounded-sm bg-danger-100 border border-danger text-sm text-ink wrap-anywhere">
-          <strong>Evidencia rechazada:</strong> {rechazo.motivoRechazo ?? 'adjunta una nueva evidencia.'}
+          <strong><Texto>{"Evidencia rechazada:"}</Texto></strong> {tr(rechazo.motivoRechazo ?? 'adjunta una nueva evidencia.')}
         </p>
       )}
 
       {acciones ? (
-        <div className="relative z-[1] flex flex-wrap gap-2 mt-auto [&>*]:flex-1 [&>*]:basis-36">{acciones}</div>
+        <div className="relative z-[1] flex flex-wrap gap-2 mt-auto [&>*]:flex-1 [&>*]:basis-36">{tr(acciones)}</div>
       ) : (
-        <span className="mt-auto flex items-center justify-center gap-2 min-h-12 rounded-sm bg-blue-100 border border-blue text-navy text-sm font-bold" aria-hidden>
-          Ver detalle <ArrowRight size={16} aria-hidden />
+        <span className="mt-auto flex items-center justify-center gap-2 min-h-12 rounded-sm bg-blue-100 border border-blue text-navy text-sm font-bold" aria-hidden><Texto>{"Ver detalle "}</Texto><ArrowRight size={16} aria-hidden />
         </span>
       )}
     </article>

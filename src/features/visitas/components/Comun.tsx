@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Comun.tsx — Piezas compartidas por las pantallas de visitas y necesidades: punto de estado ("● Pendiente"),
  * badge "Pendiente de sincronización", panel azul con título y pantalla "No encontrado o sin permiso".
@@ -15,7 +17,7 @@ export function EstadoPunto({ dot, children, className }: { dot: string; childre
   return (
     <span className={cn('inline-flex items-center gap-2 font-semibold text-ink', className)}>
       <span className={cn('size-2.5 flex-none rounded-full', dot)} aria-hidden />
-      {children}
+      {tr(children)}
     </span>
   )
 }
@@ -25,9 +27,7 @@ export function SyncBadge({ visible = true }: { visible?: boolean }) {
   if (!visible) return null
   return (
     <Badge tone="warning">
-      <CloudUpload size={11} strokeWidth={3} aria-hidden />
-      Pendiente de sincronización
-    </Badge>
+      <CloudUpload size={11} strokeWidth={3} aria-hidden /><Texto>{"Pendiente de sincronización"}</Texto></Badge>
   )
 }
 
@@ -36,16 +36,16 @@ export function Panel({ titulo, children, id, className }: { titulo: string; chi
   return (
     <section className={cn('flex flex-col gap-3 p-4 rounded-sm bg-blue-100', className)} aria-labelledby={id}>
       <h3 className="text-lg font-bold text-ink" id={id}>
-        {titulo}
+        {tr(titulo)}
       </h3>
-      {children}
+      {tr(children)}
     </section>
   )
 }
 
 /** Texto largo dentro de un Panel (respeta saltos de línea). */
 export function Caja({ children }: { children: ReactNode }) {
-  return <p className="p-3 rounded-sm bg-bg text-ink-2 text-base leading-relaxed whitespace-pre-wrap wrap-anywhere">{children}</p>
+  return <p className="p-3 rounded-sm bg-bg text-ink-2 text-base leading-relaxed whitespace-pre-wrap wrap-anywhere">{tr(children)}</p>
 }
 
 /**
@@ -55,15 +55,13 @@ export function Caja({ children }: { children: ReactNode }) {
 export function NoEncontrado({ titulo }: { titulo: string }) {
   const { base } = useShell()
   return (
-    <Page title={titulo} back>
+    <Page title={tr(titulo)} back>
       <div className="min-h-[40vh] grid place-items-center">
         <EmptyState
-          title="No encontrado o sin permiso"
+          title={tr("No encontrado o sin permiso")}
           text="El registro no existe o no tienes acceso a él."
           action={
-            <ButtonLink variant="outline" size="sm" to={base}>
-              Ir al inicio
-            </ButtonLink>
+            <ButtonLink variant="outline" size="sm" to={base}><Texto>{"Ir al inicio"}</Texto></ButtonLink>
           }
         />
       </div>

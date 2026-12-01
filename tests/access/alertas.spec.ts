@@ -128,7 +128,7 @@ test('RF-04: el Cuidador resuelve una alerta con acción registrada, pero no pue
   await page.goto(`${ruta}/alertas`)
   await page.getByRole('button', { name: 'Alertas', exact: true }).click()
   await page.getByRole('button', { name: /Ver alerta: Riesgo alto/ }).click()
-  await expect(page.getByText('Detalle verificado.')).toBeVisible()
+  await expect(page.getByText('Detalle verificado.').filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Resolver alerta' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Iniciar atención' })).toHaveCount(0)
 
@@ -327,8 +327,8 @@ const CASOS_CAMPANA: Array<{ rol: string; tipo: 'familia' | 'organizacion'; perm
   { rol: 'coordinador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
   { rol: 'coordinador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
   { rol: 'administrador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
-  { rol: 'cuidador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:cerrar'], campana: false },
-  { rol: 'cuidador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:cerrar'], campana: false },
+  { rol: 'cuidador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:cerrar'], campana: true },
+  { rol: 'cuidador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:cerrar'], campana: true },
   { rol: 'familiar', tipo: 'familia', permisos: ['adultos:ver', 'necesidades:ver'], campana: false },
   { rol: 'voluntario', tipo: 'organizacion', permisos: ['adultos:ver', 'visitas:ver'], campana: false },
 ]

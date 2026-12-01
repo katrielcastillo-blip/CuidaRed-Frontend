@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Ayuda.tsx — Ayuda en línea: guía rápida en lenguaje claro, adaptada a lo que puede hacer cada rol.
  * Módulo: sistema (SRS §8.2.2.1.8 Documentación · §8.2.2.1.8.2 Ayuda en línea · RF-04 · RF-05 · RF-06 · RF-09 ·
@@ -52,7 +54,7 @@ function Pasos({ items }: { items: ReactNode[] }) {
     <ol className="flex flex-col gap-2 pl-6 list-decimal marker:font-bold marker:text-navy">
       {items.map((t, i) => (
         <li key={i} className="pl-1 text-pretty">
-          {t}
+          {tr(t)}
         </li>
       ))}
     </ol>
@@ -64,7 +66,7 @@ function Puntos({ items }: { items: ReactNode[] }) {
     <ul className="flex flex-col gap-2 pl-6 list-disc marker:text-blue">
       {items.map((t, i) => (
         <li key={i} className="pl-1 text-pretty">
-          {t}
+          {tr(t)}
         </li>
       ))}
     </ul>
@@ -78,33 +80,26 @@ function TemaAbreviaturas() {
     <>
       <Puntos
         items={[
-          <>
-            En <strong>Observaciones</strong> y <strong>Descripción</strong> puedes escribir siglas: al teclear un espacio o un signo después de la sigla, se completa sola (por ejemplo,
-            "pa " pasa a "presión arterial ").
-          </>,
+          <><Texto>{"En "}</Texto><strong><Texto>{"Observaciones"}</Texto></strong><Texto>{" y "}</Texto><strong><Texto>{"Descripción"}</Texto></strong><Texto>{" puedes escribir siglas: al teclear un espacio o un signo después de la sigla, se completa sola (por ejemplo, \"pa \" pasa a \"presión arterial \")."}</Texto></>,
           'Mientras escribes aparecen sugerencias debajo del campo: tócalas (o usa las flechas y Intro) para completar la sigla.',
-          <>
-            El botón <strong>Procesar abreviaturas</strong> expande todas las siglas del texto de una vez.
-          </>,
+          <><Texto>{"El botón "}</Texto><strong><Texto>{"Procesar abreviaturas"}</Texto></strong><Texto>{" expande todas las siglas del texto de una vez."}</Texto></>,
           'Funciona sin conexión: la lista está guardada en tu dispositivo.',
         ]}
       />
       <section aria-labelledby="ayuda-lista-abreviaturas" className="flex flex-col gap-2 rounded-sm bg-surface p-3">
-        <h3 id="ayuda-lista-abreviaturas" className="text-base font-bold text-navy">
-          Lista de abreviaturas ({items.length})
+        <h3 id="ayuda-lista-abreviaturas" className="text-base font-bold text-navy"><Texto>{"Lista de abreviaturas ("}</Texto>{tr(items.length)})
         </h3>
         <dl className="text-sm sm:columns-2 sm:gap-x-6">
           {items.map((a) => (
             <div key={a.sigla} className="flex gap-2 py-0.5 break-inside-avoid">
-              <dt className="min-w-12 font-bold text-navy">{a.sigla}</dt>
-              <dd className="flex-1">{a.expansion}</dd>
+              <dt className="min-w-12 font-bold text-navy">{tr(a.sigla)}</dt>
+              <dd className="flex-1">{tr(a.expansion)}</dd>
             </div>
           ))}
         </dl>
       </section>
-      <p className="text-sm text-muted">
-        Catálogo versión {version} · {origen === 'api' ? 'actualizado desde el servidor' : 'incluido en la aplicación'}
-        {enIndexedDB ? ' · guardado en este dispositivo' : ''}.
+      <p className="text-sm text-muted"><Texto>{"Catálogo versión "}</Texto>{tr(version)} · {tr(origen === 'api' ? 'actualizado desde el servidor' : 'incluido en la aplicación')}
+        {tr(enIndexedDB ? ' · guardado en este dispositivo' : '')}.
       </p>
     </>
   )
@@ -121,14 +116,14 @@ function temas(base: string, dias: number): Tema[] {
         <>
           <Pasos
             items={[
-              <>Abre <strong>Visitas</strong> (o el perfil del adulto mayor) y toca la visita de hoy o <strong>Registrar visita</strong>.</>,
+              <><Texto>{"Abre "}</Texto><strong><Texto>{"Visitas"}</Texto></strong><Texto>{" (o el perfil del adulto mayor) y toca la visita de hoy o "}</Texto><strong><Texto>{"Registrar visita"}</Texto></strong>.</>,
               'Si estás en la casa, toca "Iniciar visita": se guarda la hora de llegada.',
               'Marca en la lista lo que revisaste (alimentación, medicamentos, ánimo…) y elige cómo encontraste a la persona.',
               'Escribe observaciones breves. Puedes usar abreviaturas (se completan solas); el botón "?" de cada campo te explica qué poner.',
               'Toca "Guardar". Verás un mensaje de confirmación y la visita aparecerá en el historial.',
             ]}
           />
-          <p className="text-sm text-muted">Si ves que falta algo (medicinas, comida, transporte), registra también una necesidad.</p>
+          <p className="text-sm text-muted"><Texto>{"Si ves que falta algo (medicinas, comida, transporte), registra también una necesidad."}</Texto></p>
         </>
       ),
     },
@@ -141,13 +136,13 @@ function temas(base: string, dias: number): Tema[] {
         <>
           <Pasos
             items={[
-              <>Entra en el perfil del adulto mayor y toca <strong>Registrar necesidad</strong>.</>,
+              <><Texto>{"Entra en el perfil del adulto mayor y toca "}</Texto><strong><Texto>{"Registrar necesidad"}</Texto></strong>.</>,
               'Elige el tipo: medicamentos, alimentación, transporte, compañía u otros.',
               'Describe en pocas palabras qué hace falta y toca "Guardar". Se registra como "Pendiente".',
               'Cuando alguien se ocupe, cambia el estado a "En proceso" y, al resolverse, a "Satisfecha". Queda el historial de cada cambio.',
             ]}
           />
-          <p className="text-sm text-muted">Una necesidad de medicamentos pendiente genera una alerta prioritaria automáticamente.</p>
+          <p className="text-sm text-muted"><Texto>{"Una necesidad de medicamentos pendiente genera una alerta prioritaria automáticamente."}</Texto></p>
         </>
       ),
     },
@@ -182,7 +177,7 @@ function temas(base: string, dias: number): Tema[] {
       contenido: (
         <Puntos
           items={[
-            <>Antes de crear un perfil, explica a la persona (o a su representante) qué datos se guardarán y para qué, y registra su <strong>consentimiento</strong>.</>,
+            <><Texto>{"Antes de crear un perfil, explica a la persona (o a su representante) qué datos se guardarán y para qué, y registra su "}</Texto><strong><Texto>{"consentimiento"}</Texto></strong>.</>,
             'Llena solo lo necesario: identificación, contacto, contacto de emergencia y condición general con las listas. No anotes diagnósticos ni historia clínica.',
             'Asigna el nivel de riesgo y, si lo necesitas, completa la evaluación de riesgo para recalcularlo.',
             'Asigna uno o más voluntarios para que puedan visitarlo y registrar sus necesidades.',
@@ -215,17 +210,13 @@ function temas(base: string, dias: number): Tema[] {
           <Puntos
             items={[
               'Sin internet puedes seguir registrando visitas y necesidades. La barra superior te avisa que estás sin conexión.',
-              <>
-                Lo que guardes se marca como <strong>"Pendiente de sincronización"</strong> y solo queda en tu teléfono.
-              </>,
+              <><Texto>{"Lo que guardes se marca como "}</Texto><strong><Texto>{"\"Pendiente de sincronización\""}</Texto></strong><Texto>{" y solo queda en tu teléfono."}</Texto></>,
               'Al volver la conexión, CuidaRed lo envía solo. También puedes hacerlo a mano desde "Conexión y sincronización".',
               'Si el mismo registro cambió en tu teléfono y en el servidor, se queda la versión más reciente.',
               'No borres los datos del navegador ni cierres sesión con registros pendientes: podrías perderlos.',
             ]}
           />
-          <Link to={`${base}/sincronizacion`} className={ENLACE}>
-            Ir a Conexión y sincronización
-          </Link>
+          <Link to={`${base}/sincronizacion`} className={ENLACE}><Texto>{"Ir a Conexión y sincronización"}</Texto></Link>
         </>
       ),
     },
@@ -236,22 +227,22 @@ function temas(base: string, dias: number): Tema[] {
       visible: 'adultos:ver',
       contenido: (
         <>
-          <p>Cada nivel tiene un color y una forma distintos, para reconocerlo de un vistazo aunque no se lea el texto:</p>
+          <p><Texto>{"Cada nivel tiene un color y una forma distintos, para reconocerlo de un vistazo aunque no se lea el texto:"}</Texto></p>
           <ul className="flex flex-col gap-3">
             <li className="flex items-start gap-3">
               <RiesgoBadge riesgo="alto" />
-              <span>Triángulo rojo: necesita atención prioritaria.</span>
+              <span><Texto>{"Triángulo rojo: necesita atención prioritaria."}</Texto></span>
             </li>
             <li className="flex items-start gap-3">
               <RiesgoBadge riesgo="medio" />
-              <span>Rombo ámbar: requiere seguimiento cercano.</span>
+              <span><Texto>{"Rombo ámbar: requiere seguimiento cercano."}</Texto></span>
             </li>
             <li className="flex items-start gap-3">
               <RiesgoBadge riesgo="bajo" />
-              <span>Círculo verde: situación estable.</span>
+              <span><Texto>{"Círculo verde: situación estable."}</Texto></span>
             </li>
           </ul>
-          <p className="text-sm text-muted">El riesgo es una ayuda para organizar el cuidado, nunca una etiqueta sobre la persona.</p>
+          <p className="text-sm text-muted"><Texto>{"El riesgo es una ayuda para organizar el cuidado, nunca una etiqueta sobre la persona."}</Texto></p>
         </>
       ),
     },
@@ -262,16 +253,13 @@ function temas(base: string, dias: number): Tema[] {
       visible: 'alertas:ver',
       contenido: (
         <>
-          <p>CuidaRed crea alertas por sí solo, sin que nadie tenga que hacerlo:</p>
+          <p><Texto>{"CuidaRed crea alertas por sí solo, sin que nadie tenga que hacerlo:"}</Texto></p>
           <Puntos
             items={[
               <>
-                <strong>Caso prioritario</strong> (urgencia alta): cuando un adulto mayor tiene riesgo <strong>Alto</strong> o una necesidad de <strong>medicamentos pendiente</strong>. Si
-                pasan las dos cosas, se crea una sola alerta.
-              </>,
+                <strong><Texto>{"Caso prioritario"}</Texto></strong><Texto>{" (urgencia alta): cuando un adulto mayor tiene riesgo "}</Texto><strong><Texto>{"Alto"}</Texto></strong><Texto>{" o una necesidad de "}</Texto><strong><Texto>{"medicamentos pendiente"}</Texto></strong><Texto>{". Si pasan las dos cosas, se crea una sola alerta."}</Texto></>,
               <>
-                <strong>Seguimiento</strong>: cuando un adulto mayor lleva <strong>más de {dias} días</strong> sin una visita registrada.
-              </>,
+                <strong><Texto>{"Seguimiento"}</Texto></strong><Texto>{": cuando un adulto mayor lleva "}</Texto><strong><Texto>{"más de "}</Texto>{tr(dias)}<Texto>{" días"}</Texto></strong><Texto>{" sin una visita registrada."}</Texto></>,
               'Para atender una alerta, ábrela, anota lo que hiciste y cambia su estado: Pendiente → En atención → Atendida.',
               'Cuando la causa desaparece (por ejemplo, se registra la visita), la alerta se cierra sola.',
             ]}
@@ -318,10 +306,7 @@ function temas(base: string, dias: number): Tema[] {
         <>
           <Puntos
             items={[
-              <>
-                Crea la cuenta de cada persona en <strong>Miembros</strong>, con su rol. Si no le pones contraseña, queda como <strong>invitada</strong>: la persona entra en "Activar
-                mi cuenta" desde la pantalla de inicio y elige su propia contraseña.
-              </>,
+              <><Texto>{"Crea la cuenta de cada persona en "}</Texto><strong><Texto>{"Miembros"}</Texto></strong><Texto>{", con su rol. Si no le pones contraseña, queda como "}</Texto><strong><Texto>{"invitada"}</Texto></strong><Texto>{": la persona entra en \"Activar mi cuenta\" desde la pantalla de inicio y elige su propia contraseña."}</Texto></>,
               'Da a cada persona el rol mínimo que necesita. A los familiares asígnales solo los adultos mayores que tienen a su cargo.',
               'Si alguien deja de colaborar, desactiva su cuenta: pierde el acceso de inmediato.',
               'Debe haber siempre al menos un administrador activo.',
@@ -330,7 +315,7 @@ function temas(base: string, dias: number): Tema[] {
           <ul className="flex flex-col gap-2 rounded-sm bg-surface p-3 text-sm">
             {(['admin', 'coordinador', 'cuidador', 'voluntario', 'familiar'] as const).map((r) => (
               <li key={r}>
-                <strong className="text-navy">{ROL_LABEL[r]}:</strong> {DESCRIPCION_ROL[r]}
+                <strong className="text-navy">{tr(ROL_LABEL[r])}:</strong> {tr(DESCRIPCION_ROL[r])}
               </li>
             ))}
           </ul>
@@ -369,12 +354,8 @@ function temas(base: string, dias: number): Tema[] {
             ]}
           />
           <div className="flex flex-wrap gap-x-5">
-            <Link to="/privacidad" className={ENLACE}>
-              Política de Privacidad
-            </Link>
-            <Link to="/terminos" className={ENLACE}>
-              Términos y Condiciones
-            </Link>
+            <Link to="/privacidad" className={ENLACE}><Texto>{"Política de Privacidad"}</Texto></Link>
+            <Link to="/terminos" className={ENLACE}><Texto>{"Términos y Condiciones"}</Texto></Link>
           </div>
         </>
       ),
@@ -394,59 +375,50 @@ export default function Ayuda() {
   const contacto = config.contactoInstitucional
 
   return (
-    <Page title="Ayuda" back>
+    <Page title={tr("Ayuda")} back>
       <div className="flex items-start gap-3 rounded-md border border-danger bg-danger-100 px-4 py-3 text-danger" role="note">
         <Siren size={22} className="mt-0.5 flex-none" aria-hidden />
-        <p className="text-sm font-semibold leading-normal">
-          ¿Es una emergencia? Llama al 9-1-1. CuidaRed no sustituye servicios médicos ni de emergencia.
-        </p>
+        <p className="text-sm font-semibold leading-normal"><Texto>{"¿Es una emergencia? Llama al 9-1-1. CuidaRed no sustituye servicios médicos ni de emergencia."}</Texto></p>
       </div>
 
       <section className="flex flex-col gap-2 rounded-md bg-blue-100 px-4 py-3.5 text-navy" aria-labelledby="ayuda-rol">
         <h2 id="ayuda-rol" className="flex items-center gap-2 text-lg font-bold">
-          <UserRound size={20} aria-hidden /> Tu rol: {ROL_LABEL[user.rol]}
+          <UserRound size={20} aria-hidden /><Texto>{" Tu rol: "}</Texto>{tr(ROL_LABEL[user.rol])}
         </h2>
-        <p className="text-pretty text-ink-2">{DESCRIPCION_ROL[user.rol]}</p>
+        <p className="text-pretty text-ink-2">{tr(DESCRIPCION_ROL[user.rol])}</p>
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="ayuda-guia">
         <h2 id="ayuda-guia" className="section-title flex items-center gap-2">
-          <ClipboardList size={22} aria-hidden className="text-blue" /> Guía rápida
-        </h2>
-        <p className="-mt-1 text-sm text-muted">Toca un tema para ver los pasos. En los formularios, el botón "?" junto a un campo explica qué escribir.</p>
+          <ClipboardList size={22} aria-hidden className="text-blue" /><Texto>{" Guía rápida"}</Texto></h2>
+        <p className="-mt-1 text-sm text-muted"><Texto>{"Toca un tema para ver los pasos. En los formularios, el botón \"?\" junto a un campo explica qué escribir."}</Texto></p>
         <div className="flex flex-col gap-2.5">
           {lista.map((t) => (
             <details key={t.id} id={`ayuda-${t.id}`} className="group overflow-hidden rounded-md border border-line-soft bg-surface shadow-1 open:border-blue">
               <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 font-semibold text-ink hover:bg-blue-100 [&::-webkit-details-marker]:hidden">
                 <span className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy" aria-hidden>
-                  {t.icono}
+                  {tr(t.icono)}
                 </span>
-                <span className="flex-1">{t.titulo}</span>
+                <span className="flex-1">{tr(t.titulo)}</span>
                 <ChevronDown size={20} aria-hidden className="flex-none text-muted transition-transform group-open:rotate-180" />
               </summary>
-              <div className="flex flex-col gap-3 border-t border-line-soft px-4 pb-4 pt-3 leading-relaxed text-ink-2">{t.contenido}</div>
+              <div className="flex flex-col gap-3 border-t border-line-soft px-4 pb-4 pt-3 leading-relaxed text-ink-2">{tr(t.contenido)}</div>
             </details>
           ))}
         </div>
       </section>
 
       <section className="flex flex-col gap-1 rounded-md border border-line-soft bg-surface px-4 py-3.5" aria-labelledby="ayuda-mas">
-        <h2 id="ayuda-mas" className="text-lg font-bold text-ink">
-          ¿Necesitas más ayuda?
-        </h2>
-        <p className="text-pretty text-ink-2">
-          Comunícate con el coordinador o el administrador de tu organización
-          {contacto?.telefono ? (
+        <h2 id="ayuda-mas" className="text-lg font-bold text-ink"><Texto>{"¿Necesitas más ayuda?"}</Texto></h2>
+        <p className="text-pretty text-ink-2"><Texto>{"Comunícate con el coordinador o el administrador de tu organización"}</Texto>{contacto?.telefono ? (
             <>
-              {' '}
+              {tr(' ')}
               ({contacto.nombre}: <a href={`tel:${contacto.telefono.replace(/\D/g, '')}`} className="font-semibold text-navy underline">{contacto.telefono}</a>)
             </>
           ) : null}
           .
         </p>
-        <Link to={`${base}/acerca`} className={ENLACE}>
-          Acerca de CuidaRed
-        </Link>
+        <Link to={`${base}/acerca`} className={ENLACE}><Texto>{"Acerca de CuidaRed"}</Texto></Link>
       </section>
     </Page>
   )

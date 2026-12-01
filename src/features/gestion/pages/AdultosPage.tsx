@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AdultosPage.tsx — Listado de perfiles de adultos mayores (CU-04 · RF-01): búsqueda (nombre, cédula, sector,
  * municipio), filtros de riesgo, municipio (Municipio_Cod), sector (zona) y estado (Env_Estado), e indicadores
@@ -83,27 +85,23 @@ export default function AdultosPage() {
   }
 
   const botonLimpiar = (
-    <button type="button" className="min-h-12 px-2 font-semibold text-navy underline underline-offset-2" onClick={limpiar}>
-      Limpiar filtros
-    </button>
+    <button type="button" className="min-h-12 px-2 font-semibold text-navy underline underline-offset-2" onClick={limpiar}><Texto>{"Limpiar filtros"}</Texto></button>
   )
 
   return (
-    <Page title="Adultos Mayores" wide>
+    <Page title={tr("Adultos Mayores")} wide>
       <div className="flex items-center gap-4">
-        <SearchInput className="flex-1 max-w-[560px]" placeholder="Nombre, cédula, sector o municipio" aria-label="Buscar adultos" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SearchInput className="flex-1 max-w-[560px]" placeholder={tr("Nombre, cédula, sector o municipio")} aria-label={tr("Buscar adultos")} value={q} onChange={(e) => setQ(e.target.value)} />
         {puedeCrear && (
           <div className="hidden md:block">
-            <ButtonLink to={`${base}/adultos/nuevo`} icon={<Plus size={20} aria-hidden />}>
-              Nuevo perfil
-            </ButtonLink>
+            <ButtonLink to={`${base}/adultos/nuevo`} icon={<Plus size={20} aria-hidden />}><Texto>{"Nuevo perfil"}</Texto></ButtonLink>
           </div>
         )}
       </div>
 
       <FilaFiltros>
         <FilterChip
-          etiqueta="Riesgo"
+          etiqueta={tr("Riesgo")}
           value={riesgo}
           onChange={setRiesgo}
           opciones={[
@@ -114,7 +112,7 @@ export default function AdultosPage() {
           ]}
         />
         <FilterChip
-          etiqueta="Municipio"
+          etiqueta={tr("Municipio")}
           value={municipio}
           onChange={(m) => {
             setMunicipio(m)
@@ -122,9 +120,9 @@ export default function AdultosPage() {
           }}
           opciones={[{ value: '', label: 'Todos' }, ...municipios]}
         />
-        <FilterChip etiqueta="Sector" value={sector} onChange={setSector} opciones={[{ value: '', label: 'Todos' }, ...sectores.map((z) => ({ value: z, label: z }))]} />
+        <FilterChip etiqueta={tr("Sector")} value={sector} onChange={setSector} opciones={[{ value: '', label: 'Todos' }, ...sectores.map((z) => ({ value: z, label: z }))]} />
         <FilterChip
-          etiqueta="Estado"
+          etiqueta={tr("Estado")}
           value={estado}
           neutro="activo"
           onChange={setEstado}
@@ -137,18 +135,18 @@ export default function AdultosPage() {
       </FilaFiltros>
 
       <p className="flex flex-wrap items-center gap-x-1 text-sm text-ink-2 -my-2" aria-live="polite">
-        {plural(lista.length, 'adulto mayor', 'adultos mayores')}
-        {hayFiltros && <> · {botonLimpiar}</>}
+        {tr(plural(lista.length, 'adulto mayor', 'adultos mayores'))}
+        {hayFiltros && <> · {tr(botonLimpiar)}</>}
       </p>
 
       {lista.length === 0 ? (
         <EmptyState
-          title="Sin resultados"
+          title={tr("Sin resultados")}
           text={visibles.length === 0 ? 'Aún no hay adultos mayores registrados.' : 'Ningún adulto coincide con la búsqueda o los filtros.'}
-          action={visibles.length === 0 && puedeCrear ? <ButtonLink to={`${base}/adultos/nuevo`}>Registrar adulto mayor</ButtonLink> : botonLimpiar}
+          action={visibles.length === 0 && puedeCrear ? <ButtonLink to={`${base}/adultos/nuevo`}><Texto>{"Registrar adulto mayor"}</Texto></ButtonLink> : botonLimpiar}
         />
       ) : (
-        <ul className="grid-auto" aria-label="Adultos mayores">
+        <ul className="grid-auto" aria-label={tr("Adultos mayores")}>
           {lista.map((a) => {
             const ind = indicadores.get(a.id)
             return (
@@ -157,18 +155,18 @@ export default function AdultosPage() {
                   <div className="flex items-center gap-3">
                     <IconTile size={48} />
                     <div className="flex flex-col flex-1 min-w-0">
-                      <h2 className="text-xl font-semibold text-ink wrap-anywhere">{nombreAdulto(a)}</h2>
+                      <h2 className="text-xl font-semibold text-ink wrap-anywhere">{tr(nombreAdulto(a))}</h2>
                       <span className="text-sm text-muted">{a.cedula}</span>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      {a.id === resaltar && <Badge tone="info">Nuevo</Badge>}
-                      {a.estado === 'inactivo' && <Badge tone="neutral">Inactivo</Badge>}
+                      {a.id === resaltar && <Badge tone="info"><Texto>{"Nuevo"}</Texto></Badge>}
+                      {a.estado === 'inactivo' && <Badge tone="neutral"><Texto>{"Inactivo"}</Texto></Badge>}
                       <RiesgoBadge riesgo={a.riesgo} />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3 mt-3">
-                    <Datum label="Sector" value={a.zona || '—'} />
-                    <Datum label="Municipio" value={nombreMunicipio(catalogos, a.municipioCod) || '—'} />
+                    <Datum label={tr("Sector")} value={a.zona || '—'} />
+                    <Datum label={tr("Municipio")} value={nombreMunicipio(catalogos, a.municipioCod) || '—'} />
                   </div>
                   {ind && a.estado === 'activo' && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 pt-3 border-t border-line-soft text-sm">
@@ -176,19 +174,17 @@ export default function AdultosPage() {
                       {ind.alertas > 0 && (
                         <span className="inline-flex items-center gap-1.5 text-danger font-semibold">
                           <Bell size={16} aria-hidden />
-                          {plural(ind.alertas, 'alerta abierta', 'alertas abiertas')}
+                          {tr(plural(ind.alertas, 'alerta abierta', 'alertas abiertas'))}
                         </span>
                       )}
                       {ind.asignados === 0 && (
                         <span className="inline-flex items-center gap-1.5 text-warning-700 font-semibold">
-                          <UserX size={16} aria-hidden />
-                          Sin personal asignado
-                        </span>
+                          <UserX size={16} aria-hidden /><Texto>{"Sin personal asignado"}</Texto></span>
                       )}
                       {ind.necesidades > 0 && (
                         <span className="inline-flex items-center gap-1.5 text-warning-700 font-semibold">
                           <HandHelping size={16} aria-hidden />
-                          {plural(ind.necesidades, 'necesidad', 'necesidades')}
+                          {tr(plural(ind.necesidades, 'necesidad', 'necesidades'))}
                         </span>
                       )}
                     </div>
@@ -202,9 +198,7 @@ export default function AdultosPage() {
 
       {puedeCrear && (
         <div className="md:hidden">
-          <ButtonLink to={`${base}/adultos/nuevo`} fullWidth icon={<Plus size={20} aria-hidden />}>
-            Nuevo perfil
-          </ButtonLink>
+          <ButtonLink to={`${base}/adultos/nuevo`} fullWidth icon={<Plus size={20} aria-hidden />}><Texto>{"Nuevo perfil"}</Texto></ButtonLink>
         </div>
       )}
     </Page>

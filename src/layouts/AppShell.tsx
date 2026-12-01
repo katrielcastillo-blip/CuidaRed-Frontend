@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AppShell.tsx — Esqueleto responsive de las áreas autenticadas y cabecera de cada pantalla (<Page>).
  * Módulo: layouts.
@@ -47,8 +49,8 @@ export const useShell = () => useContext(Ctx)
 function Contador({ n, className }: { n?: number; className?: string }) {
   if (!n) return null
   return (
-    <span className={cn('min-w-5 h-5 px-1 grid place-items-center rounded-full bg-danger text-white text-[11px] font-bold leading-none', className)} aria-label={`${n} sin atender`}>
-      {n > 99 ? '99+' : n}
+    <span className={cn('min-w-5 h-5 px-1 grid place-items-center rounded-full bg-danger text-white text-[11px] font-bold leading-none', className)} aria-label={tr(`${n} sin atender`)}>
+      {tr(n > 99 ? '99+' : n)}
     </span>
   )
 }
@@ -79,19 +81,17 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
     <Ctx.Provider value={{ base, perfilPath }}>
       {/* Guía de primeros pasos según rol y tipo de cuenta (se muestra una sola vez por usuario y rol). */}
       <OnboardingInicial />
-      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:bg-white focus:text-navy focus:p-3 focus:rounded-md">
-        Saltar al contenido
-      </a>
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[80] focus:bg-white focus:text-navy focus:p-3 focus:rounded-md"><Texto>{"Saltar al contenido"}</Texto></a>
       <div className="min-h-dvh md:grid md:grid-cols-[88px_1fr] lg:grid-cols-[var(--sidebar-w)_1fr]">
         <aside
           className="no-print hidden md:flex sticky top-0 h-dvh self-start flex-col gap-6 px-2 py-5 items-center bg-navy text-blue-100 lg:items-stretch lg:px-4 lg:py-6"
-          aria-label="Navegación principal"
+          aria-label={tr("Navegación principal")}
         >
-          <Link to={base} className="flex items-center gap-3 px-2 text-white" aria-label="CuidaRed, inicio">
+          <Link to={base} className="flex items-center gap-3 px-2 text-white" aria-label={tr("CuidaRed, inicio")}>
             <img src="/favicon.svg" alt="" width={36} height={36} />
             <span className="hidden lg:flex flex-col leading-tight">
-              <strong className="text-xl">CuidaRed</strong>
-              <small className="text-[11px] opacity-80">Seguimiento Comunitario</small>
+              <strong className="text-xl"><Texto>{"CuidaRed"}</Texto></strong>
+              <small className="text-[11px] opacity-80"><Texto>{"Seguimiento Comunitario"}</Texto></small>
             </span>
           </Link>
           <nav className="flex flex-col gap-1 flex-1">
@@ -100,7 +100,7 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
                 key={n.to}
                 to={n.to}
                 end={n.end}
-                title={n.label}
+                title={tr(n.label)}
                 className={({ isActive }) =>
                   cn(
                     'relative flex items-center justify-center gap-3 min-h-12 w-14 rounded-md font-semibold transition-colors lg:w-auto lg:justify-start lg:px-3',
@@ -109,19 +109,19 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
                 }
               >
                 <n.icon size={22} aria-hidden />
-                <span className="sr-only lg:not-sr-only">{n.label}</span>
+                <span className="sr-only lg:not-sr-only">{tr(n.label)}</span>
                 <Contador n={n.badge} className="absolute -top-1 -right-1 lg:static lg:ml-auto" />
               </NavLink>
             ))}
           </nav>
           {user && (
             <div className="flex items-center justify-center gap-2 pt-4 border-t border-blue-100/20">
-              <Link to={perfilPath} className="flex items-center gap-3 flex-1 min-w-0" aria-label="Mi perfil">
+              <Link to={perfilPath} className="flex items-center gap-3 flex-1 min-w-0" aria-label={tr("Mi perfil")}>
                 <Avatar nombre={nombreCompleto(user)} src={user.avatar} size={40} />
                 <span className="hidden lg:flex flex-col min-w-0 leading-tight">
-                  <strong className="text-sm text-white truncate">{nombreCompleto(user)}</strong>
+                  <strong className="text-sm text-white truncate">{tr(nombreCompleto(user))}</strong>
                   <small className="text-xs opacity-80 truncate">
-                    {ROL_LABEL[user.rol]}
+                    {tr(ROL_LABEL[user.rol])}
                     {org ? ` · ${org.nombre}` : ''}
                   </small>
                 </span>
@@ -129,8 +129,8 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
               <button
                 type="button"
                 className="hidden lg:grid size-12 place-items-center rounded-full text-blue-100 hover:bg-white/10"
-                aria-label="Cerrar sesión"
-                title="Cerrar sesión"
+                aria-label={tr("Cerrar sesión")}
+                title={tr("Cerrar sesión")}
                 onClick={() => void salir()}
               >
                 <LogOut size={20} />
@@ -150,7 +150,7 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
 
         <nav
           className="md:hidden fixed inset-x-0 bottom-0 z-30 flex justify-center gap-1 min-h-[calc(var(--bottomnav-h)+var(--safe-bottom))] px-2 pt-2 pb-[calc(8px+var(--safe-bottom))] bg-navy shadow-[0_-1px_4px_rgba(100,116,139,0.42)] no-print"
-          aria-label="Navegación principal"
+          aria-label={tr("Navegación principal")}
         >
           {nav.map((n) => (
             <NavLink
@@ -165,7 +165,7 @@ export function AppShell({ nav, base, perfilPath }: { nav: NavItem[]; base: stri
               }
             >
               <n.icon size={24} aria-hidden />
-              <span className="truncate max-w-full">{n.label}</span>
+              <span className="truncate max-w-full">{tr(n.label)}</span>
               <Contador n={n.badge} className="absolute top-0 right-[calc(50%-22px)]" />
             </NavLink>
           ))}
@@ -211,22 +211,22 @@ export function Page({
             <button
               type="button"
               className="size-12 grid place-items-center flex-none rounded-full text-blue-100 hover:bg-white/10"
-              aria-label="Volver"
+              aria-label={tr("Volver")}
               onClick={() => (typeof back === 'string' ? navigate(back) : navigate(-1))}
             >
               <ArrowLeft size={24} />
             </button>
           )}
-          <div className="flex-1 min-w-0 flex items-center">{leading ?? <h1 className="text-xl font-semibold text-blue-100 truncate">{title}</h1>}</div>
-          {actions}
+          <div className="flex-1 min-w-0 flex items-center">{leading ?? <h1 className="text-xl font-semibold text-blue-100 truncate">{tr(title)}</h1>}</div>
+          {tr(actions)}
           {!hideAvatar && user && (
-            <Link to={perfilPath} className="flex-none grid place-items-center size-12 rounded-full md:hidden" aria-label="Mi perfil">
+            <Link to={perfilPath} className="flex-none grid place-items-center size-12 rounded-full md:hidden" aria-label={tr("Mi perfil")}>
               <Avatar nombre={nombreCompleto(user)} src={user.avatar} size={40} ring />
             </Link>
           )}
         </div>
       </header>
-      <main className={cn('flex flex-col gap-6 w-full mx-auto px-[var(--gutter)] pt-6 pb-6', ancho)}>{children}</main>
+      <main className={cn('flex flex-col gap-6 w-full mx-auto px-[var(--gutter)] pt-6 pb-6', ancho)}>{tr(children)}</main>
     </>
   )
 }

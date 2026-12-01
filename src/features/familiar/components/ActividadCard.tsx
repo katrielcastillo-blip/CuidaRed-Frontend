@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ActividadCard.tsx — Tarjeta de solo lectura para el historial de visitas y las necesidades del adulto
  * mayor: fecha · estado / título / detalle / datos extra (prioridad, cantidad, motivo…) / "Ver detalle".
@@ -28,15 +30,15 @@ export function ActividadCard({
   return (
     <LinkCard to={to} footer="Ver detalle">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-ink-2">{fecha}</span>
-        <Badge tone={estado.tono}>{estado.label}</Badge>
+        <span className="text-sm text-ink-2">{tr(fecha)}</span>
+        <Badge tone={estado.tono}>{tr(estado.label)}</Badge>
       </div>
-      <p className="mt-1 text-lg font-bold text-ink">{titulo}</p>
-      {detalle && <p className="text-sm text-ink-2 line-clamp-2">{detalle}</p>}
-      {extra && <div className="flex flex-col gap-1.5 mt-2 text-sm text-ink-2">{extra}</div>}
+      <p className="mt-1 text-lg font-bold text-ink">{tr(titulo)}</p>
+      {detalle && <p className="text-sm text-ink-2 line-clamp-2">{tr(detalle)}</p>}
+      {extra && <div className="flex flex-col gap-1.5 mt-2 text-sm text-ink-2">{tr(extra)}</div>}
       {pendienteSync && (
         <span className="inline-block mt-2">
-          <Badge tone="warning">Pendiente de sincronización</Badge>
+          <Badge tone="warning"><Texto>{"Pendiente de sincronización"}</Texto></Badge>
         </span>
       )}
     </LinkCard>

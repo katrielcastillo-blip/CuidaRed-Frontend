@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TareaDetallePage.tsx — Detalle de una tarea de la agenda (Tarea_agenda) y sus evidencias (Evidencias).
  *  - Todos los campos de la tarea: adulto, cuidador (usuario + tipo de cuidado), indicación relacionada, fecha y
@@ -50,7 +52,7 @@ export default function TareaDetallePage() {
     document.getElementById('evidencias')?.scrollIntoView({ block: 'start' })
   }, [hash, tarea])
 
-  if (!tarea) return <NoEncontrado titulo="Detalle de tarea" />
+  if (!tarea) return <NoEncontrado titulo={tr("Detalle de tarea")} />
 
   const adulto = adultoPorId.get(tarea.adultoId)
   const cuidador = cuidadorPorId.get(tarea.cuidadorId)
@@ -82,89 +84,86 @@ export default function TareaDetallePage() {
   }
 
   return (
-    <Page title="Detalle de tarea" back={`${base}/agenda`} wide>
+    <Page title={tr("Detalle de tarea")} back={`${base}/agenda`} wide>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-8 lg:items-start">
         {/* ───────── Tarea ───────── */}
         <section className="flex flex-col gap-5 min-w-0" aria-labelledby="tarea-titulo">
           <header className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              {vencida ? <Badge tone="danger">Vencida</Badge> : <Badge tone={estado.tono}>{estado.label}</Badge>}
-              <Badge tone={prioridad.tono}>{prioridad.label}</Badge>
+              {vencida ? <Badge tone="danger"><Texto>{"Vencida"}</Texto></Badge> : <Badge tone={estado.tono}>{tr(estado.label)}</Badge>}
+              <Badge tone={prioridad.tono}>{tr(prioridad.label)}</Badge>
             </div>
             <h2 id="tarea-titulo" className="text-2xl font-bold leading-tight text-ink wrap-anywhere">
-              {tarea.titulo}
+              {tr(tarea.titulo)}
             </h2>
             <p className="flex items-center gap-2 text-lg font-semibold text-navy">
-              <Clock size={20} aria-hidden /> {cuandoTarea(tarea)}
+              <Clock size={20} aria-hidden /> {tr(cuandoTarea(tarea))}
             </p>
           </header>
 
           <dl className="grid grid-cols-2 gap-x-3 gap-y-4 p-4 rounded-sm border border-line bg-bg">
-            <Dato etiqueta="Adulto mayor">
+            <Dato etiqueta={tr("Adulto mayor")}>
               {adulto ? (
                 <Link
                   to={`${base}/adultos/${adulto.id}`}
                   className="inline-flex items-center min-h-12 -my-3 font-bold text-navy underline-offset-2 hover:underline"
                 >
-                  {nombreCompleto(adulto)}
+                  {tr(nombreCompleto(adulto))}
                 </Link>
               ) : (
                 'Adulto mayor'
               )}
             </Dato>
-            <Dato etiqueta="Cuidador asignado">
+            <Dato etiqueta={tr("Cuidador asignado")}>
               {cuidador ? (
                 <>
                   {cuidador.nombre}
-                  {esMia && <span className="font-normal text-muted"> (tú)</span>}
-                  <span className="block text-sm font-normal text-muted">{cuidador.tipo}</span>
+                  {esMia && <span className="font-normal text-muted"><Texto>{" (tú)"}</Texto></span>}
+                  <span className="block text-sm font-normal text-muted">{tr(cuidador.tipo)}</span>
                 </>
               ) : (
                 'No disponible'
               )}
             </Dato>
-            <Dato etiqueta="Fecha programada">{fechaCorta(tarea.fechaProgramada)}</Dato>
-            <Dato etiqueta="Hora programada">{horaTarea(tarea.horaProgramada)}</Dato>
-            <Dato etiqueta="Requiere evidencia">
+            <Dato etiqueta={tr("Fecha programada")}>{tr(fechaCorta(tarea.fechaProgramada))}</Dato>
+            <Dato etiqueta={tr("Hora programada")}>{tr(horaTarea(tarea.horaProgramada))}</Dato>
+            <Dato etiqueta={tr("Requiere evidencia")}>
               <span className="inline-flex items-center gap-1.5">
-                <Camera size={18} className="text-navy" aria-hidden /> {tarea.requiereEvidencia ? 'Sí' : 'No'}
+                <Camera size={18} className="text-navy" aria-hidden /> {tr(tarea.requiereEvidencia ? 'Sí' : 'No')}
               </span>
             </Dato>
-            <Dato etiqueta="Se repite">
+            <Dato etiqueta={tr("Se repite")}>
               <span className="inline-flex items-center gap-1.5">
                 <Repeat size={18} className="text-navy" aria-hidden />
-                {tarea.repetitiva ? (serie.length > 1 ? `Sí · ${posicion} de ${serie.length}` : 'Sí') : 'No'}
+                {tr(tarea.repetitiva ? (serie.length > 1 ? `Sí · ${posicion} de ${serie.length}` : 'Sí') : 'No')}
               </span>
             </Dato>
-            <Dato etiqueta="Creada por">{nombreDe(tarea.creadaPor)}</Dato>
-            <Dato etiqueta="Última actualización">{fechaHora(tarea.actualizadoEn)}</Dato>
+            <Dato etiqueta={tr("Creada por")}>{tr(nombreDe(tarea.creadaPor))}</Dato>
+            <Dato etiqueta={tr("Última actualización")}>{tr(fechaHora(tarea.actualizadoEn))}</Dato>
           </dl>
 
           {indicacion && (
             <section className="flex flex-col gap-2 p-4 rounded-sm bg-blue-100 border border-blue" aria-labelledby="tarea-indicacion">
               <h3 id="tarea-indicacion" className="flex items-center gap-2 text-base font-bold text-ink">
-                <Pill size={20} className="text-navy" aria-hidden /> Indicación médica relacionada
-              </h3>
+                <Pill size={20} className="text-navy" aria-hidden /><Texto>{" Indicación médica relacionada"}</Texto></h3>
               <p className="text-base font-semibold text-ink wrap-anywhere">
-                {indicacion.titulo} {tipoIndicacion && <span className="font-normal text-muted">· {tipoIndicacion}</span>}
+                {tr(indicacion.titulo)} {tipoIndicacion && <span className="font-normal text-muted">· {tr(tipoIndicacion)}</span>}
               </p>
               <p className="text-sm text-ink-2 wrap-anywhere">{indicacion.descripcion}</p>
               <p className="text-sm text-ink-2">
-                <strong>Frecuencia u horario:</strong> {indicacion.frecuenciaHorario}
+                <strong><Texto>{"Frecuencia u horario:"}</Texto></strong> {tr(indicacion.frecuenciaHorario)}
               </p>
-              {indicacion.estado !== 'vigente' && <Badge tone="neutral">Indicación {indicacion.estado}</Badge>}
+              {indicacion.estado !== 'vigente' && <Badge tone="neutral"><Texto>{"Indicación "}</Texto>{tr(indicacion.estado)}</Badge>}
             </section>
           )}
 
           {/* ───── Acciones de estado ───── */}
           {opera && abierta && (
-            <section className="flex flex-col gap-3" aria-label="Acciones de la tarea">
+            <section className="flex flex-col gap-3" aria-label={tr("Acciones de la tarea")}>
               {!enLinea && <SinConexion />}
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 {tarea.estado === 'pendiente' && (
-                  <Button variant="outline" disabled={!enLinea} onClick={() => cambiar(tarea, 'en_curso')} icon={<Play size={20} aria-hidden />} className="sm:flex-1">
-                    Iniciar tarea
-                  </Button>
+                  <Button variant="outline" disabled={!enLinea} onClick={() => cambiar(tarea, 'en_curso')} icon={<Play size={20} aria-hidden />} className="sm:flex-1"><Texto>{"Iniciar tarea"}</Texto></Button>
                 )}
                 <Button
                   disabled={!enLinea || !!motivoBloqueo}
@@ -172,21 +171,17 @@ export default function TareaDetallePage() {
                   icon={<CircleCheck size={22} aria-hidden />}
                   className="sm:flex-1"
                   aria-describedby={motivoBloqueo ? 'motivo-completar' : undefined}
-                >
-                  Completar tarea
-                </Button>
+                ><Texto>{"Completar tarea"}</Texto></Button>
               </div>
               {motivoBloqueo && (
                 <p id="motivo-completar" className="flex items-start gap-2 text-sm text-warning-700 font-semibold">
                   <Camera size={18} className="flex-none mt-px" aria-hidden />
-                  {motivoBloqueo}
+                  {tr(motivoBloqueo)}
                 </p>
               )}
               {gestiona && (
                 <div className="flex flex-col gap-3 sm:flex-row">
-                  <ButtonLink to={`${base}/agenda/${tarea.id}/editar`} variant="light" size="sm" icon={<Pencil size={18} aria-hidden />} className="sm:flex-1">
-                    Editar tarea
-                  </ButtonLink>
+                  <ButtonLink to={`${base}/agenda/${tarea.id}/editar`} variant="light" size="sm" icon={<Pencil size={18} aria-hidden />} className="sm:flex-1"><Texto>{"Editar tarea"}</Texto></ButtonLink>
                   <Button
                     variant="danger-soft"
                     size="sm"
@@ -197,26 +192,23 @@ export default function TareaDetallePage() {
                     }}
                     icon={<Ban size={18} aria-hidden />}
                     className="sm:flex-1"
-                  >
-                    Cancelar tarea
-                  </Button>
+                  ><Texto>{"Cancelar tarea"}</Texto></Button>
                 </div>
               )}
             </section>
           )}
           {!abierta && (
             <p className="p-4 rounded-sm bg-surface-2 text-sm text-ink-2">
-              {tarea.estado === 'completada' ? 'Tarea completada.' : 'Esta tarea fue cancelada.'} Última actualización: {fechaHora(tarea.actualizadoEn)}
+              {tr(tarea.estado === 'completada' ? 'Tarea completada.' : 'Esta tarea fue cancelada.')}<Texto>{" Última actualización: "}</Texto>{tr(fechaHora(tarea.actualizadoEn))}
             </p>
           )}
-          {!opera && abierta && <p className="text-sm text-muted">Solo el cuidador asignado o la coordinación pueden cambiar el estado de esta tarea.</p>}
+          {!opera && abierta && <p className="text-sm text-muted"><Texto>{"Solo el cuidador asignado o la coordinación pueden cambiar el estado de esta tarea."}</Texto></p>}
         </section>
 
         {/* ───────── Evidencias ───────── */}
         <section id="evidencias" className="flex flex-col gap-4 min-w-0 scroll-mt-20" aria-labelledby="tarea-evidencias">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="tarea-evidencias" className="text-xl font-bold text-ink">
-              Evidencias <span className="text-base font-normal text-muted">({susEvidencias.length})</span>
+            <h2 id="tarea-evidencias" className="text-xl font-bold text-ink"><Texto>{"Evidencias "}</Texto><span className="text-base font-normal text-muted">({tr(susEvidencias.length)})</span>
             </h2>
           </div>
 
@@ -225,9 +217,9 @@ export default function TareaDetallePage() {
             <p className="flex items-start gap-2 p-3 rounded-sm bg-danger-100 border border-danger text-sm text-ink" role="status">
               <CircleX size={18} className="flex-none mt-0.5 text-danger" aria-hidden />
               <span className="wrap-anywhere">
-                <strong>Evidencia rechazada:</strong> {rechazo.motivoRechazo ?? 'adjunta una nueva evidencia.'}
+                <strong><Texto>{"Evidencia rechazada:"}</Texto></strong> {tr(rechazo.motivoRechazo ?? 'adjunta una nueva evidencia.')}
                 <span className="block text-xs text-muted">
-                  {rechazo.validadaPor ? `Por ${nombreDe(rechazo.validadaPor)} · ` : ''}La tarea volvió a pendiente{situacion === 'pendiente' ? '.' : ': hay que adjuntar una nueva evidencia.'}
+                  {tr(rechazo.validadaPor ? `Por ${nombreDe(rechazo.validadaPor)} · ` : '')}<Texto>{"La tarea volvió a pendiente"}</Texto>{tr(situacion === 'pendiente' ? '.' : ': hay que adjuntar una nueva evidencia.')}
                 </span>
               </span>
             </p>
@@ -235,7 +227,7 @@ export default function TareaDetallePage() {
 
           {susEvidencias.length === 0 ? (
             <div className="flex items-center justify-between gap-3 min-h-12 px-4 py-3 rounded-sm bg-surface-2 border border-line-soft text-muted">
-              <span>{tarea.requiereEvidencia ? 'Aún no se ha adjuntado la evidencia requerida.' : 'Sin evidencias.'}</span>
+              <span>{tr(tarea.requiereEvidencia ? 'Aún no se ha adjuntado la evidencia requerida.' : 'Sin evidencias.')}</span>
               <Paperclip size={22} aria-hidden />
             </div>
           ) : (
@@ -244,7 +236,7 @@ export default function TareaDetallePage() {
                 <EvidenciaItem
                   key={e.id}
                   evidencia={e}
-                  titulo={`Evidencia ${susEvidencias.length - i}`}
+                  titulo={tr(`Evidencia ${susEvidencias.length - i}`)}
                   nombreDe={nombreDe}
                   puedeValidar={valida}
                   enLinea={enLinea}
@@ -265,24 +257,19 @@ export default function TareaDetallePage() {
       <Sheet
         open={confirmarCancelar}
         onClose={() => setConfirmarCancelar(false)}
-        title="¿Cancelar la tarea?"
+        title={tr("¿Cancelar la tarea?")}
         footer={
           <>
-            <Button variant="outline" size="sm" onClick={() => setConfirmarCancelar(false)}>
-              Volver
-            </Button>
-            <Button variant="danger" size="sm" onClick={confirmar}>
-              Sí, cancelar
-            </Button>
+            <Button variant="outline" size="sm" onClick={() => setConfirmarCancelar(false)}><Texto>{"Volver"}</Texto></Button>
+            <Button variant="danger" size="sm" onClick={confirmar}><Texto>{"Sí, cancelar"}</Texto></Button>
           </>
         }
       >
         <p className="text-ink-2">
-          «{tarea.titulo}» dejará de aparecer como pendiente en la agenda de {cuidador?.nombre ?? 'el cuidador'}, que recibirá un aviso.
-        </p>
+          «{tr(tarea.titulo)}<Texto>{"» dejará de aparecer como pendiente en la agenda de "}</Texto>{cuidador?.nombre ?? 'el cuidador'}<Texto>{", que recibirá un aviso."}</Texto></p>
         {cuantasSiguientes > 0 && (
           <ChoicePills<'esta' | 'siguientes'>
-            label="¿Qué tareas cancelar?"
+            label={tr("¿Qué tareas cancelar?")}
             value={alcance}
             onChange={setAlcance}
             options={[
@@ -313,9 +300,7 @@ function SituacionEvidenciaTarea({
   if (situacion === 'validada') {
     return (
       <p className="flex items-start gap-2 p-3 rounded-sm bg-success-100 border border-success-700 text-sm text-ink" role="status">
-        <ShieldCheck size={18} className="flex-none mt-0.5 text-success-700" aria-hidden />
-        Evidencia validada: la tarea requería evidencia y ya la tiene.
-      </p>
+        <ShieldCheck size={18} className="flex-none mt-0.5 text-success-700" aria-hidden /><Texto>{"Evidencia validada: la tarea requería evidencia y ya la tiene."}</Texto></p>
     )
   }
   if (situacion === 'pendiente') {
@@ -323,7 +308,7 @@ function SituacionEvidenciaTarea({
     return (
       <p className="flex items-start gap-2 p-3 rounded-sm bg-warning-100 border border-warning text-sm text-ink" role="status">
         <Hourglass size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden />
-        {valida ? 'Hay una evidencia por validar. Al validarla, la tarea queda completada.' : 'La evidencia está en revisión. La tarea se completará cuando la coordinación la valide.'}
+        {tr(valida ? 'Hay una evidencia por validar. Al validarla, la tarea queda completada.' : 'La evidencia está en revisión. La tarea se completará cuando la coordinación la valide.')}
       </p>
     )
   }
@@ -334,8 +319,8 @@ function SituacionEvidenciaTarea({
 function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{etiqueta}</dt>
-      <dd className="text-base font-bold text-ink wrap-anywhere">{children}</dd>
+      <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{tr(etiqueta)}</dt>
+      <dd className="text-base font-bold text-ink wrap-anywhere">{tr(children)}</dd>
     </div>
   )
 }
@@ -343,8 +328,6 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode })
 function SinConexion() {
   return (
     <p role="status" className="flex items-start gap-2 p-3 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
-      <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden />
-      Sin conexión: los cambios de la agenda necesitan internet. Inténtalo al recuperar la conexión.
-    </p>
+      <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden /><Texto>{"Sin conexión: los cambios de la agenda necesitan internet. Inténtalo al recuperar la conexión."}</Texto></p>
   )
 }

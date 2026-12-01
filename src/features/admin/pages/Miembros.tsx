@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Miembros.tsx — Miembros de la cuenta activa: lista a partir de las membresías (rol y estado en ESTA cuenta) con
  * búsqueda y filtros por rol, estado y orden. En una Organización la gestiona el Administrador; en una cuenta Familia,
@@ -120,30 +122,27 @@ export default function Miembros() {
   const etiquetaCuenta = `Cuenta ${TIPO_CUENTA_LABEL[tipo]}${org ? ` · ${org.nombre}` : ''}`
 
   return (
-    <Page title="Miembros" wide>
+    <Page title={tr("Miembros")} wide>
       <header className="flex flex-col gap-1">
-        <p className="text-sm font-semibold text-muted wrap-anywhere">{etiquetaCuenta}</p>
+        <p className="text-sm font-semibold text-muted wrap-anywhere">{tr(etiquetaCuenta)}</p>
         <p className="text-sm text-ink-2">
-          {tipo === 'familia'
+          {tr(tipo === 'familia'
             ? 'Como coordinador gestionas quién accede a la cuenta y qué adultos mayores puede ver cada persona.'
-            : 'Gestiona quién accede a la organización, su rol y los adultos mayores que puede ver cada persona.'}
+            : 'Gestiona quién accede a la organización, su rol y los adultos mayores que puede ver cada persona.')}
         </p>
       </header>
 
-      <section className="flex flex-col gap-3 p-4 rounded-md bg-surface shadow-1 md:max-w-xl" aria-label="Uso del límite de usuarios del plan">
-        <BarraUso etiqueta="Usuarios del plan" usado={uso.usuarios} limite={uso.limites.usuarios} excede={uso.excedeUsuarios} />
+      <section className="flex flex-col gap-3 p-4 rounded-md bg-surface shadow-1 md:max-w-xl" aria-label={tr("Uso del límite de usuarios del plan")}>
+        <BarraUso etiqueta={tr("Usuarios del plan")} usado={uso.usuarios} limite={uso.limites.usuarios} excede={uso.excedeUsuarios} />
         <p className="text-xs text-muted">
           {tipo === 'organizacion' && (
             <>
-              {uso.voluntarios > 0 ? `${uso.voluntarios} ${uso.voluntarios === 1 ? 'voluntario ocasional no cuenta' : 'voluntarios ocasionales no cuentan'} ` : 'Los voluntarios ocasionales no cuentan '}
-              para este límite: registran visitas sin plan propio.{' '}
+              {tr(uso.voluntarios > 0 ? `${uso.voluntarios} ${uso.voluntarios === 1 ? 'voluntario ocasional no cuenta' : 'voluntarios ocasionales no cuentan'} ` : 'Los voluntarios ocasionales no cuentan ')}<Texto>{"para este límite: registran visitas sin plan propio."}</Texto>{tr(' ')}
             </>
           )}
-          {tipo === 'familia' && 'Cuenta a todas las personas con acceso a la cuenta. '}
+          {tr(tipo === 'familia' && 'Cuenta a todas las personas con acceso a la cuenta. ')}
           {puede(yo, 'cuenta:suscripcion') && (
-            <Link to={`${base}/suscripcion`} className="font-bold text-navy hover:underline">
-              Ver plan
-            </Link>
+            <Link to={`${base}/suscripcion`} className="font-bold text-navy hover:underline"><Texto>{"Ver plan"}</Texto></Link>
           )}
         </p>
       </section>
@@ -151,8 +150,8 @@ export default function Miembros() {
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:gap-x-4">
         <SearchInput
           className="md:flex-[1_1_280px] md:max-w-[420px]"
-          placeholder="Buscar por nombre, correo o cédula..."
-          aria-label="Buscar miembros"
+          placeholder={tr("Buscar por nombre, correo o cédula...")}
+          aria-label={tr("Buscar miembros")}
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
@@ -164,44 +163,36 @@ export default function Miembros() {
             className="inline-flex items-center justify-center gap-1.5 min-h-12 px-4 rounded-pill border border-navy bg-navy text-white text-sm font-bold whitespace-nowrap hover:bg-navy-700"
             onClick={abrir}
             aria-haspopup="dialog"
-          >
-            Más filtros
-            <SlidersHorizontal size={16} aria-hidden />
+          ><Texto>{"Más filtros"}</Texto><SlidersHorizontal size={16} aria-hidden />
           </button>
         </div>
         <div className="hidden md:flex gap-3 md:ml-auto">
-          <ButtonLink to={`${base}/roles`} variant="light" size="sm" icon={<KeyRound size={18} aria-hidden />}>
-            Roles y permisos
-          </ButtonLink>
+          <ButtonLink to={`${base}/roles`} variant="light" size="sm" icon={<KeyRound size={18} aria-hidden />}><Texto>{"Roles y permisos"}</Texto></ButtonLink>
           {gestiona && (
-            <ButtonLink to={nuevo} size="sm" icon={<UserPlus size={18} aria-hidden />}>
-              Agregar miembro
-            </ButtonLink>
+            <ButtonLink to={nuevo} size="sm" icon={<UserPlus size={18} aria-hidden />}><Texto>{"Agregar miembro"}</Texto></ButtonLink>
           )}
         </div>
       </div>
 
       <p className="-mt-2 text-sm text-muted" aria-live="polite">
-        {lista.length} {lista.length === 1 ? 'miembro' : 'miembros'}
-        {hayFiltros || q ? ` de ${miembros.length}` : ''}
+        {tr(lista.length)} {tr(lista.length === 1 ? 'miembro' : 'miembros')}
+        {tr(hayFiltros || q ? ` de ${miembros.length}` : '')}
       </p>
 
       {lista.length === 0 ? (
         miembros.length === 0 ? (
           <EmptyState
-            title="Aún no hay miembros"
+            title={tr("Aún no hay miembros")}
             text="Invita a coordinadores, cuidadores, voluntarios y familiares para formar tu red de cuidado."
-            action={<ButtonLink to={nuevo}>Agregar miembro</ButtonLink>}
+            action={<ButtonLink to={nuevo}><Texto>{"Agregar miembro"}</Texto></ButtonLink>}
           />
         ) : (
           <EmptyState
-            title="Sin resultados"
+            title={tr("Sin resultados")}
             text="Prueba con otra búsqueda o limpia los filtros."
             action={
               (q || hayFiltros) && (
-                <Button variant="light" size="sm" onClick={limpiar}>
-                  Limpiar filtros
-                </Button>
+                <Button variant="light" size="sm" onClick={limpiar}><Texto>{"Limpiar filtros"}</Texto></Button>
               )
             }
           />
@@ -217,8 +208,8 @@ export default function Miembros() {
                   <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5">
                     <MiembroAvatar src={u.avatar} inactivo={estado === 'inactivo'} size={48} />
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <h3 className="text-xl font-semibold leading-tight text-ink wrap-anywhere">{nombreCompleto(u)}</h3>
-                      <span className="text-xs text-ink-2 wrap-anywhere">{u.email}</span>
+                      <h3 className="text-xl font-semibold leading-tight text-ink wrap-anywhere">{tr(nombreCompleto(u))}</h3>
+                      <span className="text-xs text-ink-2 wrap-anywhere">{tr(u.email)}</span>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <RolBadge rol={rol} inactivo={estado === 'inactivo'} />
@@ -227,13 +218,13 @@ export default function Miembros() {
                   </div>
                   {conAcceso && (
                     <p className={cn('mt-3 text-xs font-semibold', n === 0 ? 'text-warning-700' : 'text-ink-2')}>
-                      {n === 0
+                      {tr(n === 0
                         ? rol === 'familiar'
                           ? 'Sin autorización: no ve ningún adulto mayor'
                           : 'Sin adultos mayores asignados'
                         : rol === 'familiar'
                           ? `Puede ver ${n} ${n === 1 ? 'adulto mayor' : 'adultos mayores'}`
-                          : `${n} ${n === 1 ? 'adulto mayor asignado' : 'adultos mayores asignados'}`}
+                          : `${n} ${n === 1 ? 'adulto mayor asignado' : 'adultos mayores asignados'}`)}
                     </p>
                   )}
                 </LinkCard>
@@ -246,28 +237,24 @@ export default function Miembros() {
       {/* Móvil: botón fijo sobre la barra de navegación */}
       {gestiona && (
         <div className="md:hidden sticky z-[5] bottom-[calc(var(--bottomnav-h)+var(--safe-bottom)+12px)] mt-2 drop-shadow-[0_4px_10px_rgba(12,59,110,0.25)]">
-          <ButtonLink to={nuevo} fullWidth icon={<UserPlus size={22} aria-hidden />}>
-            Agregar miembro
-          </ButtonLink>
+          <ButtonLink to={nuevo} fullWidth icon={<UserPlus size={22} aria-hidden />}><Texto>{"Agregar miembro"}</Texto></ButtonLink>
         </div>
       )}
 
       <Sheet
         open={abierto}
         onClose={cerrar}
-        title="Filtros"
+        title={tr("Filtros")}
         footer={
           <>
-            <Button variant="light" onClick={() => aplicar(INICIAL)}>
-              Limpiar
-            </Button>
-            <Button onClick={() => aplicar(borrador)}>Aplicar</Button>
+            <Button variant="light" onClick={() => aplicar(INICIAL)}><Texto>{"Limpiar"}</Texto></Button>
+            <Button onClick={() => aplicar(borrador)}><Texto>{"Aplicar"}</Texto></Button>
           </>
         }
       >
-        <SelectField label="Rol" value={borrador.rol} options={rolesFiltro} onChange={(e) => setBorrador((b) => ({ ...b, rol: e.target.value as RolFiltro }))} />
-        <ChoicePills label="Estado" value={borrador.estado} options={ESTADOS} onChange={(estado) => setBorrador((b) => ({ ...b, estado }))} />
-        <SelectField label="Ordenar por" value={borrador.orden} options={ORDENES} onChange={(e) => setBorrador((b) => ({ ...b, orden: e.target.value as Orden }))} />
+        <SelectField label={tr("Rol")} value={borrador.rol} options={rolesFiltro} onChange={(e) => setBorrador((b) => ({ ...b, rol: e.target.value as RolFiltro }))} />
+        <ChoicePills label={tr("Estado")} value={borrador.estado} options={ESTADOS} onChange={(estado) => setBorrador((b) => ({ ...b, estado }))} />
+        <SelectField label={tr("Ordenar por")} value={borrador.orden} options={ORDENES} onChange={(e) => setBorrador((b) => ({ ...b, orden: e.target.value as Orden }))} />
       </Sheet>
     </Page>
   )
@@ -296,18 +283,18 @@ function ChipSelect<T extends string>({
       )}
     >
       <span>
-        {nombre}: {actual?.label}
+        {nombre}: {tr(actual?.label)}
       </span>
       <ChevronDown size={16} aria-hidden />
       <select
-        aria-label={`Filtrar por ${nombre.toLowerCase()}`}
+        aria-label={tr(`Filtrar por ${nombre.toLowerCase()}`)}
         className="absolute inset-0 size-full opacity-0 cursor-pointer text-base"
         value={valor}
         onChange={(e) => onChange(e.target.value as T)}
       >
         {opciones.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {tr(o.label)}
           </option>
         ))}
       </select>

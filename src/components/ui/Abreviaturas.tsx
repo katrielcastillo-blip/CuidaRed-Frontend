@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Abreviaturas.tsx — Ayuda de abreviaturas para campos de texto del kit (RF-06 · CU-07): expansión al escribir,
  * lista de sugerencias (teclado y táctil, ≥ 48 px) y botón "Procesar abreviaturas". Funciona sin conexión
@@ -234,14 +236,14 @@ export function useAyudaAbreviaturas<E extends Campo>({
   const lista: ReactNode = (
     <>
       <p className="sr-only" role="status" aria-live="polite">
-        {anuncio}
+        {tr(anuncio)}
       </p>
       {abierta && (
         <div
           ref={refLista}
           id={idLista}
           role="listbox"
-          aria-label="Sugerencias de abreviaturas"
+          aria-label={tr("Sugerencias de abreviaturas")}
           className="absolute inset-x-0 top-full z-30 mt-1 flex flex-col gap-1 rounded-md border border-line bg-surface p-1 shadow-2"
         >
           {opciones.map((a, i) => (
@@ -252,7 +254,7 @@ export function useAyudaAbreviaturas<E extends Campo>({
               role="option"
               tabIndex={-1}
               aria-selected={i === activa}
-              aria-label={`${a.sigla}: ${a.expansion}`}
+              aria-label={tr(`${a.sigla}: ${a.expansion}`)}
               className={cn(
                 'flex min-h-12 items-center gap-2 rounded-sm px-3 text-left text-base text-ink',
                 i === activa ? 'bg-blue-100 outline-2 outline-navy' : 'hover:bg-blue-100',
@@ -261,11 +263,11 @@ export function useAyudaAbreviaturas<E extends Campo>({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => elegir(a)}
             >
-              <span className="font-bold text-navy">{a.sigla}</span>
+              <span className="font-bold text-navy">{tr(a.sigla)}</span>
               <span aria-hidden className="text-muted">
                 →
               </span>
-              <span className="min-w-0 flex-1 truncate text-ink-2">{a.expansion}</span>
+              <span className="min-w-0 flex-1 truncate text-ink-2">{tr(a.expansion)}</span>
             </button>
           ))}
         </div>
@@ -274,9 +276,7 @@ export function useAyudaAbreviaturas<E extends Campo>({
   )
 
   const boton: ReactNode = botonProcesar ? (
-    <Button variant="light" size="sm" icon={<WandSparkles size={18} aria-hidden />} onClick={procesar} disabled={deshabilitado}>
-      Procesar abreviaturas
-    </Button>
+    <Button variant="light" size="sm" icon={<WandSparkles size={18} aria-hidden />} onClick={procesar} disabled={deshabilitado}><Texto>{"Procesar abreviaturas"}</Texto></Button>
   ) : null
 
   return {

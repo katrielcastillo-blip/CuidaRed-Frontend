@@ -38,6 +38,13 @@
   --c-border-soft: #e2e8f0;
   --c-text: #1a2b3c;
   --c-text-2: #64748b;
+  --c-ink-2: #434652;
+  --c-line-soft: #cbd5e1;
+  --c-danger-text: #b91c1c;
+  --c-warning-text: #8a5600;
+  --c-success-text: #0b6b58;
+  --c-heading: #0c3b6e;
+  --c-link: #003f9e;
   --c-muted: #64748b;
   --c-white: #ffffff;
 
@@ -101,6 +108,35 @@
   --content-max: 1200px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Apariencia oscura: misma marca, superficies sólidas y estados con contraste de texto AA. */
+:root[data-tema='oscuro'] {
+  --c-bg: #0d1724;
+  --c-surface: #172536;
+  --c-surface-2: #223449;
+  --c-border: #7b93ad;
+  --c-border-soft: #3e5269;
+  --c-line-soft: #3e5269;
+  --c-text: #edf3fa;
+  --c-text-2: #c6d3e3;
+  --c-ink-2: #c6d3e3;
+  --c-muted: #b4c4d7;
+  --c-heading: #b7d8ff;
+  --c-link: #a2ceff;
+  --c-blue-100: #223d59;
+  --c-teal-100: #173f3b;
+  --c-danger-100: #452a30;
+  --c-warning-100: #41351f;
+  --c-success-100: #173f3b;
+  --c-info-100: #223d59;
+  --c-danger-text: #ffb5ab;
+  --c-warning-text: #f6d18a;
+  --c-success-text: #96e3ca;
+  --grad-encabezado: linear-gradient(180deg, #1a558c 0%, #0c3b6e 100%);
+  --grad-encabezado-verde: linear-gradient(180deg, #1a558c 0%, #0b6b58 100%);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 18%);
+  --shadow-2: 0 8px 24px rgb(0 0 0 / 28%);
 }
 
 /* Breakpoints de referencia (usar con @media): móvil < 768 · tablet ≥ 768 · escritorio ≥ 1100 */

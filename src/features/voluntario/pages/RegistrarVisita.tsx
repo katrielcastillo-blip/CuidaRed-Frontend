@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RegistrarVisita.tsx — Registro mínimo de la visita del voluntario: elegir el adulto (o venir de una visita
  * programada), confirmar "La visita se realizó" y escribir la observación (CU-05 en su versión de voluntario).
@@ -68,14 +70,14 @@ export function RegistrarVisita() {
   }, [adultos, visita, adultoParam])
 
   if (registrada && registrada.key === location.key) return <Resultado visita={registrada.visita} nombre={registrada.nombre} offline={registrada.offline} />
-  if (!puede(user, 'visitas:registrar')) return <NoEncontrado titulo={TITULO} />
+  if (!puede(user, 'visitas:registrar')) return <NoEncontrado titulo={tr(TITULO)} />
   // Inexistente o fuera de su alcance: mismo mensaje (no revela si existe).
-  if ((visitaId && !visita) || ((visitaId || adultoParam) && !adultoFijo)) return <NoEncontrado titulo={TITULO} />
+  if ((visitaId && !visita) || ((visitaId || adultoParam) && !adultoFijo)) return <NoEncontrado titulo={tr(TITULO)} />
   if (visita && (visita.estado === 'completada' || visita.estado === 'cancelada')) return <VisitaCerrada />
   if (!adultoFijo && adultos.length === 0) {
     return (
-      <Page title={TITULO} back>
-        <EmptyState title="Aún no tienes adultos asignados" text="El coordinador te asignará los adultos mayores que debes visitar." />
+      <Page title={tr(TITULO)} back>
+        <EmptyState title={tr("Aún no tienes adultos asignados")} text="El coordinador te asignará los adultos mayores que debes visitar." />
       </Page>
     )
   }
@@ -152,8 +154,8 @@ function Formulario({
   }
 
   return (
-    <Page title={TITULO} back>
-      <form className="flex flex-col gap-5" onSubmit={alEnviar} noValidate aria-label="Registro de visita">
+    <Page title={tr(TITULO)} back>
+      <form className="flex flex-col gap-5" onSubmit={alEnviar} noValidate aria-label={tr("Registro de visita")}>
         <AvisoBorrador formulario={f} />
 
         {adultoFijo && fichaAdulto ? (
@@ -163,11 +165,10 @@ function Formulario({
                 <CircleUserRound size={26} strokeWidth={1.7} aria-hidden />
               </IconTile>
               <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                <p className="text-xs text-ink-2">Adulto mayor visitado</p>
+                <p className="text-xs text-ink-2"><Texto>{"Adulto mayor visitado"}</Texto></p>
                 <p className="text-lg font-semibold leading-tight text-ink wrap-anywhere">{fichaAdulto.nombre}</p>
                 {visita && (
-                  <p className="text-sm font-semibold text-navy">
-                    Visita programada · {etiquetaDia(visita.fecha)} · {hhmmA12(visita.horaPautada)}
+                  <p className="text-sm font-semibold text-navy"><Texto>{"Visita programada · "}</Texto>{tr(etiquetaDia(visita.fecha))} · {tr(hhmmA12(visita.horaPautada))}
                   </p>
                 )}
               </div>
@@ -177,9 +178,9 @@ function Formulario({
         ) : (
           <div className="flex flex-col gap-3">
             <SelectField
-              label="Adulto mayor visitado"
+              label={tr("Adulto mayor visitado")}
               required
-              placeholder="Selecciona un adulto"
+              placeholder={tr("Selecciona un adulto")}
               options={adultos.map((a) => ({ value: a.id, label: ficha(a).nombre }))}
               help="Solo aparecen los adultos mayores que el coordinador te asignó."
               {...f.campo('adultoId')}
@@ -189,28 +190,24 @@ function Formulario({
         )}
 
         <div className={cn('rounded-sm border bg-surface-2/50 px-4', f.errores.realizada ? 'border-danger pb-3' : 'border-line')}>
-          <Checkbox label="La visita se realizó" required className="text-base font-semibold text-ink" {...f.casilla('realizada')} />
+          <Checkbox label={tr("La visita se realizó")} required className="text-base font-semibold text-ink" {...f.casilla('realizada')} />
         </div>
 
         <TextareaAbreviado
-          label="Observación"
+          label={tr("Observación")}
           required
           rows={4}
           maxLength={OBSERVACION_MAX}
-          placeholder="Ej.: lo encontré de buen ánimo, conversamos un rato"
-          hint={`Cuenta cómo fue la visita, de ${OBSERVACION_MIN} a ${OBSERVACION_MAX} caracteres. Puedes usar abreviaturas.`}
+          placeholder={tr("Ej.: lo encontré de buen ánimo, conversamos un rato")}
+          hint={tr(`Cuenta cómo fue la visita, de ${OBSERVACION_MIN} a ${OBSERVACION_MAX} caracteres. Puedes usar abreviaturas.`)}
           {...f.abreviado('observaciones')}
         />
 
         {!enLinea && (
-          <p className="text-sm font-semibold text-warning-700" role="status">
-            Sin conexión: la visita se guardará en el dispositivo y se enviará sola al volver la conexión.
-          </p>
+          <p className="text-sm font-semibold text-warning-700" role="status"><Texto>{"Sin conexión: la visita se guardará en el dispositivo y se enviará sola al volver la conexión."}</Texto></p>
         )}
 
-        <Button type="submit" fullWidth loading={f.enviando}>
-          Guardar visita
-        </Button>
+        <Button type="submit" fullWidth loading={f.enviando}><Texto>{"Guardar visita"}</Texto></Button>
       </form>
     </Page>
   )
@@ -225,31 +222,25 @@ function Resultado({ visita, nombre, offline }: Registrada) {
   const actual = visitas.find((v) => v.id === visita.id)
   const pendiente = offline && (actual ? !!actual.pendienteSync : true)
   return (
-    <Page title="Visita registrada" back={base}>
+    <Page title={tr("Visita registrada")} back={base}>
       <Card className="flex flex-col items-center gap-3 py-6 text-center">
         <CircleCheckBig size={48} className="text-success-700" aria-hidden />
-        <h2 className="text-xl font-bold text-ink">Tu visita quedó registrada</h2>
+        <h2 className="text-xl font-bold text-ink"><Texto>{"Tu visita quedó registrada"}</Texto></h2>
         <p className="text-ink-2 wrap-anywhere">{nombre}</p>
         {pendiente ? (
           <>
             <SyncBadge />
-            <p className="text-sm text-ink-2">Se guardó en este dispositivo y se enviará sola cuando vuelva la conexión.</p>
+            <p className="text-sm text-ink-2"><Texto>{"Se guardó en este dispositivo y se enviará sola cuando vuelva la conexión."}</Texto></p>
           </>
         ) : (
-          <p className="text-sm text-ink-2">Tu observación quedó guardada.</p>
+          <p className="text-sm text-ink-2"><Texto>{"Tu observación quedó guardada."}</Texto></p>
         )}
       </Card>
 
       <div className="flex flex-col gap-3">
-        <ButtonLink fullWidth to={base}>
-          Volver al inicio
-        </ButtonLink>
-        <ButtonLink variant="outline" fullWidth to={`${base}/visitas/nueva`} replace>
-          Registrar otra visita
-        </ButtonLink>
-        <ButtonLink variant="ghost" fullWidth to={`${base}/visitas`}>
-          Ver mis visitas
-        </ButtonLink>
+        <ButtonLink fullWidth to={base}><Texto>{"Volver al inicio"}</Texto></ButtonLink>
+        <ButtonLink variant="outline" fullWidth to={`${base}/visitas/nueva`} replace><Texto>{"Registrar otra visita"}</Texto></ButtonLink>
+        <ButtonLink variant="ghost" fullWidth to={`${base}/visitas`}><Texto>{"Ver mis visitas"}</Texto></ButtonLink>
       </div>
 
       <SuccessOverlay open={overlay} message="Visita registrada" detail={offline ? DETALLE_OFFLINE : undefined} duration={offline ? 3000 : 2200} onDone={() => setOverlay(false)} />
@@ -260,15 +251,13 @@ function Resultado({ visita, nombre, offline }: Registrada) {
 function VisitaCerrada() {
   const { base } = useShell()
   return (
-    <Page title={TITULO} back>
+    <Page title={tr(TITULO)} back>
       <div className="min-h-[40vh] grid place-items-center">
         <EmptyState
-          title="Esta visita ya fue registrada"
+          title={tr("Esta visita ya fue registrada")}
           text="Ya no se puede registrar de nuevo."
           action={
-            <ButtonLink variant="outline" size="sm" to={`${base}/visitas`} replace>
-              Ver mis visitas
-            </ButtonLink>
+            <ButtonLink variant="outline" size="sm" to={`${base}/visitas`} replace><Texto>{"Ver mis visitas"}</Texto></ButtonLink>
           }
         />
       </div>

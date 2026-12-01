@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Dashboard.tsx — Inicio del FAMILIAR RESPONSABLE (SRS §13.1 "Módulo de consulta restringida"): "Mis
  * envejecientes", solo los adultos mayores con permiso explícito (vínculo "familiar_responsable") EN LA CUENTA
@@ -37,42 +39,36 @@ export default function Dashboard() {
   const totalProximas = envejecientes.filter((e) => e.seguimiento.proximaVisita).length
 
   return (
-    <Page title="Inicio" wide>
+    <Page title={tr("Inicio")} wide>
       <div className="flex flex-col gap-1">
-        <h2 className="text-[1.75rem] font-bold leading-tight text-ink">Hola, {user.nombre}</h2>
+        <h2 className="text-[1.75rem] font-bold leading-tight text-ink"><Texto>{"Hola, "}</Texto>{user.nombre}</h2>
         <span className="inline-flex items-center gap-2 text-sm text-ink-2">
           <span className={cn('size-2 rounded-full', enLinea ? 'bg-green' : 'bg-warning')} aria-hidden />
-          {enLinea ? 'En línea' : 'Sin conexión: ves la última información guardada'}
+          {tr(enLinea ? 'En línea' : 'Sin conexión: ves la última información guardada')}
         </span>
         {cuenta && (
-          <span className="text-sm text-ink-2">
-            Cuenta activa: <strong className="text-ink">{cuenta.nombre}</strong>
+          <span className="text-sm text-ink-2"><Texto>{"Cuenta activa: "}</Texto><strong className="text-ink">{cuenta.nombre}</strong>
           </span>
         )}
       </div>
 
       <p className="flex items-start gap-2 p-3 rounded-sm bg-blue-100 border border-blue text-sm text-ink">
         <Eye size={18} className="flex-none mt-0.5 text-navy" aria-hidden />
-        <span>
-          Aquí consultas cómo va el seguimiento de {envejecientes.length === 1 ? 'tu familiar' : 'tus familiares'}: visitas recibidas, próximas visitas,
-          necesidades, indicaciones médicas y contactos de emergencia. Es solo de consulta; si algo no está bien, contacta al equipo de la cuenta.
-          {cuenta?.variasCuentas && ` Solo ves a quienes te autorizaron en ${cuenta.nombre}.`}
+        <span><Texto>{"Aquí consultas cómo va el seguimiento de "}</Texto>{tr(envejecientes.length === 1 ? 'tu familiar' : 'tus familiares')}<Texto>{": visitas recibidas, próximas visitas, necesidades, indicaciones médicas y contactos de emergencia. Es solo de consulta; si algo no está bien, contacta al equipo de la cuenta."}</Texto>{cuenta?.variasCuentas && ` Solo ves a quienes te autorizaron en ${cuenta.nombre}.`}
         </span>
       </p>
 
       {envejecientes.length > 1 && (
-        <section aria-label="Resumen" className="grid grid-cols-3 gap-3">
-          <Resumen label="Autorizados" valor={envejecientes.length} />
-          <Resumen label="Necesidades abiertas" valor={totalAbiertas} />
-          <Resumen label="Con visita programada" valor={totalProximas} />
+        <section aria-label={tr("Resumen")} className="grid grid-cols-3 gap-3">
+          <Resumen label={tr("Autorizados")} valor={envejecientes.length} />
+          <Resumen label={tr("Necesidades abiertas")} valor={totalAbiertas} />
+          <Resumen label={tr("Con visita programada")} valor={totalProximas} />
         </section>
       )}
 
       <section className="flex flex-col gap-4" aria-labelledby="mis-envejecientes">
-        <h2 id="mis-envejecientes" className="text-xl font-bold text-ink">
-          Mis envejecientes
-        </h2>
-        {envejecientes.length > 3 && <SearchInput value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar adulto mayor" placeholder="Buscar por nombre..." />}
+        <h2 id="mis-envejecientes" className="text-xl font-bold text-ink"><Texto>{"Mis envejecientes"}</Texto></h2>
+        {envejecientes.length > 3 && <SearchInput value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr("Buscar adulto mayor")} placeholder={tr("Buscar por nombre...")} />}
 
         {consulta.estado !== 'listo' ? (
           <SinDatos consulta={consulta} />
@@ -84,7 +80,7 @@ export default function Dashboard() {
           </div>
         ) : (
           <EmptyState
-            title={envejecientes.length ? 'Sin resultados' : 'Aún no tienes envejecientes autorizados'}
+            title={tr(envejecientes.length ? 'Sin resultados' : 'Aún no tienes envejecientes autorizados')}
             text={
               envejecientes.length
                 ? `Nadie coincide con «${q.trim()}».`
@@ -100,8 +96,8 @@ export default function Dashboard() {
 function Resumen({ label, valor }: { label: string; valor: number }) {
   return (
     <div className="flex flex-col justify-between gap-1 min-w-0 min-h-[72px] px-3 py-2 rounded-sm bg-surface border border-line-soft">
-      <span className="text-xs font-semibold leading-tight text-muted">{label}</span>
-      <span className="text-2xl font-bold leading-none text-ink">{valor}</span>
+      <span className="text-xs font-semibold leading-tight text-muted">{tr(label)}</span>
+      <span className="text-2xl font-bold leading-none text-ink">{tr(valor)}</span>
     </div>
   )
 }

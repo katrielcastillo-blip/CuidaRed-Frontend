@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Button.tsx — Botones del sistema (Button y ButtonLink).
  * Módulo: kit de componentes UI.
@@ -77,7 +78,7 @@ export function Button({
       ) : (
         icon
       )}
-      <span>{children}</span>
+      <span>{tr(children)}</span>
     </button>
   )
 }
@@ -94,8 +95,8 @@ export function ButtonLink({
 }: CommonProps & LinkProps) {
   return (
     <Link className={cn(cls(variant, fullWidth, size), className)} {...rest}>
-      {icon}
-      <span>{children}</span>
+      {tr(icon)}
+      <span>{tr(children)}</span>
     </Link>
   )
 }

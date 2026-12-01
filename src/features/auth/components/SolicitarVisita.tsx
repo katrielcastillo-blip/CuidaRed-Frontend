@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * SolicitarVisita.tsx — Formulario público "Solicitar una visita" para personas externas (visitante / voluntario
  * ocasional): elige la organización, se identifica, indica a quién quiere visitar, cuándo y por qué. Al enviar
@@ -172,17 +174,15 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
 
   const cabecera = (
     <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-balance text-xl font-bold leading-snug text-navy">Solicitar una visita</h2>
+        <h2 className="text-balance text-xl font-bold leading-snug text-navy"><Texto>{"Solicitar una visita"}</Texto></h2>
     </div>
   )
 
   if (!disponible) {
     return (
       <div className="flex min-w-0 flex-col gap-5 font-sans text-sm leading-relaxed">
-        {cabecera}
-        <Aviso tono="info">
-          La solicitud de visitas en línea todavía no está disponible en esta versión. Mientras tanto, comunícate directamente con la organización que quieres visitar.
-        </Aviso>
+        {tr(cabecera)}
+        <Aviso tono="info"><Texto>{"La solicitud de visitas en línea todavía no está disponible en esta versión. Mientras tanto, comunícate directamente con la organización que quieres visitar."}</Texto></Aviso>
       </div>
     )
   }
@@ -192,42 +192,35 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
       <div className="flex min-w-0 flex-col gap-5 font-sans text-sm leading-relaxed">
         <div className="flex flex-col items-center gap-2 text-center" role="status">
           <CircleCheck size={36} strokeWidth={1.8} className="text-success-700" aria-hidden />
-          <h2 className="text-balance text-xl font-bold leading-tight text-navy">Solicitud enviada</h2>
-          <p className="text-pretty text-ink-2">Este es tu código de seguimiento. Con él consultas cómo va tu solicitud.</p>
+          <h2 className="text-balance text-xl font-bold leading-tight text-navy"><Texto>{"Solicitud enviada"}</Texto></h2>
+          <p className="text-pretty text-ink-2"><Texto>{"Este es tu código de seguimiento. Con él consultas cómo va tu solicitud."}</Texto></p>
         </div>
 
         <div className="flex flex-col items-center gap-3 rounded-md border-2 border-navy bg-blue-100 px-4 py-5">
           <p className="select-all wrap-anywhere text-center font-mono text-2xl font-bold tracking-[0.08em] text-navy">
-            {codigo}
+            {tr(codigo)}
           </p>
           <Button size="sm" variant="outline" onClick={copiarCodigo} icon={copiado === 'si' ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}>
-            {copiado === 'si' ? 'Código copiado' : 'Copiar código'}
+            {tr(copiado === 'si' ? 'Código copiado' : 'Copiar código')}
           </Button>
           <p className="min-h-5 text-sm text-ink-2" role="status">
-            {copiado === 'si' && 'Copiado al portapapeles.'}
-            {copiado === 'no' && 'No pudimos copiarlo. Tócalo para seleccionarlo y cópialo a mano.'}
+            {tr(copiado === 'si' && 'Copiado al portapapeles.')}
+            {tr(copiado === 'no' && 'No pudimos copiarlo. Tócalo para seleccionarlo y cópialo a mano.')}
           </p>
         </div>
 
         <Aviso tono="warning">
-          <strong>Guarda este código ahora.</strong> Solo se muestra esta vez y no podemos recuperarlo: sin él no podrás consultar tu solicitud.
-        </Aviso>
+          <strong><Texto>{"Guarda este código ahora."}</Texto></strong><Texto>{" Solo se muestra esta vez y no podemos recuperarlo: sin él no podrás consultar tu solicitud."}</Texto></Aviso>
 
         <div className="flex gap-3 rounded-md border border-line-soft bg-surface px-4 py-3.5 text-sm leading-relaxed text-ink-2">
           <ShieldCheck size={20} aria-hidden className="mt-0.5 flex-none text-blue" />
           <p>
-            <strong className="text-ink">Una persona responsable de la organización debe autorizar tu solicitud.</strong> Hasta que lo haga, la visita no está
-            confirmada. Desde el inicio del horario autorizado podrás consultar tu código y agregar observaciones y fotografías.
-          </p>
+            <strong className="text-ink"><Texto>{"Una persona responsable de la organización debe autorizar tu solicitud."}</Texto></strong><Texto>{" Hasta que lo haga, la visita no está confirmada. Desde el inicio del horario autorizado podrás consultar tu código y agregar observaciones y fotografías."}</Texto></p>
         </div>
 
         <div className="flex flex-col gap-2">
-          <ButtonLink size="sm" to={rutaConsulta} state={soloMemoria ? undefined : { codigo }} fullWidth icon={<ScanSearch size={18} aria-hidden />}>
-            Consultar mi solicitud
-          </ButtonLink>
-          <Button size="sm" variant="ghost" fullWidth onClick={nueva}>
-            Ya guardé mi código
-          </Button>
+          <ButtonLink size="sm" to={rutaConsulta} state={soloMemoria ? undefined : { codigo }} fullWidth icon={<ScanSearch size={18} aria-hidden />}><Texto>{"Consultar mi solicitud"}</Texto></ButtonLink>
+          <Button size="sm" variant="ghost" fullWidth onClick={nueva}><Texto>{"Ya guardé mi código"}</Texto></Button>
         </div>
       </div>
     )
@@ -237,34 +230,33 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
 
   return (
     <form className="visita-formulario flex min-w-0 flex-col gap-4 font-sans text-sm leading-relaxed" onSubmit={submit} noValidate aria-busy={cargando || undefined}>
-      {cabecera}
+      {tr(cabecera)}
       <div className="flex flex-col gap-2">
         <StepBar step={paso} total={TOTAL} />
-        <p ref={encabezadoPaso} tabIndex={-1} className="text-sm font-semibold text-ink-2 outline-none">
-          Paso {paso} de {TOTAL} · {NOMBRE_PASO[paso - 1]}
+        <p ref={encabezadoPaso} tabIndex={-1} className="text-sm font-semibold text-ink-2 outline-none"><Texto>{"Paso "}</Texto>{tr(paso)}<Texto>{" de "}</Texto>{tr(TOTAL)} · {tr(NOMBRE_PASO[paso - 1])}
         </p>
       </div>
 
-      {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para enviar la solicitud. Lo que escribiste se conserva.</Aviso>}
-      {!hayOrganizaciones && <Aviso tono="info">Por el momento no hay organizaciones disponibles para recibir solicitudes.</Aviso>}
+      {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para enviar la solicitud. Lo que escribiste se conserva."}</Texto></Aviso>}
+      {!hayOrganizaciones && <Aviso tono="info"><Texto>{"Por el momento no hay organizaciones disponibles para recibir solicitudes."}</Texto></Aviso>}
 
       {paso === 1 && (
         <fieldset disabled={!hayOrganizaciones || cargando} className="visita-campos grid min-w-0 gap-4">
-          <legend className="sr-only">Organización y tus datos</legend>
+          <legend className="sr-only"><Texto>{"Organización y tus datos"}</Texto></legend>
           <div className="visita-campo-ancho">
             <SelectField
-              label="Organización que quieres visitar"
-              placeholder={hayOrganizaciones ? 'Seleccionar' : 'No hay organizaciones disponibles'}
-              options={organizaciones.map((o) => ({ value: o.id, label: o.nombre }))}
+              label={tr("Organización que quieres visitar")}
+              placeholder={tr(hayOrganizaciones ? 'Seleccionar' : 'No hay organizaciones disponibles')}
+              options={organizaciones.map((o) => ({ value: o.id, label: o.nombre, traducir: false }))}
               value={d.orgId}
-              error={errores.orgId}
+              error={tr(errores.orgId)}
               onChange={(e) => set('orgId', e.target.value)}
             />
           </div>
-          <TextField label="Tu nombre" autoComplete="given-name" value={d.nombres} error={errores.nombres} onChange={(e) => set('nombres', e.target.value)} />
-          <TextField label="Tus apellidos" autoComplete="family-name" value={d.apellidos} error={errores.apellidos} onChange={(e) => set('apellidos', e.target.value)} />
+          <TextField label={tr("Tu nombre")} autoComplete="given-name" value={d.nombres} error={errores.nombres} onChange={(e) => set('nombres', e.target.value)} />
+          <TextField label={tr("Tus apellidos")} autoComplete="family-name" value={d.apellidos} error={errores.apellidos} onChange={(e) => set('apellidos', e.target.value)} />
           <TextField
-            label="Cédula"
+            label={tr("Cédula")}
             inputMode="numeric"
             autoComplete="off"
             placeholder="000-0000000-0"
@@ -274,7 +266,7 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
             onChange={(e) => set('cedula', formatCedula(e.target.value))}
           />
           <TextField
-            label="Teléfono"
+            label={tr("Teléfono")}
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
@@ -286,7 +278,7 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
           />
           <div className="visita-campo-ancho">
             <TextField
-              label="Correo electrónico"
+              label={tr("Correo electrónico")}
               required
               type="email"
               inputMode="email"
@@ -302,100 +294,96 @@ export function SolicitarVisita({ organizaciones, enviar, disponible = true, rut
 
       {paso === 2 && (
         <fieldset disabled={cargando} className="visita-campos grid min-w-0 gap-4">
-          <legend className="sr-only">Tu visita</legend>
+          <legend className="sr-only"><Texto>{"Tu visita"}</Texto></legend>
           {visitasInstitucionales && <fieldset className="visita-tipo visita-campo-ancho grid gap-2">
-            <legend className="mb-2 text-sm font-semibold text-ink">¿Qué tipo de visita quieres realizar?</legend>
+            <legend className="mb-2 text-sm font-semibold text-ink"><Texto>{"¿Qué tipo de visita quieres realizar?"}</Texto></legend>
             {[
               { value: 'personal' as const, titulo: 'Visita personal', detalle: 'Para visitar a una persona mayor.' },
               { value: 'institucional' as const, titulo: 'Visita de una institución o grupo', detalle: 'Para una actividad o aporte a la organización.' },
             ].map(({ value, titulo, detalle }) => <label key={value} className={'flex min-h-12 cursor-pointer items-start gap-3 rounded-sm border p-3 ' + ((d.tipoVisita ?? 'personal') === value ? 'border-navy bg-blue-100/50' : 'border-line-soft bg-white')}>
               <input type="radio" name="tipoVisita" value={value} checked={(d.tipoVisita ?? 'personal') === value}
                 className="mt-0.5 size-5 shrink-0 accent-navy" onChange={() => { set('tipoVisita', value); setErrores({}) }} />
-              <span><strong className="block font-semibold text-navy">{titulo}</strong><span className="mt-0.5 block text-sm text-ink-2">{detalle}</span></span>
+              <span><strong className="block font-semibold text-navy">{tr(titulo)}</strong><span className="mt-0.5 block text-sm text-ink-2">{tr(detalle)}</span></span>
             </label>)}
           </fieldset>}
           {d.tipoVisita === 'institucional' ? <>
-            <div className="visita-campo-ancho"><TextField label="Nombre de la institución o del grupo" maxLength={160}
-              value={d.entidadVisitante ?? ''} error={errores.entidadVisitante} onChange={(e) => set('entidadVisitante', e.target.value)}
-              hint="La persona del primer paso será el contacto responsable de esta visita." /></div>
-            <div><SelectField label="Tipo de institución o grupo" placeholder="Selecciona el tipo"
-              options={TIPOS_ENTIDAD_VISITANTE} value={d.tipoEntidad ?? ''} error={errores.tipoEntidad} onChange={(e) => set('tipoEntidad', e.target.value)} /></div>
+            <div className="visita-campo-ancho"><TextField label={tr("Nombre de la institución o del grupo")} maxLength={160}
+              value={d.entidadVisitante ?? ''} error={tr(errores.entidadVisitante)} onChange={(e) => set('entidadVisitante', e.target.value)}
+              hint={tr("La persona del primer paso será el contacto responsable de esta visita.")} /></div>
+            <div><SelectField label={tr("Tipo de institución o grupo")} placeholder={tr("Selecciona el tipo")}
+              options={TIPOS_ENTIDAD_VISITANTE} value={d.tipoEntidad ?? ''} error={tr(errores.tipoEntidad)} onChange={(e) => set('tipoEntidad', e.target.value)} /></div>
           </> : <div className="visita-campo-ancho">
             <TextField
-              label="¿A quién quieres visitar?"
-              placeholder="Nombre de la persona"
+              label={tr("¿A quién quieres visitar?")}
+              placeholder={tr("Nombre de la persona")}
               maxLength={120}
               value={d.personaAVisitar}
-              error={errores.personaAVisitar}
-              hint="La organización confirmará a qué persona corresponde."
+              error={tr(errores.personaAVisitar)}
+              hint={tr("La organización confirmará a qué persona corresponde.")}
               onChange={(e) => set('personaAVisitar', e.target.value)}
             />
           </div>}
-          <div className={d.tipoVisita === 'institucional' ? undefined : 'visita-campo-ancho'}><TextField label="Cantidad de visitantes" type="number" inputMode="numeric" min={1} step={1}
-            value={d.cantidadVisitantes ?? '1'} error={errores.cantidadVisitantes} onChange={(e) => set('cantidadVisitantes', e.target.value)}
-            hint="Incluye al contacto responsable." /></div>
+          <div className={d.tipoVisita === 'institucional' ? undefined : 'visita-campo-ancho'}><TextField label={tr("Cantidad de visitantes")} type="number" inputMode="numeric" min={1} step={1}
+            value={d.cantidadVisitantes ?? '1'} error={tr(errores.cantidadVisitantes)} onChange={(e) => set('cantidadVisitantes', e.target.value)}
+            hint={tr("Incluye al contacto responsable.")} /></div>
           {d.tipoVisita === 'institucional' && <div className="visita-campo-ancho"><TextareaField
-            label="Actividad o aporte previsto (opcional)" rows={2} maxLength={300} value={d.aportePrevisto ?? ''}
-            placeholder="Actividad, acompañamiento o entrega prevista."
-            error={errores.aportePrevisto} onChange={(e) => set('aportePrevisto', e.target.value)} /></div>}
+            label={tr("Actividad o aporte previsto (opcional)")} rows={2} maxLength={300} value={d.aportePrevisto ?? ''}
+            placeholder={tr("Actividad, acompañamiento o entrega prevista.")}
+            error={tr(errores.aportePrevisto)} onChange={(e) => set('aportePrevisto', e.target.value)} /></div>}
         </fieldset>
       )}
 
       {paso === 3 && (
         <fieldset disabled={cargando} className="visita-campos grid min-w-0 gap-4">
-          <legend className="sr-only">Horario y confirmación</legend>
+          <legend className="sr-only"><Texto>{"Horario y confirmación"}</Texto></legend>
           <TextField
-            label="Fecha propuesta"
+            label={tr("Fecha propuesta")}
             type="date"
             min={hoy}
             value={d.fechaPropuesta}
-            error={errores.fechaPropuesta}
+            error={tr(errores.fechaPropuesta)}
             onChange={(e) => set('fechaPropuesta', e.target.value)}
           />
-          <TextField label="Hora propuesta" type="time" value={d.horaPropuesta} error={errores.horaPropuesta} onChange={(e) => set('horaPropuesta', e.target.value)} required />
-          <TextField label="Hora de fin propuesta" type="time" value={d.horaFinPropuesta ?? ''} error={errores.horaFinPropuesta} onChange={(e) => set('horaFinPropuesta', e.target.value)} required />
+          <TextField label={tr("Hora propuesta")} type="time" value={d.horaPropuesta} error={tr(errores.horaPropuesta)} onChange={(e) => set('horaPropuesta', e.target.value)} required />
+          <TextField label={tr("Hora de fin propuesta")} type="time" value={d.horaFinPropuesta ?? ''} error={tr(errores.horaFinPropuesta)} onChange={(e) => set('horaFinPropuesta', e.target.value)} required />
           <div className="visita-campo-ancho">
             <TextareaField
-              label="Motivo de la visita"
+              label={tr("Motivo de la visita")}
               maxLength={300}
               rows={2}
-              placeholder="Por ejemplo: acompañar un rato y conversar."
+              placeholder={tr("Por ejemplo: acompañar un rato y conversar.")}
               value={d.motivo}
-              error={errores.motivo}
-              hint={`${d.motivo.length}/300`}
+              error={tr(errores.motivo)}
+              hint={tr(`${d.motivo.length}/300`)}
               onChange={(e) => set('motivo', e.target.value)}
             />
           </div>
           <div className="visita-campo-ancho">
             <Checkbox
               checked={acepto}
-              error={errores.acepto}
+              error={tr(errores.acepto)}
               className="items-start py-1 leading-relaxed [&_input]:mt-0.5"
               onChange={(e) => {
                 setAcepto(e.target.checked)
                 setErrores((x) => ({ ...x, acepto: undefined }))
               }}
               label={
-                <>
-                  He leído la <Link to="/privacidad" target="_blank" rel="noreferrer">Política de Privacidad</Link> y acepto que CuidaRed use mis datos para gestionar esta solicitud.
-                </>
+                <><Texto>{"He leído la "}</Texto><Link to="/privacidad" target="_blank" rel="noreferrer"><Texto>{"Política de Privacidad"}</Texto></Link><Texto>{" y acepto que CuidaRed use mis datos para gestionar esta solicitud."}</Texto></>
               }
             />
           </div>
         </fieldset>
       )}
 
-      {general && <Aviso tono="error">{general}</Aviso>}
+      {general && <Aviso tono="error">{tr(general)}</Aviso>}
 
       <div className="visita-acciones flex flex-col-reverse gap-2 border-t border-line-soft pt-4">
         {paso > 1 && (
-          <Button size="sm" variant="outline" disabled={cargando} onClick={() => irA(paso - 1)} icon={<ArrowLeft size={18} aria-hidden />}>
-            Anterior
-          </Button>
+          <Button size="sm" variant="outline" disabled={cargando} onClick={() => irA(paso - 1)} icon={<ArrowLeft size={18} aria-hidden />}><Texto>{"Anterior"}</Texto></Button>
         )}
         <Button size="sm" type="submit" loading={cargando} disabled={!enLinea || !hayOrganizaciones}
           icon={paso === TOTAL ? <Send size={18} aria-hidden /> : <ArrowRight size={18} aria-hidden />}>
-          {paso === TOTAL ? (cargando ? 'Enviando…' : 'Enviar solicitud') : 'Siguiente'}
+          {tr(paso === TOTAL ? (cargando ? 'Enviando…' : 'Enviar solicitud') : 'Siguiente')}
         </Button>
       </div>
     </form>

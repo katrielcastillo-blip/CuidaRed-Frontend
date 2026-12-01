@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * FormPasos.tsx — Formulario multipaso para móvil (CR-178): barra de progreso (StepBar), Anterior/Siguiente con
  * validación por paso, foco al primer campo inválido, aviso de borrador recuperado y envío final.
@@ -44,23 +46,19 @@ export function AvisoBorrador({ formulario, className }: { formulario: FuenteBor
     <div role="status" className={cn('flex flex-col gap-2 rounded-sm border border-blue bg-info-100 p-3 text-navy', className)}>
       <p className="flex items-start gap-2 font-semibold">
         <History size={20} className="mt-0.5 flex-none" aria-hidden />
-        <span>Recuperamos lo que estabas escribiendo.</span>
+        <span><Texto>{"Recuperamos lo que estabas escribiendo."}</Texto></span>
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="outline"
           size="sm"
-          aria-label="Descartar el borrador y empezar de nuevo"
+          aria-label={tr("Descartar el borrador y empezar de nuevo")}
           onClick={() => {
             formulario.descartarBorrador()
             avisar('Se descartó el borrador.', 'info')
           }}
-        >
-          Descartar
-        </Button>
-        <Button variant="ghost" size="sm" onClick={formulario.cerrarAvisoBorrador}>
-          Seguir editando
-        </Button>
+        ><Texto>{"Descartar"}</Texto></Button>
+        <Button variant="ghost" size="sm" onClick={formulario.cerrarAvisoBorrador}><Texto>{"Seguir editando"}</Texto></Button>
       </div>
     </div>
   )
@@ -169,13 +167,12 @@ export function FormPasos<T extends object>({
   return (
     <form className={cn('flex flex-col gap-4 w-full max-w-form mx-auto', className)} onSubmit={alEnviar} noValidate>
       <div className="flex flex-col gap-2">
-        {titulo && <h2 className="text-2xl font-bold text-ink">{titulo}</h2>}
-        {intro && indice === 0 && <p className="text-sm text-ink-2">{intro}</p>}
+        {titulo && <h2 className="text-2xl font-bold text-ink">{tr(titulo)}</h2>}
+        {intro && indice === 0 && <p className="text-sm text-ink-2">{tr(intro)}</p>}
         <p ref={estado} tabIndex={-1} aria-live="polite" className="flex items-center justify-between gap-3 text-sm font-semibold text-navy outline-none">
-          <span>
-            Paso {indice + 1} de {pasos.length} · {paso.titulo}
+          <span><Texto>{"Paso "}</Texto>{tr(indice + 1)}<Texto>{" de "}</Texto>{tr(pasos.length)} · {tr(paso.titulo)}
           </span>
-          <span className="text-muted font-normal">* Obligatorio</span>
+          <span className="text-muted font-normal"><Texto>{"* Obligatorio"}</Texto></span>
         </p>
         <StepBar step={indice + 1} total={pasos.length} />
       </div>
@@ -183,37 +180,37 @@ export function FormPasos<T extends object>({
       <AvisoBorrador formulario={f} />
 
       <fieldset key={paso.id} className="flex flex-col gap-4 border-0 p-0 m-0 min-w-0">
-        <legend className="sr-only">{paso.titulo}</legend>
+        <legend className="sr-only">{tr(paso.titulo)}</legend>
         {paso.descripcion && <p className="text-sm text-ink-2">{paso.descripcion}</p>}
-        {paso.contenido}
+        {tr(paso.contenido)}
       </fieldset>
 
-      {pie}
+      {tr(pie)}
 
       {ultimo && guardarDeshabilitado && motivoDeshabilitado && (
         <p id={idMotivo} className="text-sm font-semibold text-warning-700" role="status">
-          {motivoDeshabilitado}
+          {tr(motivoDeshabilitado)}
         </p>
       )}
 
       <div className={cn('grid gap-3', indice > 0 || onCancelar ? 'grid-cols-2' : 'grid-cols-1')}>
         {indice > 0 ? (
           <Button variant="light" onClick={() => setIndice((i) => i - 1)}>
-            {textoAnterior}
+            {tr(textoAnterior)}
           </Button>
         ) : (
           onCancelar && (
             <Button variant="light" onClick={onCancelar}>
-              {textoCancelar}
+              {tr(textoCancelar)}
             </Button>
           )
         )}
         {ultimo ? (
           <Button type="submit" loading={f.enviando} disabled={guardarDeshabilitado} aria-describedby={guardarDeshabilitado && motivoDeshabilitado ? idMotivo : undefined}>
-            {textoGuardar}
+            {tr(textoGuardar)}
           </Button>
         ) : (
-          <Button type="submit">{textoSiguiente}</Button>
+          <Button type="submit">{tr(textoSiguiente)}</Button>
         )}
       </div>
     </form>

@@ -24,20 +24,20 @@ export default {
         // Marca
         navy: { DEFAULT: '#0c3b6e', 700: '#0a3160' },
         primary: '#003f9e',
-        blue: { DEFAULT: '#378add', bright: '#3b8de0', 100: '#e6f1fb', principal: '#003f9e' },
-        teal: { DEFAULT: '#14a085', 100: '#e1f5ee' },
+        blue: { DEFAULT: '#378add', bright: '#3b8de0', 100: 'var(--c-blue-100)', principal: '#003f9e' },
+        teal: { DEFAULT: '#14a085', 100: 'var(--c-teal-100)' },
         green: { DEFAULT: '#1d9e75' },
         // Superficies y texto
-        bg: '#f7f9fc',
-        surface: { DEFAULT: '#ffffff', 2: '#e2e8f0' },
-        line: { DEFAULT: '#64748b', soft: '#cbd5e1' },
-        ink: { DEFAULT: '#1a2b3c', 2: '#434652' },
-        muted: '#64748b',
+        bg: 'var(--c-bg)',
+        surface: { DEFAULT: 'var(--c-surface)', 2: 'var(--c-surface-2)' },
+        line: { DEFAULT: 'var(--c-border)', soft: 'var(--c-line-soft)' },
+        ink: { DEFAULT: 'var(--c-text)', 2: 'var(--c-ink-2)' },
+        muted: 'var(--c-muted)',
         // Semánticos (verde = normal · amarillo = advertencia · rojo = crítico), contraste WCAG AA
-        danger: { DEFAULT: '#c0392b', 100: '#faece7' },
-        warning: { DEFAULT: '#d4880a', 700: '#8a5600', 100: '#faeeda' },
-        success: { DEFAULT: '#14a085', 700: '#0b6b58', 100: '#e1f5ee' },
-        info: { DEFAULT: '#378add', 100: '#e6f1fb' },
+        danger: { DEFAULT: '#c0392b', 100: 'var(--c-danger-100)' },
+        warning: { DEFAULT: '#d4880a', 700: 'var(--c-warning-text)', 100: 'var(--c-warning-100)' },
+        success: { DEFAULT: '#14a085', 700: 'var(--c-success-text)', 100: 'var(--c-teal-100)' },
+        info: { DEFAULT: '#378add', 100: 'var(--c-blue-100)' },
         // Nivel de riesgo
         riesgo: { alto: '#c0392b', medio: '#d4880a', bajo: '#1d9e75' },
       },
@@ -72,8 +72,8 @@ export default {
         'grad-splash': 'linear-gradient(180deg, #e6f1fb 0%, #3b8de0 100%)',
         'grad-success': 'linear-gradient(180deg, #e6f1fb 0%, #3b8de0 100%)',
         // Encabezados del rediseño: azul (general) y verde (recuperar contraseña); barra secundaria.
-        'grad-encabezado': 'linear-gradient(180deg, #378add 0%, #0c3b6e 100%)',
-        'grad-encabezado-verde': 'linear-gradient(180deg, #378add 0%, #14a085 100%)',
+        'grad-encabezado': 'var(--grad-encabezado)',
+        'grad-encabezado-verde': 'var(--grad-encabezado-verde)',
       },
       spacing: {
         gutter: 'var(--gutter)',
