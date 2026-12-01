@@ -20,7 +20,7 @@ const POR_CODIGO: Record<string, string> = {
   ROLE_NOT_ALLOWED: 'Ese rol no está disponible para este tipo de cuenta. Elige otro.',
   INVITATIONS_UNAVAILABLE:
     'Todavía no se pueden invitar personas nuevas. Puedes invitar a alguien que ya tenga un perfil en CuidaRed.',
-  IDENTITY_MISMATCH: 'No se pudo invitar a esa persona con esos datos. Revisa el correo y la cédula.',
+  IDENTITY_MISMATCH: 'El correo y la cédula deben corresponder al mismo perfil. Si la persona ya usa CuidaRed, pídele la cédula que aparece en Mi perfil. Si ambos datos son correctos, contacta a soporte para revisar su acceso.',
   ALREADY_MEMBER: 'Esa persona ya tiene una membresía vigente en la cuenta.',
   INVITATION_CONFLICT: 'No se pudo crear la invitación con esos datos. Revisa el correo y la cédula.',
   INVITATION_CONFIRM_SIGNUP: 'La persona debe confirmar el correo de su registro. Puede solicitar otro código desde el formulario de registro.',

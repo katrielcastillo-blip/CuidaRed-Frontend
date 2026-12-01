@@ -58,6 +58,7 @@ function AccessRoutes() {
     error?: true
   }>()
   const [invitaciones, setInvitaciones] = useState<{ usuarioId: string; datos?: CuentaMe[]; error?: true }>()
+  const [invitacionesCerradas, setInvitacionesCerradas] = useState<{ usuarioId: string; ids: string[] }>()
   const [activaRemota, setActivaRemota] = useState<{ usuarioId: string; id: string; cuenta: CuentaMe }>()
   const perfilListo = !!session && !!user && user.identity.id === session.user.id
   const cola = useColaOperaciones(perfilListo ? session?.user.id : undefined, perfilListo ? session?.access_token : undefined)
@@ -256,7 +257,9 @@ function AccessRoutes() {
   )
   const panelInvitaciones = session && perfilListo ? (
     <>
-      <InvitacionesPendientes key={`invitaciones:${user.identity.id}`} pendientes={datosInvitaciones?.datos ?? []} token={session.access_token} onResuelta={refrescarCuentas} />
+      <InvitacionesPendientes key={`invitaciones:${user.identity.id}`} pendientes={datosInvitaciones?.datos ?? []} token={session.access_token} onResuelta={refrescarCuentas}
+        cerradas={invitacionesCerradas?.usuarioId === user.identity.id ? invitacionesCerradas.ids : []}
+        onCerrar={ids => setInvitacionesCerradas({ usuarioId: user.identity.id, ids })} />
       {datosInvitaciones?.error && <p className="text-sm text-muted"><Texto>{"No se pudieron consultar las invitaciones."}</Texto></p>}
     </>
   ) : null
@@ -319,7 +322,7 @@ function AccessRoutes() {
       <Route path="/cuenta/miembros" element={miembros} />
       <Route path="/operacion/:cuentaId/:seccion" element={perfilListo && session ? (
         <Portal key={session.user.id} token={session.access_token} usuarioId={session.user.id} cola={cola}
-          nombreUsuario={user ? `${user.profile.nombres} ${user.profile.apellidos}` : ''} />
+          nombreUsuario={user ? `${user.profile.nombres} ${user.profile.apellidos}` : ''} invitaciones={panelInvitaciones} />
       ) : (enlaceAvisos || retornoStripe) && !session ? <AccessForm notice={error} onSession={abrirSesion} /> : account} />
       <Route path="/" element={session && !mostrarPortada ? <Navigate to="/inicio" replace /> : <PortadaConectada />} />
       <Route path="/crear-cuenta" element={<RegistroCuenta key="crear" titulo={tr("Crear una cuenta")} session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />} />

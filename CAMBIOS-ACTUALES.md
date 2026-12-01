@@ -1,5 +1,35 @@
 # Cambios actuales
 
+## 30/11/2026 — Legibilidad del tablero de necesidades y publicación
+
+- Las tarjetas del tablero colocan la acción debajo del contenido en todos los anchos; el bloque de texto utiliza el espacio disponible sin competir con el botón. El listado conserva su composición horizontal cuando corresponde. No se alteran filtros, estados ni acciones de seguimiento.
+- Prueba de regresión con medidas de texto y posición del botón a 320, 390, 1280, 1536 y 1920 px; capturas revisadas en móvil y escritorio. Los 12 escenarios de calendarios/tableros y las 222 pruebas de componentes pasan. Se mantiene la comprobación de apertura y cambio de estado desde la tarjeta.
+- Publicación coordinada en los PR existentes: frontend #12 y backend #13 (contrato y prueba SQL multicuenta). Se excluyen entornos, credenciales, imágenes originales sin uso, resultados de pruebas, propuestas SQL ajenas y las eliminaciones locales de documentación histórica. Backoffice no tiene cambios pendientes.
+
+## 30/11/2026 — Calendarios y tableros de seguimiento
+
+- Visitas expone Listado/Calendario junto a sus acciones existentes. Día, semana y mes comparten navegación, fecha y filtro por estado; las citas simultáneas tienen carriles independientes y abren el detalle existente. El retorno conserva período, vista y filtro. Resumen más compacto sin alterar los indicadores del servidor.
+- Agenda mantiene el filtro de adulto común y las cuatro pestañas. Tareas y cuidados incorporan calendario además de listado y tablero; necesidades y alertas incorporan tablero por estado. Los filtros, las paginaciones, los permisos y las operaciones existentes se conservan. Las necesidades y alertas sin programación no reciben horarios inventados.
+- El calendario usa fechas civiles y convierte las ocurrencias UTC al horario dominicano. Tareas sin hora en una fila específica; eventos sin fin conservan solo la hora real de inicio. Conteos explícitos de página/período y navegación de páginas para no presentar un calendario parcial como si fuera el total.
+- El cuidado seleccionado abre un diálogo nativo accesible con indicación, responsable, imágenes, registro de constancia y revisión. Se conserva el control del servidor por ocurrencia, la disponibilidad por hora, la idempotencia y las reglas de evidencias. No se modifican API, migraciones ni captura offline de visitas.
+- Presentación adaptable a móvil/escritorio con desplazamiento local para semana/mes, tokens de color existentes, Material Symbols, English y modo oscuro. Manual de usuario ampliado con las vistas, los filtros y la atención de pendientes.
+- Verificación: 52 escenarios de navegador y 11 pruebas de componentes aprobados. Incluyen apertura/retorno al detalle, filtros por adulto y estado, conversión UTC, superposición de citas, constancia por ocurrencia, resolución de alertas, series de tareas, bloqueo por evidencia no validada y restauración/sincronización offline. Capturas revisadas en móvil, escritorio y English/oscuro a 320 px. Compilación y caché PWA aprobadas (3,98 MB); lint de los archivos modificados sin avisos. Se actualizaron selectores de pruebas antiguas para las pestañas y controles actuales; se mantienen las verificaciones funcionales. API/Auth interceptadas, sin crear registros reales ni enviar correos.
+
+## 30/11/2026 — Modal de invitaciones y consulta de visitas familiares
+
+- Las invitaciones personales se muestran automáticamente en un diálogo centrado, con animación local, cuenta/tipo/rol reales, Aceptar, Rechazar y cierre de 48 px. Cerrar conserva la solicitud; Ver invitaciones permite reabrirla desde Inicio/Mi cuenta. Los cierres se mantienen al navegar dentro de la sesión y se separan por usuario.
+- Diálogo nativo con fondo inerte, foco contenido, Escape y retorno del foco; cierre y acciones bloqueados durante la petición. Conserva errores en el modal para reintentar y atiende varias invitaciones sucesivamente, sin repetir una respuesta ya confirmada mientras se actualiza el listado.
+- Animación proporcionada por el usuario extraída sin cambios del dotLottie a `src/assets/animaciones/invitacion-cuenta.json`. Reproducción automática en bucle, sin iframe/controles; fotograma estable con movimiento reducido, pausa de renderizado al ocultar pestaña y respaldo de correo si falla. Añadida explícitamente al precache; sin dependencias nuevas.
+- Familiar responsable de Organización: opción Consultar mi visita siempre visible antes de solicitar otra. Reutiliza la consulta pública por código y permite volver a las visitas de la cuenta. Al consultar después del envío, precarga el código mediante estado de navegación, sin incluirlo en la URL ni persistirlo en almacenamiento de la aplicación.
+- Revisadas capturas en móvil, escritorio, oscuro y English a 320 px. Pruebas interceptadas de aceptación/rechazo/error, cierre/reapertura, solicitud familiar, consulta de una cita existente y retorno a su organización. Compilación y caché PWA correctas (3,97 MB); lint sin errores, con avisos preexistentes. No se crean usuarios, invitaciones, visitas ni correos reales en estas pruebas.
+
+## 30/11/2026 — Invitación a varias cuentas y aceptación visible en Inicio
+
+- El formulario aclara que se puede usar un correo registrado en otras cuentas y que debe coincidir su cédula de Mi perfil. `IDENTITY_MISMATCH` muestra una sola explicación con el siguiente paso y conserva lo escrito, sin exponer datos del perfil ni respuestas privadas del proveedor. Textos en español/English.
+- Inicio operativo muestra las invitaciones personales pendientes incluso cuando la persona ya tiene una cuenta activa y entra directamente al panel. Reutiliza la aceptación/rechazo existentes; al aceptar se actualizan Mis cuentas e invitaciones. Cada cuenta sigue consultando su contexto y permisos del servidor.
+- Verificados seis escenarios nuevos en móvil/escritorio (invitación existente, error de identidad y aceptación/cambio Familia-Cuidador ↔ Organización-Coordinador), además de los 22 escenarios previos de miembros. Auth/API interceptadas; prueba SQL real de funciones de negocio en base local desechable. Tipos y lint sin errores, con avisos preexistentes del repositorio. Captura del formulario móvil revisada sin desbordamiento horizontal.
+- Manual de usuario actualizado con invitación, aceptación y cambio de cuenta. La comprobación de registros remotos no crea usuarios, membresías ni correos reales. No se requiere otra migración para este flujo.
+
 ## 30/11/2026 — Publicación para revisión de cuidados, acceso y preferencias
 
 - Preparada una rama de PR sobre la integración local de `Katriel-Cuidared-Desarrollo`, conservando los antecedentes de visitas y rediseño pendientes de integración. Backend coordinado: https://github.com/cyberwarrior8/CuidaRed-Backend/pull/13.

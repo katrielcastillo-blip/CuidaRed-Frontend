@@ -118,6 +118,19 @@
   .no-print { display: none !important; }
 }
 
+.modal-invitacion {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-invitacion::backdrop { background: rgb(12 59 110 / 48%); }
+
 @layer utilities {
   [data-tema='oscuro'] .text-navy,
   [data-tema='oscuro'] .text-navy-700 { color: var(--c-heading); }

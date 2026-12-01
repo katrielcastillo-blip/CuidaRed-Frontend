@@ -475,6 +475,8 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   await page.route(`${backend}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/contexto')) return r.fulfill({ json: { data: cuenta } })
+    if (path.endsWith('/envejecientes') || path.endsWith('/cuidados/agenda')) return r.fulfill({ json: pagina([]) })
+    if (path.endsWith('/cuidados/pendientes')) return r.fulfill({ json: { data: { total: 1, alertas_activas: 0, necesidades_pendientes: 0, tareas_pendientes: 1, administraciones_pendientes: 0 } } })
     if (path.endsWith('/tareas')) return r.fulfill({ json: pagina([tarea]) })
     if (path.endsWith(tareaId)) return r.fulfill({ json: { data: tarea } })
     if (path.endsWith('/evidencias')) return r.fulfill({ json: { data: [] } })
@@ -482,6 +484,7 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/agenda`)
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await page.getByRole('button', { name: /Seguimiento de prueba/ }).click()
   await expect(page.getByText('Para completar esta tarea hace falta una evidencia validada.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Completar', exact: true })).toHaveCount(0)
@@ -685,8 +688,8 @@ test('RF-16: programa una serie semanal con un cuidador asignado y días ISO', a
   await page.getByLabel(/^Fecha programada/).fill(fecha)
   await page.getByLabel(/^Hora \(opcional\)/).fill('09:00')
   await page.getByText('Semanal', { exact: true }).click()
-  await page.getByText('Lunes', { exact: true }).click()
-  await page.getByText('Domingo', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Lunes', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'Domingo', exact: true }).check()
   await page.getByLabel(/^Se repite hasta/).fill(hasta)
   await expect(page.getByText(/Se crearán 2 tareas/)).toBeVisible()
   await page.getByRole('checkbox', { name: 'Requiere evidencia para completar' }).check()

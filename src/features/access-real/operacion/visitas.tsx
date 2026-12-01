@@ -21,6 +21,7 @@ import type { ColaOperaciones } from './cola-operaciones'
 import { Evidencias } from './visitas-evidencias'
 import { VentanaVisita } from './calendario-visitas'
 import { CalendarioEquipo } from './calendario-equipo'
+import { usePeriodoCalendario } from './calendario-periodo'
 import { SolicitudesExternas } from './solicitudes-externas'
 import { fechaDominicana, leerVentana } from './visitas-fechas'
 import { avisoPerfilCuidador, responsablesVisita } from './visitas-responsables'
@@ -255,19 +256,19 @@ function TarjetaVisita({ visita, abrir }: { visita: Visita; abrir: () => void })
 }
 
 function ResumenVisitas({ hoy, proximas, total }: { hoy?: number; proximas?: number; total?: number }) {
-  return <dl className="grid grid-cols-2 gap-2" aria-label={tr("Resumen de visitas")}>
-    <div className="col-span-2 flex items-end justify-between gap-2 rounded-sm border border-line bg-teal-100 px-4 py-3">
+  return <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-label={tr("Resumen de visitas")}>
+    <div className="col-span-2 flex items-end justify-between gap-2 rounded-card border border-line-soft bg-teal-100 px-4 py-3 lg:col-span-1">
       <div>
         <dt className="text-sm font-semibold sm:text-base"><Texto>{"Visitas programadas para hoy"}</Texto></dt>
-        <dd className="text-4xl font-bold leading-tight">{tr(hoy ?? '—')}</dd>
+        <dd className="text-2xl font-bold leading-tight">{tr(hoy ?? '—')}</dd>
       </div>
       <CalendarDays className="shrink-0 text-success-700" size={28} aria-hidden />
     </div>
-    <div className="rounded-sm border border-line bg-teal-100 px-4 py-3">
-      <dt className="text-sm font-semibold"><Texto>{"Visitas próximas"}</Texto></dt><dd className="text-3xl font-bold">{tr(proximas ?? '—')}</dd>
+    <div className="rounded-card border border-line-soft bg-surface px-4 py-3">
+      <dt className="text-sm font-semibold"><Texto>{"Visitas próximas"}</Texto></dt><dd className="text-2xl font-bold">{tr(proximas ?? '—')}</dd>
     </div>
-    <div className="rounded-sm border border-line bg-teal-100 px-4 py-3">
-      <dt className="text-sm font-semibold"><Texto>{"Total de visitas"}</Texto></dt><dd className="text-3xl font-bold">{tr(total ?? '—')}</dd>
+    <div className="rounded-card border border-line-soft bg-surface px-4 py-3">
+      <dt className="text-sm font-semibold"><Texto>{"Total de visitas"}</Texto></dt><dd className="text-2xl font-bold">{tr(total ?? '—')}</dd>
     </div>
   </dl>
 }
@@ -306,7 +307,9 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const [revision, setRevision] = useState(0)
   const [vista, setVista] = useState<Vista>('hoy')
   const [historial, setHistorial] = useState('completada')
-  const [diaCalendario, setDiaCalendario] = useState(fechaDominicana)
+  const periodoCalendario = usePeriodoCalendario()
+  const [estadoCalendario, setEstadoCalendario] = useState('')
+  const [presentacion, setPresentacion] = useState<'lista' | 'calendario'>(() => params.get('accion') === 'calendario' ? 'calendario' : 'lista')
 
   const enLinea = useConexionReal()
   const id = params.get('visita')
@@ -314,13 +317,14 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const puedeProgramar = permite(cuenta, 'visitas:programar') && permite(cuenta, 'visitas:autorizar')
   const puedeRevisarSolicitudes = cuenta.tipo === 'organizacion' && permite(cuenta, 'visitas:autorizar')
   const viendoSolicitudes = !id && ['solicitudes','rechazadas'].includes(accion??'') && puedeRevisarSolicitudes
-  const viendoCalendario = !id && accion === 'calendario' && puedeRevisarSolicitudes
+  const viendoCalendario = !id && (accion === 'calendario' || presentacion === 'calendario') && !viendoSolicitudes && accion !== 'programar'
   const programando = accion === 'programar' && puedeProgramar
   const actualizar = () => setRevision((r) => r + 1)
   const recarga = revision + cola.revision
   const hoy = fechaDominicana()
   const manana = fechaDominicana(1)
   const mostrandoListado = !id && !programando && !viendoSolicitudes && !viendoCalendario
+  const mostrandoResumen = mostrandoListado || viendoCalendario
   const rutaListado = `${base}/visitas`
   const ruta = id ? `${base}/visitas/${idRuta(id)}` : null
   const filtrosHoy = { desde: hoy, hasta: hoy }
@@ -330,9 +334,9 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     ? { filters: { estado: historial, ...(historialAbierto ? { hasta: fechaDominicana(-1) } : {}) }, sort: ['-fecha_evento'] }
     : { filters: vista === 'hoy' ? filtrosHoy : filtrosProximas, sort: ['fecha', 'hora_programada'] }
   const listado = usePagina<Visita>(rutaListado, token, recarga, consulta)
-  const total = usePagina<Visita>(mostrandoListado ? rutaListado : null, token, recarga, { limit: 1 })
-  const hoyProgramadas = usePagina<Visita>(mostrandoListado ? rutaListado : null, token, recarga, { limit: 1, filters: { ...filtrosHoy, estado: 'programada' } })
-  const proximas = usePagina<Visita>(mostrandoListado && vista !== 'proximas' ? rutaListado : null, token, recarga, { limit: 1, filters: filtrosProximas })
+  const total = usePagina<Visita>(mostrandoResumen ? rutaListado : null, token, recarga, { limit: 1 })
+  const hoyProgramadas = usePagina<Visita>(mostrandoResumen ? rutaListado : null, token, recarga, { limit: 1, filters: { ...filtrosHoy, estado: 'programada' } })
+  const proximas = usePagina<Visita>(mostrandoResumen && vista !== 'proximas' ? rutaListado : null, token, recarga, { limit: 1, filters: filtrosProximas })
   const detalle = useDatos<Visita>(ruta, token, recarga)
   // El listado ya contiene la autorización, los participantes y los adultos visibles.
   // Solo sirve como respaldo durante la desconexión y no incluye observaciones clínicas.
@@ -381,10 +385,6 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     {viendoSolicitudes && <SolicitudesExternas base={base} token={token}
       usuarioId={usuarioId} inicial={accion==='rechazadas'?'rechazada':'pendiente'}
       volver={volver} abrirVisita={(visitaId) => { actualizar(); abrir(visitaId) }} />}
-    {viendoCalendario && <>
-      <Button variant="ghost" className="justify-self-start" onClick={volver}><Texto>{"Volver a visitas"}</Texto></Button>
-      <CalendarioEquipo base={base} token={token} fecha={diaCalendario} cambiarFecha={setDiaCalendario} abrir={abrir} />
-    </>}
     {(id || programando) && <Button size="sm" variant="ghost" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />}
       onClick={() => id && (registrando || reprogramando || confirmando || accion === 'cancelar') ? abrir(id) : volver()}>{tr(registrando || reprogramando || confirmando || accion === 'cancelar' ? 'Volver al detalle' : 'Volver a visitas')}</Button>}
     {programando && <Programar base={base} token={token} cuenta={cuenta} usuarioId={usuarioId} volver={volver} listo={(creada, cantidad) => {
@@ -393,16 +393,19 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
       setVista(creada.fecha === hoy ? 'hoy' : 'proximas')
       abrir(creada.visita_id)
     }} />}
-    {mostrandoListado && <>
+    {mostrandoResumen && <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold text-ink"><Texto>{"Mis visitas"}</Texto></h2>
         <div className="flex flex-wrap gap-2">
           {puedeRevisarSolicitudes && <Button size="sm" variant="outline" onClick={() => setParams({ accion: 'solicitudes' })}><Texto>{"Solicitudes externas"}</Texto></Button>}
-          {puedeRevisarSolicitudes && <Button size="sm" variant="outline" onClick={() => setParams({ accion: 'calendario' })}><Texto>{"Calendario de visitas"}</Texto></Button>}
           {puedeProgramar && <Button size="sm" disabled={!enLinea} icon={<CalendarPlus size={20} aria-hidden />} onClick={() => setParams({ accion: 'programar' })}><Texto>{"Programar visita"}</Texto></Button>}
         </div>
       </div>
       <ResumenVisitas hoy={hoyProgramadas.datos?.meta.total} proximas={(vista === 'proximas' ? listado : proximas).datos?.meta.total} total={total.datos?.meta.total} />
+      <Segmented label={tr('Vista de visitas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'calendario', label: 'Calendario' }]} value={viendoCalendario ? 'calendario' : 'lista'} onChange={v => { setPresentacion(v); setParams({}) }} />
+    </>}
+    {viendoCalendario && <CalendarioEquipo base={base} token={token} periodo={periodoCalendario} estado={estadoCalendario} cambiarEstado={setEstadoCalendario} abrir={abrir} revision={recarga} />}
+    {mostrandoListado && <>
       <Segmented label={tr("Período de visitas")} options={VISTAS} value={vista} onChange={cambiarVista} />
       {vista === 'historial' && <SelectField label={tr("Estado del historial")} value={historial} onChange={(evento) => setHistorial(evento.currentTarget.value)} options={[
         { value: 'completada', label: 'Completadas' }, { value: 'cancelada', label: 'Canceladas' },

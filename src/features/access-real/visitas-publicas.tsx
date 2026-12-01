@@ -7,7 +7,7 @@ import { tr } from '@/i18n/traducir'
 import { avisar } from '@/domain/avisos'
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ScanSearch, ImagePlus, FileImage } from '@/components/icons'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Button, TextareaField, TextField, Badge } from '@/components/ui'
 import { fechaCorta, hhmmA12 } from '@/domain/dates'
 import { BienvenidaPresentacion } from '../auth/components/BienvenidaPresentacion'
@@ -298,7 +298,10 @@ function FotosVisitante({
 }
 
 export function SeguimientoVisita() {
-  const [codigo, setCodigo] = useState('')
+  const { state } = useLocation()
+  const navegacion = state as { volver?: unknown; codigo?: unknown } | null
+  const retorno = typeof navegacion?.volver === 'string' && /^\/operacion\/[1-9][0-9]{0,18}\/visitas$/.test(navegacion.volver) ? navegacion.volver : '/'
+  const [codigo, setCodigo] = useState(() => typeof navegacion?.codigo === 'string' && !errorCodigoSeguimiento(navegacion.codigo) ? normalizarCodigoEscrito(navegacion.codigo) : '')
   const [estado, setEstado] = useState<EstadoSolicitud>()
   const [observacion, setObservacion] = useState('')
   const [errorCodigo, setErrorCodigo] = useState<string>()
@@ -379,10 +382,10 @@ export function SeguimientoVisita() {
     <main className="min-h-dvh bg-bg px-5 pt-safe pb-10 font-sans text-sm leading-relaxed text-ink">
       <div className="mx-auto max-w-[40rem] pt-6 sm:pt-10">
         <Link
-          to="/"
+          to={retorno}
           className="inline-flex min-h-12 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"
         >
-          <ArrowLeft size={18} aria-hidden /><Texto>{" Volver a la portada"}</Texto></Link>
+          <ArrowLeft size={18} aria-hidden /><Texto>{retorno === '/' ? ' Volver a la portada' : ' Volver a mis visitas'}</Texto></Link>
         <article className="mt-4 flex flex-col gap-5 rounded-md border border-line bg-white p-5 sm:p-8">
           <header>
             <h1 className="text-2xl font-bold leading-tight text-navy"><Texto>{"Consultar mi solicitud"}</Texto></h1>

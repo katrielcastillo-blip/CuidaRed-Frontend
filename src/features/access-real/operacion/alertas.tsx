@@ -3,9 +3,10 @@ import { tr } from '@/i18n/traducir'
 /* Bandeja conectada de alertas y casos prioritarios · ID06, RF-04/05/18. © 2026 Equipo CuidaRed – INTEC. */
 import { avisar } from '@/domain/avisos'
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ChevronRight } from 'lucide-react'
+import { Bell, ChevronRight } from '@/components/icons'
 import { useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, Chip, Datum, IconTile, SelectField, type Tone } from '@/components/ui'
+import { Badge, Button, Card, Chip, Datum, IconTile, Segmented, SelectField, type Tone } from '@/components/ui'
+import { TableroSeguimiento } from './tablero-seguimiento'
 import { fechaHora } from '@/domain/dates'
 import { api, ApiError, type CuentaMe } from '../client'
 import { recibeAvisosDeAlertas } from '../cuentas-datos'
@@ -86,11 +87,11 @@ function ContextoAlerta({ alerta }: { alerta: Alerta }) {
   return <div className="grid gap-1 text-sm text-ink-2 wrap-anywhere"><p><span translate="no">{alerta.nombres} {alerta.apellidos}</span> <Texto>necesita </Texto><span translate="no">{contexto.nombre}</span>{contexto.cantidad !== null && <> · <span translate="no">{contexto.cantidad} {contexto.unidad_medida}</span></>}</p>{contexto.descripcion && <p className="whitespace-pre-line" translate="no">{contexto.descripcion}</p>}</div>
 }
 
-function TarjetaAlerta({ alerta, abrir, mostrarAdulto }: {
-  alerta: Alerta; abrir: (id: string) => void; mostrarAdulto?: boolean
+function TarjetaAlerta({ alerta, abrir, mostrarAdulto, tablero }: {
+  alerta: Alerta; abrir: (id: string) => void; mostrarAdulto?: boolean; tablero?: boolean
 }) {
   return (
-    <Card className="grid grid-cols-1 min-w-0 gap-3 sm:flex sm:items-start sm:justify-between">
+    <Card className={`grid grid-cols-1 min-w-0 gap-3 ${tablero ? '' : 'sm:flex sm:items-start sm:justify-between'}`}>
       <div className="flex min-w-0 flex-1 gap-3">
         <IconTile size={40}><Bell size={19} aria-hidden /></IconTile>
         <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
@@ -198,6 +199,7 @@ function Casos({ base, token, abrir, revision, adultoId }: PropsBandeja) {
 }
 
 function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial, adultoId }: PropsBandeja & { cuenta: CuentaMe; adultoInicial?: string }) {
+  const [vista, setVista] = useState<'lista' | 'tablero'>('lista')
   const puedeVerAdultos = cuenta.permisos.includes('adultos:ver')
   const [estado, fijarEstado] = useState('')
   const [tipo, fijarTipo] = useState('')
@@ -212,6 +214,7 @@ function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial, adu
     filters: { ...(estado && { estado }), ...(tipo && { tipo }), ...(adulto && { envejeciente_id: adulto }) },
   })
   return <section className="grid grid-cols-1 gap-3" aria-label={tr("Listado de alertas")}>
+    <Segmented label={tr('Vista de alertas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }]} value={vista} onChange={setVista} />
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <SelectField label={tr("Estado de la alerta")} value={estado} onChange={(event) => fijarEstado(event.currentTarget.value)}
         options={[{ value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, info]) => ({ value, label: info.nombre }))]} />
@@ -227,7 +230,10 @@ function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial, adu
     {adultos.datos && adultos.datos.meta.totalPages > 1 &&
       <Paginador pagina={adultos.pagina} total={adultos.datos.meta.totalPages} cambiar={adultos.cambiar} />}
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin alertas en este listado.' : undefined} />
-    {!!consulta.datos?.data.length && <ul className="grid grid-cols-1 gap-3">
+    {vista === 'tablero' && consulta.datos ? <TableroSeguimiento titulo="Tablero de alertas" items={consulta.datos.data}
+      columnas={Object.entries(ESTADOS).map(([codigo, e]) => ({ codigo, nombre: e.nombre, tono: e.tono }))}
+      estado={a => a.estado} id={a => a.alerta_envejeciente_id} render={a => <TarjetaAlerta alerta={a} abrir={abrir} mostrarAdulto tablero />} />
+    : !!consulta.datos?.data.length && <ul className="grid grid-cols-1 gap-3">
       {consulta.datos.data.map((alerta) => <li key={alerta.alerta_envejeciente_id}><TarjetaAlerta alerta={alerta} abrir={abrir} mostrarAdulto /></li>)}
     </ul>}
     {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}

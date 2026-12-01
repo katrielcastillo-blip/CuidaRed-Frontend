@@ -12,21 +12,41 @@ import { tr } from '@/i18n/traducir'
  * qué se puede hacer en cada petición.
  */
 import { avisar } from '@/domain/avisos'
-import { useEffect, useState } from 'react'
-import { Aviso, Badge, Button, ButtonLink, Datum } from '@/components/ui'
+import { useEffect, useRef, useState } from 'react'
+import { Aviso, Button, ButtonLink, Datum, Icono } from '@/components/ui'
 import { obtenerSuscripcion, type Suscripcion } from './api/cuentas'
 import { aceptarMembresia, rechazarMembresia } from './api/miembros'
 import type { CuentaMe } from './client'
 import { puedeConsultarSuscripcion, puedeGestionarMiembros, ROL_TEXTO, suscripcionTexto, TIPO_TEXTO } from './cuentas-datos'
 import { mensajeDeError } from './errores'
+import { ModalInvitacion } from './modal-invitacion'
 
 /* ───────────── Invitaciones pendientes ───────────── */
 
-export function InvitacionesPendientes({ pendientes, token, onResuelta }: { pendientes: CuentaMe[]; token: string; onResuelta: () => void }) {
+export function InvitacionesPendientes({ pendientes, token, onResuelta, cerradas, onCerrar }: {
+  pendientes: CuentaMe[]; token: string; onResuelta: () => void; cerradas?: string[]; onCerrar?: (ids: string[]) => void
+}) {
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [errores, setErrores] = useState<Record<string, string>>({})
-
-
+  const [cerradasLocales, setCerradasLocales] = useState<string[]>([])
+  const [resueltas, setResueltas] = useState<string[]>([])
+  const [seleccionada, seleccionar] = useState<string | null>(null)
+  const resumen = useRef<HTMLElement>(null)
+  const ocultas = cerradas ?? cerradasLocales
+  const disponibles = pendientes.filter(p => p.membresia_id && !resueltas.includes(p.membresia_id))
+  const invitacion = disponibles.find(p => p.membresia_id === seleccionada)
+    ?? disponibles.find(p => !ocultas.includes(p.membresia_id!))
+  const guardarCierre = (ids: string[]) => {
+    const nuevas = [...new Set([...ocultas, ...ids])]
+    setCerradasLocales(nuevas)
+    onCerrar?.(nuevas)
+  }
+  const cerrar = () => {
+    if (ocupada) return
+    guardarCierre(disponibles.map(p => p.membresia_id!))
+    seleccionar(null)
+    requestAnimationFrame(() => resumen.current?.querySelector('button')?.focus({ preventScroll: true }))
+  }
   const resolver = async (invitacion: CuentaMe, aceptar: boolean) => {
     const membresiaId = invitacion.membresia_id
     if (!membresiaId || ocupada) return
@@ -40,6 +60,9 @@ export function InvitacionesPendientes({ pendientes, token, onResuelta }: { pend
     try {
       if (aceptar) await aceptarMembresia(token, membresiaId)
       else await rechazarMembresia(token, membresiaId)
+      setResueltas(ids => [...ids, membresiaId])
+      guardarCierre([membresiaId])
+      seleccionar(null)
       avisar(
         aceptar
           ? `Aceptaste la invitación a ${invitacion.nombre}. Ya puedes trabajar en esa cuenta desde "Mis cuentas".`
@@ -53,32 +76,15 @@ export function InvitacionesPendientes({ pendientes, token, onResuelta }: { pend
     }
   }
 
-  if (pendientes.length === 0) return null
+  if (disponibles.length === 0) return null
   return (
-    <section aria-labelledby="titulo-invitaciones" className="flex flex-col gap-3" data-testid="invitaciones-pendientes">
-      <h2 id="titulo-invitaciones" className="text-seccion text-ink"><Texto>{"Invitaciones pendientes"}</Texto></h2>
-
-      <ul className="flex flex-col gap-3">
-        {pendientes.map((invitacion) => {
-          const id = invitacion.membresia_id!
-          const error = errores[id]
-          const trabajando = ocupada === id
-          return (
-            <li key={id} className="flex flex-col gap-3 rounded-md border border-navy bg-blue-100 p-4">
-              <p className="text-ink"><Texto>{"Te invitaron a "}</Texto><strong>{invitacion.nombre}</strong><Texto>{" como "}</Texto><strong>{tr(ROL_TEXTO[invitacion.rol])}</strong>
-              </p>
-              <Badge tone={invitacion.tipo === 'familia' ? 'info' : 'neutral'} className="self-start">
-                {tr(TIPO_TEXTO[invitacion.tipo])}
-              </Badge>
-              {error && <Aviso tipo="error">{tr(error)}</Aviso>}
-              <div className="grid grid-cols-2 gap-3">
-                <Button size="sm" loading={trabajando} disabled={!!ocupada} onClick={() => void resolver(invitacion, true)}><Texto>{"Aceptar"}</Texto></Button>
-                <Button size="sm" variant="outline" disabled={!!ocupada} onClick={() => void resolver(invitacion, false)}><Texto>{"Rechazar"}</Texto></Button>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+    <section ref={resumen} aria-label={tr('Invitaciones pendientes')} data-testid="resumen-invitaciones">
+      <Button variant="outline" size="sm" fullWidth aria-haspopup="dialog" aria-label={tr('Ver invitaciones pendientes')}
+        icon={<Icono nombre="mail" tamano={20} />} onClick={() => seleccionar(disponibles[0]!.membresia_id!)}>
+        <Texto>Ver invitaciones</Texto> <span className="ms-1 rounded-pill bg-blue-100 px-2 py-0.5 text-sm tabular-nums">{disponibles.length}</span>
+      </Button>
+      {invitacion && <ModalInvitacion key={invitacion.membresia_id} invitacion={invitacion} total={disponibles.length}
+        ocupada={!!ocupada} error={errores[invitacion.membresia_id!]} cerrar={cerrar} resolver={aceptar => { void resolver(invitacion, aceptar) }} />}
     </section>
   )
 }

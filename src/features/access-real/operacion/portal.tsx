@@ -6,7 +6,7 @@ import { tr } from '@/i18n/traducir'
  * es principal (barra superior + barra inferior + ayuda) y cuál secundaria (volver + título).
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
 import { MiembrosEnPanel } from '../miembros'
@@ -39,7 +39,7 @@ import { SolicitudesVisita } from './solicitudes-visita'
 import { SuscripcionCuenta } from './suscripcion'
 import { Visitas } from './visitas'
 
-export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones }) {
+export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitaciones }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones; invitaciones?: ReactNode }) {
   const { cuentaId, seccion = 'cuenta' } = useParams()
   const { key: navegacion, search } = useLocation()
   const navigate = useNavigate()
@@ -145,7 +145,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">
 
           {!actual && !suscripcion && !datosCuenta && <p role="alert" className="rounded-md border border-line-soft bg-surface p-4"><Texto>{"No tienes acceso a este módulo de la cuenta."}</Texto></p>}
-          {vista === 'cuenta' && <Inicio {...props} cuidadosPendientes={mostrarCuidados ? cuidadosPendientes : 0} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} />}
+          {vista === 'cuenta' && <>{invitaciones}<Inicio {...props} cuidadosPendientes={mostrarCuidados ? cuidadosPendientes : 0} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} /></>}
           {vista === 'miembros' && <MiembrosEnPanel token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />}
           {vista === 'configuracion' && <GestionCuenta {...props} vista="configuracion" actualizar={() => setRevision((n) => n + 1)} />}
           {vista === 'envejecientes' && <Envejecientes {...props} cola={cola} />}

@@ -68,6 +68,33 @@ test('el familiar solicita una visita futura y recibe el código sin controles d
   await page.getByRole('button', { name: 'Enviar solicitud', exact: true }).click()
   await expect(page.getByText('VIS-ABCD-EFGH', { exact: true })).toBeVisible()
   expect(estado.solicitud()).toMatchObject({ envejeciente_id: id, correo: 'laura@example.test', cantidad_visitantes: 1, hora_propuesta: '10:00', hora_fin_propuesta: '11:00' })
+  await page.getByRole('link', { name: 'Consultar mi solicitud', exact: true }).click()
+  await expect(page.getByLabel('Código de seguimiento', { exact: true })).toHaveValue('VIS-ABCD-EFGH')
+  await expect(page).toHaveURL(/\/solicitud-visita$/)
+  await page.getByRole('link', { name: 'Volver a mis visitas', exact: true }).click()
+  await expect(page).toHaveURL(`${raiz}/visitas`)
+})
+
+test('el familiar consulta una visita anterior sin crear otra solicitud y vuelve a su organización', async ({ page }, info) => {
+  const estado = await preparar(page, true)
+  let codigoConsultado: unknown
+  await page.route(`${API}/api/v1/publico/solicitudes-visita/consulta`, async route => {
+    codigoConsultado = route.request().postDataJSON().codigo
+    await route.fulfill({ json: { data: { organizacion: 'Fundación de Prueba', estado: 'autorizada', estado_texto: 'Autorizada', fecha: '2026-12-15', hora: '10:00', hora_fin_programada: '11:00', motivo_rechazo: null, puede_registrar_observacion: false, observacion: null } } })
+  })
+  await page.goto(raiz + '/visitas')
+  await expect(page.getByRole('heading', { name: '¿Ya enviaste una solicitud?' })).toBeVisible()
+  await page.getByRole('link', { name: 'Consultar mi visita', exact: true }).click()
+  await page.getByLabel('Código de seguimiento', { exact: true }).fill('VIS-ABCD-EFGH')
+  await page.getByRole('button', { name: 'Consultar solicitud', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Estado de tu solicitud' })).toBeVisible()
+  await expect(page.getByRole('status')).toContainText('Autorizada')
+  expect(codigoConsultado).toBe('VIS-ABCD-EFGH')
+  expect(estado.solicitud()).toBeUndefined()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('consulta-familiar.png'), fullPage: true, scale: 'css' })
+  await page.getByRole('link', { name: 'Volver a mis visitas', exact: true }).click()
+  await expect(page).toHaveURL(`${raiz}/visitas`)
 })
 
 test('la recurrencia conserva sus campos y se ajusta al móvil', async ({ page }, info) => {

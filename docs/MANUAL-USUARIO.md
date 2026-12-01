@@ -41,6 +41,14 @@ Este manual explica, paso a paso y sin tecnicismos, las tareas más comunes. Den
 3. **¿Olvidaste tu contraseña?** Toca *«¿Olvidaste tu contraseña?»*, escribe tu correo y usa el código que recibes para crear una nueva.
 4. Por seguridad, la sesión se cierra sola tras **30 minutos sin usar la app**. Vuelve a entrar con tu correo y contraseña.
 
+### 2.1 Una persona en varias cuentas
+
+Puedes usar el mismo correo y contraseña en una Familia y en una o varias Organizaciones. Cada cuenta conserva su propio rol y permisos. La persona responsable debe invitarte con el correo y la cédula que ya aparecen en **Mi perfil**; no debes crear otro usuario ni cambiar de correo.
+
+La invitación aparece automáticamente en un **modal centrado**, con nombre de la cuenta, tipo y rol. Toca **Aceptar** y abre **Mi cuenta → Mis cuentas** para seleccionar la cuenta en la que trabajarás. **Rechazar** declina la invitación; el icono **Cerrar** solo la guarda para después. Para reabrirla toca **Ver invitaciones** en Inicio o Mi cuenta. Al volver a Inicio se muestran las opciones de la cuenta seleccionada. Por ejemplo, puedes ser Cuidador en una Familia y Coordinador en una Organización; las funciones de la Organización no se transfieren a la Familia.
+
+Si aparece un aviso de que correo y cédula no coinciden, comprueba ambos datos con la persona invitada. Puedes pegar la cédula con guiones; el formulario guarda los once dígitos. Si ambos datos son correctos, pide a soporte que revise el estado del usuario. Una invitación ya pendiente o una membresía activa en **la misma cuenta** se debe gestionar desde Miembros, no duplicar.
+
 ## 3. La pantalla, parte por parte
 
 - **Barra superior (blanca):** a la izquierda el logo de CuidaRed; a la derecha tu **nombre y rol**. En el centro, el **indicador de conexión**:
@@ -211,6 +219,8 @@ Desde el perfil puedes **editar** los datos, **asignar voluntarios**, hacer la *
 
 ### 6.4 Programar visitas
 
+En **Visitas**, alterna **Listado / Calendario**. El calendario ofrece **Día, Semana y Mes**, navegación anterior/siguiente, **Hoy**, una fecha y filtro por estado. Cada cita muestra su horario y estado; las citas simultáneas aparecen lado a lado. Toca una para abrir su detalle y realizar las acciones que permite tu rol. Al volver se conservan la fecha, la vista y el estado seleccionado. En móvil se abre inicialmente el día; semana y mes permiten desplazarte dentro del calendario sin ensanchar la pantalla.
+
 En una **Organización**, Administrador y Coordinador pueden programar, revisar solicitudes y confirmar su realización.
 
 1. Abre **Visitas → Programar visita**. Identifica a la **persona/familiar** o **institución/grupo** que visitará. Registra el contacto responsable y su correo. Para grupos incluye entidad, tipo, cantidad y actividad o aporte previsto.
@@ -221,6 +231,8 @@ En una **Organización**, Administrador y Coordinador pueden programar, revisar 
 6. En una actividad institucional identifica únicamente a los adultos que realmente participaron. Dejarla sin participantes individuales conserva la actividad institucional sin reiniciar los contadores de todos los expedientes.
 
 Las fotografías y observaciones externas aparecen separadas del informe del equipo en el detalle. Las evidencias internas pendientes de revisión deben ser validadas por Coordinador antes de confirmar el cierre. El registro de campo conserva su captura offline; programar, autorizar, confirmar y adjuntar archivos requieren conexión.
+
+**Familiar responsable dentro de una Organización:** en **Visitas** puedes proponer un horario para un adulto autorizado. Si ya enviaste una solicitud, toca **Consultar mi visita** e ingresa tu código para revisar la aprobación, rechazo o cambio de horario. No necesitas enviar otra solicitud. Después de un envío nuevo, **Consultar mi solicitud** abre el seguimiento con el código precargado; **Volver a mis visitas** regresa a la misma organización. Las cuentas de tipo Familia conservan la exclusión del módulo operativo de Visitas.
 
 ![Programar visita](manual/img/14-programar-visita.png)
 
@@ -362,3 +374,20 @@ Ambas preferencias se guardan en este navegador y se conservan al recargar o cer
 **Cédula del adulto.** En el primer paso del registro escribe los 11 dígitos; el campo coloca los guiones como `000-0000000-0`. También puedes pegar el número. El formato no equivale a una verificación de identidad ante la JCE.
 
 **Otra condición.** En el paso **Ubicación y cuidado**, marca **Otro** y describe la condición o apoyo necesario. La descripción es obligatoria al marcar esta opción y admite entre 3 y 200 caracteres. Puedes seleccionar también las otras condiciones. La descripción y las notas adicionales comparten un máximo de 500 caracteres; se conservan al volver al paso anterior y se muestran en la condición general del expediente.
+
+## 12. Agenda: organizar y atender pendientes
+
+En **Agenda**, el resumen corresponde a los pendientes de toda la cuenta. El selector **Filtrar por adulto mayor** limita los registros de las pestañas a las personas que tu rol puede consultar. Selecciona **Todos los adultos** para quitar ese filtro.
+
+| Pestaña | Vistas y filtros | Cómo atender un registro |
+|---|---|---|
+| **Medicamentos y cuidados** | Listado, tablero o calendario; fecha y estado del cuidado. El listado inicia en los cuidados pendientes de hoy; **Ver todas las fechas** incluye otros días. | Abre **Ver detalle** o toca el evento del calendario. Consulta la indicación y sus imágenes; **Registrar constancia** permite indicar si se realizó, escribir una observación y adjuntar imágenes. Cada constancia corresponde a una sola atención programada. La coordinación habilitada puede revisar lo registrado. |
+| **Tareas** | Listado, tablero o calendario; estado, fecha y, para quien gestiona, cuidador. | Abre **Ver detalle** o toca el evento. Conservas las opciones de iniciar, completar, editar, cancelar y gestionar evidencias según tu permiso y el estado de la tarea. Si exige evidencia validada, esa validación sigue siendo necesaria para completarla. |
+| **Necesidades** | Listado o tablero; estado, categoría, prioridad y orden. | Abre la necesidad para consultar sus indicaciones, responsable, imágenes y seguimiento. Cambia su estado desde el detalle si tu rol lo permite. Los cuidados recurrentes se registran por separado, sin cerrar toda la necesidad al completar una sola atención. |
+| **Alertas** | Listado o tablero; estado y tipo de alerta. | Abre la alerta y, según tu permiso, inicia su atención o resuélvela con la acción tomada y las imágenes de respaldo. |
+
+**Usar el calendario.** Selecciona día, semana o mes. Las horas corresponden a República Dominicana, aunque el dispositivo tenga otra zona horaria. Las tareas sin hora aparecen en **Sin hora fija**. Cuando una tarea o cuidado solo tiene hora de inicio, el bloque visual no establece una duración ni modifica lo programado. En la vista mensual, toca el número del día o **Ver más** para ampliar ese día.
+
+**Leer el tablero.** Las columnas agrupan los registros de la página actual por estado y respetan los filtros. Abre el detalle para hacer cambios. Si existen varias páginas, usa **Anterior / Siguiente** para consultar los demás registros. El calendario también indica cuántos eventos del período están en la página actual.
+
+El detalle del cuidado se abre en un diálogo que puedes cerrar con su icono o con Escape; conserva la vista y los filtros. Solo puedes registrar un cuidado cuando llega su hora y el servidor autoriza esa acción. Guardar constancias, resolver alertas, completar tareas y subir imágenes requieren conexión. La captura de campo de visitas conserva su funcionamiento sin conexión y su sincronización existente.

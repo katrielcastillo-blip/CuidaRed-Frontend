@@ -18,6 +18,8 @@ import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos
 import type { AdultoNombre, Candidato, OperacionProps } from './visitas'
 import { Evidencias } from './visitas-evidencias'
 import { fechaDominicana } from './visitas-fechas'
+import { CalendarioOperativo } from './calendario-operativo'
+import { usePeriodoCalendario } from './calendario-periodo'
 
 interface Tarea {
   tarea_id: string
@@ -253,7 +255,8 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
   const [cuidadorFiltro, setCuidadorFiltro] = useState<Opcion>()
   const [alcanceCancelacion, setAlcanceCancelacion] = useState<Alcance>('esta')
 
-  const [vistaTareas, setVistaTareas] = useState<'lista' | 'tablero'>('lista')
+  const [vistaTareas, setVistaTareas] = useState<'lista' | 'tablero' | 'calendario'>('lista')
+  const periodo = usePeriodoCalendario()
   const enLinea = useConexionReal()
   const gestionar = cuenta.permisos.includes('agenda:gestionar')
   const ejecutar = cuenta.permisos.includes('agenda:ejecutar')
@@ -263,7 +266,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
   const nueva = panel === 'nueva' && gestionar
   const enListado = !id && !nueva
   const listado = usePagina<Tarea>(enListado ? `${base}/tareas` : null, token, revision, { filters: {
-    ...(fecha ? { desde: fecha, hasta: fecha } : {}), ...(estado ? { estado } : {}),
+    ...(vistaTareas === 'calendario' ? { desde: periodo.desde, hasta: periodo.hasta } : fecha ? { desde: fecha, hasta: fecha } : {}), ...(estado ? { estado } : {}),
     ...((adultoId ?? adultoFiltro?.value) ? { envejeciente_id: adultoId ?? adultoFiltro?.value } : {}), ...(cuidadorFiltro ? { cuidador_id: cuidadorFiltro.value } : {}),
   } })
   const adultos = usePagina<AdultoNombre>(enListado && gestionar ? `${base}/envejecientes` : null, token)
@@ -293,7 +296,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
         <h2 className="text-xl font-bold"><Texto>{"Agenda de cuidado"}</Texto></h2>
         {gestionar && <Button size="sm" disabled={!enLinea} icon={<CalendarPlus size={20} aria-hidden />} onClick={() => setParams({ accion: 'nueva' })}><Texto>{"Nueva tarea"}</Texto></Button>}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted"><Texto>{"Organiza el cuidado y abre cada tarea para registrar su avance."}</Texto></p><div className="max-w-full shrink-0 [&_[role=tablist]]:flex-wrap [&_[role=tab]]:flex-none [&_[role=tab]]:whitespace-nowrap"><Segmented label={tr("Vista de tareas")} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }]} value={vistaTareas} onChange={setVistaTareas} /></div></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted"><Texto>{"Organiza el cuidado y abre cada tarea para registrar su avance."}</Texto></p><div className="max-w-full shrink-0 [&_[role=tablist]]:flex-wrap [&_[role=tab]]:flex-none [&_[role=tab]]:whitespace-nowrap"><Segmented label={tr("Vista de tareas")} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }, { value: 'calendario', label: 'Calendario' }]} value={vistaTareas} onChange={setVistaTareas} /></div></div>
       <details open={vistaTareas === 'lista'} className="rounded-card border border-line-soft bg-white p-4 [&>div]:border-0 [&>div]:p-0 [&>div]:shadow-none">
       <summary className="flex min-h-12 cursor-pointer items-center font-semibold text-navy"><Texto>{"Filtros de la agenda"}</Texto></summary>
       <Card className="grid gap-3 bg-bg">
@@ -304,10 +307,10 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
           }}><Texto>{"Limpiar filtros"}</Texto></Button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-2">
+          {vistaTareas !== 'calendario' && <div className="grid gap-2">
             <TextField label={tr("Fecha programada")} type="date" value={fecha} onChange={(evento) => setFecha(evento.currentTarget.value)} />
             <Button variant="light" size="sm" icon={<CalendarDays size={18} aria-hidden />} onClick={() => setFecha(fechaDominicana())}><Texto>{"Hoy"}</Texto></Button>
-          </div>
+          </div>}
           <SelectField label={tr("Estado")} value={estado} onChange={(evento) => setEstado(evento.currentTarget.value)} options={[
             { value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, dato]) => ({ value, label: dato.texto })),
           ]} />
@@ -321,6 +324,9 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay tareas para estos filtros.' : undefined} />
       {listado.datos && listado.datos.meta.total > 0 && <p className="text-sm font-semibold text-muted" role="status">{tr(listado.datos.meta.total)} {tr(listado.datos.meta.total === 1 ? 'tarea' : 'tareas')}</p>}
       {vistaTareas === 'lista' ? <div className="grid gap-3">{listado.datos?.data.map(item => <TarjetaTarea key={item.tarea_id} tarea={item} abrir={() => abrir(item.tarea_id)} />)}</div>
+        : vistaTareas === 'calendario' ? <CalendarioOperativo periodo={periodo} titulo="Calendario de tareas" etiqueta="Horario de tareas" nombreEvento="Abrir tarea" abrir={abrir} total={listado.datos?.meta.total}
+          eventos={(listado.datos?.data ?? []).map(t => ({ id: t.tarea_id, fecha: t.fecha_programada, hora: t.hora_programada, titulo: t.titulo,
+            subtitulo: t.envejeciente_nombre, estado: ESTADOS[t.estado].texto, tono: ESTADOS[t.estado].tono }))} />
         : listado.datos && <><p className="text-sm text-muted"><Texto>{"El tablero agrupa las tareas de esta página y respeta los filtros seleccionados."}</Texto></p><div className="grid min-w-0 items-start gap-4 md:grid-cols-2 lg:grid-cols-4" aria-label={tr("Tablero de tareas")}>
           {Object.entries(ESTADOS).map(([codigo, dato]) => {
             const tareas = listado.datos?.data.filter(item => item.estado === codigo) ?? []

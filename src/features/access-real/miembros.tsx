@@ -378,12 +378,13 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
         <div className="grid gap-3">
           <h2 id="agregar-miembro" className="text-2xl font-bold"><Texto>{"Agregar miembro"}</Texto></h2>
           <p className="text-ink-2"><Texto>{"Ingresa los datos para invitar a una persona a "}</Texto>{cuenta.nombre}<Texto>{". Podrá ver la cuenta cuando acepte la invitación."}</Texto></p>
+          <p className="rounded-md border border-line-soft bg-blue-100 p-3 text-sm text-ink-2"><Texto>Puedes invitar a un correo que ya usa CuidaRed en otras cuentas. Conserva el mismo correo y cédula; el rol que elijas se aplicará solo a esta cuenta.</Texto></p>
         </div>
         <form ref={formulario} className="grid gap-5" onSubmit={(e) => void enviar(e)} noValidate>
           <TextField id="invitar-nombres" label={tr("Nombres de la persona")} required maxLength={100} autoComplete="off" placeholder={tr("Nombres")} value={invitacion.nombres} error={errores.nombres} onChange={(e) => cambiar('nombres', e.target.value)} />
           <TextField id="invitar-apellidos" label={tr("Apellidos de la persona")} required maxLength={100} autoComplete="off" placeholder={tr("Apellidos")} value={invitacion.apellidos} error={errores.apellidos} onChange={(e) => cambiar('apellidos', e.target.value)} />
           <TextField id="invitar-correo" label={tr("Correo electrónico de la persona")} required type="email" maxLength={254} autoComplete="off" placeholder="ejemplo@correo.com" value={invitacion.correo} error={errores.correo} onChange={(e) => cambiar('correo', e.target.value)} />
-          <TextField id="invitar-cedula" label={tr("Cédula de la persona")} required inputMode="numeric" autoComplete="off" placeholder={tr("11 dígitos")} value={invitacion.cedula} error={errores.cedula} hint={tr("Escríbela sin guiones. Si la persona ya tiene perfil, debe coincidir con el registro.")} onChange={(e) => cambiar('cedula', e.target.value.replace(/\D/g, '').slice(0, 11))} />
+          <TextField id="invitar-cedula" label={tr("Cédula de la persona")} required inputMode="numeric" autoComplete="off" placeholder={tr("11 dígitos")} value={invitacion.cedula} error={errores.cedula} hint={tr("Si ya usa CuidaRed, pídele la cédula que aparece en Mi perfil. Puedes pegarla con guiones.")} onChange={(e) => cambiar('cedula', e.target.value.replace(/\D/g, '').slice(0, 11))} />
           <SelectField id="invitar-rol" label={tr("Rol en la cuenta")} required placeholder={tr("Selecciona un rol")} options={rolesDelTipo(cuenta.tipo).map((rol) => ({ value: rol, label: ROL_TEXTO[rol] }))} value={invitacion.rol} error={tr(errores.rol)} onChange={(e) => cambiar('rol', e.target.value)} />
           {familiarOrganizacion && <fieldset id="invitar-adultos" tabIndex={-1} className="grid gap-3 rounded-md border border-line-soft p-4">
             <legend className="px-1 font-semibold"><Texto>Adultos autorizados para este familiar</Texto></legend>

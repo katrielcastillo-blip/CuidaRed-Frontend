@@ -427,12 +427,16 @@ export async function iniciarSesion(page: Page, correo: string) {
   await page.getByLabel(/^Correo electrónico/).fill(correo)
   await page.getByLabel(/^Contraseña/).fill(CLAVE)
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Mi cuenta', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mi cuenta', exact: true }).or(page.getByRole('dialog', { name: 'Invitación a una cuenta', exact: true })).first()).toBeVisible()
 }
 
 export async function iniciarSesionEnMiCuenta(page: Page, correo: string) {
   await iniciarSesion(page, correo)
+  const invitacion = page.getByRole('dialog', { name: 'Invitación a una cuenta', exact: true })
+  if (await invitacion.isVisible()) await invitacion.getByRole('button', { name: 'Cerrar invitación', exact: true }).click()
   await page.getByRole('link', { name: 'Mi cuenta', exact: true }).click()
+  // Un perfil puede ser el primer lugar donde se monta la invitación (cuentas de fixtures sin ruta operativa).
+  if (await invitacion.isVisible()) await invitacion.getByRole('button', { name: 'Cerrar invitación', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Mis cuentas' })).toBeVisible()
   const resumen = page.getByText('Suscripción y acceso', { exact: true })
   if (await resumen.count()) await resumen.click()

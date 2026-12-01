@@ -7,7 +7,8 @@ import { tr } from '@/i18n/traducir'
 import { avisar } from '@/domain/avisos'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, HandHelping, Plus } from '@/components/icons'
-import { Badge, Button, Card, Datum, IconTile, SelectField, TextareaField, type Tone } from '@/components/ui'
+import { Badge, Button, Card, Datum, IconTile, Segmented, SelectField, TextareaField, type Tone } from '@/components/ui'
+import { TableroSeguimiento } from './tablero-seguimiento'
 import { fechaHora } from '@/domain/dates'
 import { api } from '../client'
 import type { ColaOperaciones } from './cola-operaciones'
@@ -201,12 +202,12 @@ function DetalleNecesidad({ base, token, cuenta, usuarioId, id, reciente, cola, 
   </>
 }
 
-function TarjetaNecesidad({ necesidad, abrir }: { necesidad: Necesidad; abrir: (id: string) => void }) {
+function TarjetaNecesidad({ necesidad, abrir, tablero = false }: { necesidad: Necesidad; abrir: (id: string) => void; tablero?: boolean }) {
   return (
-    <Card className="grid h-full min-w-0 grid-cols-1 gap-3 sm:flex sm:items-start sm:justify-between">
+    <Card className={`grid h-full min-w-0 grid-cols-1 content-start gap-3 ${tablero ? '' : 'sm:flex sm:items-start sm:justify-between'}`}>
       <div className="flex min-w-0 flex-1 items-start gap-3">
         <IconTile size={40}><HandHelping size={20} aria-hidden /></IconTile>
-        <div className="grid grid-cols-1 min-w-0 gap-1">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
           <p className="text-xs text-muted wrap-anywhere">{tr(necesidad.tipo_necesidad_nombre)}</p>
           <h3 className="font-semibold text-ink wrap-anywhere">{tr(necesidad.necesidad_nombre)}</h3>
           <p className="text-sm text-ink-2 wrap-anywhere">{tr(necesidad.envejeciente_nombre)}</p>
@@ -281,6 +282,7 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
   adultoId?: string; abrir: (necesidad: Necesidad) => void; revision: number
 }) {
   const [estado, fijarEstado] = useState('activas')
+  const [vista, setVista] = useState<'lista' | 'tablero'>('lista')
   const [prioridad, fijarPrioridad] = useState('')
   const [tipo, fijarTipo] = useState('')
   const [orden, fijarOrden] = useState('-fecha_necesidad')
@@ -297,6 +299,7 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
   })
 
   return <section className="grid grid-cols-1 gap-3" aria-label={tr("Listado de necesidades")}>
+    <Segmented label={tr('Vista de necesidades')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }]} value={vista} onChange={setVista} />
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <SelectField label={tr("Estado de la necesidad")} value={estado} onChange={(event) => fijarEstado(event.currentTarget.value)}
         options={[{ value: 'activas', label: 'Activas' }, { value: '', label: 'Todos los estados' }, ...OPCIONES_ESTADO]} />
@@ -308,7 +311,10 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
         options={[{ value: '-fecha_necesidad', label: 'Más recientes primero' }, { value: 'prioridad', label: 'Mayor prioridad primero' }]} />
     </div>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin necesidades que coincidan con los filtros.' : undefined} />
-    {!!consulta.datos?.data.length && <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+    {vista === 'tablero' && consulta.datos ? <TableroSeguimiento titulo="Tablero de necesidades" items={consulta.datos.data}
+      columnas={Object.entries(ESTADOS).map(([codigo, e]) => ({ codigo, nombre: e.nombre, tono: e.tono }))}
+      estado={n => n.estado} id={n => n.envejeciente_necesidad_id} render={n => <TarjetaNecesidad necesidad={n} tablero abrir={() => abrir(n)} />} />
+    : !!consulta.datos?.data.length && <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {consulta.datos.data.map((necesidad) => <li key={necesidad.envejeciente_necesidad_id} className="min-w-0">
         <TarjetaNecesidad necesidad={necesidad} abrir={() => abrir(necesidad)} />
       </li>)}

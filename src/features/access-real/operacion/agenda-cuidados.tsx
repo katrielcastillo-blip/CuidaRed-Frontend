@@ -5,7 +5,7 @@ import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 import { avisar } from '@/domain/avisos'
 import { fechaHora } from '@/domain/dates'
-import { Aviso, Badge, Button, Card, Segmented, SelectField, TextField, TextareaField } from '@/components/ui'
+import { Aviso, Badge, Button, Segmented, SelectField, TextField, TextareaField } from '@/components/ui'
 import { api } from '../client'
 import { EVENTO_CAMBIO_CUENTA } from '../eventos-cuenta'
 import { AgendaTareas } from './agenda'
@@ -17,10 +17,21 @@ import type { ColaOperaciones } from './cola-operaciones'
 import { Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
 import type { AdultoNombre, OperacionProps } from './visitas'
 import { fechaDominicana } from './visitas-fechas'
+import { CalendarioOperativo } from './calendario-operativo'
+import { usePeriodoCalendario } from './calendario-periodo'
+import { TableroSeguimiento } from './tablero-seguimiento'
+import { PanelSeguimiento } from './panel-seguimiento'
 
 type Vista = 'administraciones' | 'tareas' | 'necesidades' | 'alertas'
 const ESTADOS = { pendiente: 'Pendiente', realizada: 'Realizada', omitida: 'No realizada', cancelada: 'Cancelada' }
 const REVISIONES = { sin_revision: 'Sin revisión', validada: 'Revisada', observada: 'Con observaciones' }
+const tonoCuidado = (estado: string) => estado === 'pendiente' ? 'warning' as const : estado === 'realizada' ? 'success' as const : 'neutral' as const
+// El API guarda UTC; el calendario representa el día y la hora reales de República Dominicana.
+function horarioCuidado(utc: string) {
+  const partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(utc))
+  const valor = (tipo: string) => partes.find(p => p.type === tipo)?.value
+  return { fecha: `${valor('year')}-${valor('month')}-${valor('day')}`, hora: `${valor('hour')}:${valor('minute')}` }
+}
 
 function Constancia({ item, revisar, props, cerrar, guardado }: { item: OcurrenciaCuidado; revisar: boolean; props: OperacionProps; cerrar: () => void; guardado: () => void }) {
   const [resultado, setResultado] = useState('')
@@ -48,52 +59,72 @@ function Administraciones({ props, adultoId, revision, cambio }: { props: Operac
   useEffect(() => { const timer = window.setInterval(() => setAhora(Date.now()), 30_000); return () => window.clearInterval(timer) }, [])
   const [fecha, setFecha] = useState(fechaDominicana())
   const [estado, setEstado] = useState('pendiente')
+  const [vista, setVista] = useState<'lista' | 'tablero' | 'calendario'>('lista')
+  const periodo = usePeriodoCalendario(fecha || fechaDominicana(), setFecha)
   const [seleccion, setSeleccion] = useState<{ item: OcurrenciaCuidado; revisar?: boolean; ver?: boolean }>()
+  const [adultoAnterior, setAdultoAnterior] = useState(adultoId)
+  if (adultoAnterior !== adultoId) { setAdultoAnterior(adultoId); setSeleccion(undefined) }
   const enLinea = useConexionReal()
   const consulta = usePagina<OcurrenciaCuidado>(`${props.base}/cuidados/agenda`, props.token, revision, { filters: {
-    ...(adultoId && { envejeciente_id: adultoId }), ...(fecha && { desde: fecha, hasta: fecha }), ...(estado && { estado }),
+    ...(adultoId && { envejeciente_id: adultoId }), ...(vista === 'calendario' ? { desde: periodo.desde, hasta: periodo.hasta } : fecha ? { desde: fecha, hasta: fecha } : {}), ...(estado && { estado }),
   } })
+  const tarjeta = (item: OcurrenciaCuidado) => {
+    const debido = new Date(item.fecha_programada).getTime() <= ahora
+    return <article className={`grid min-w-0 gap-3 rounded-card border border-line-soft bg-surface p-4 ${vista === 'lista' ? 'sm:grid-cols-[minmax(0,1fr)_auto]' : ''}`}>
+      <div className="grid min-w-0 gap-1"><p className="text-sm text-muted" translate="no">{item.adulto}</p><h3 className="font-bold text-ink wrap-anywhere" translate="no">{item.titulo}</h3>
+        <p className="text-sm text-ink-2">{tr(item.necesidad_nombre)}</p>
+        <time dateTime={item.fecha_programada} className="text-sm font-semibold text-navy">{fechaHora(item.fecha_programada)}</time>
+        {item.cantidad !== null && <p className="text-sm text-ink-2"><Texto>Cantidad indicada: </Texto><span translate="no">{item.cantidad} {item.unidad_medida}</span></p>}
+        {item.frecuencia_uso && <p className="text-sm text-ink-2 wrap-anywhere" translate="no">{item.frecuencia_uso}</p>}
+        <p className="text-sm text-muted"><Texto>Responsable: </Texto><span translate="no">{item.responsable}</span></p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 self-start"><Badge tone={tonoCuidado(item.estado)}>{tr(ESTADOS[item.estado])}</Badge>
+        {item.estado !== 'pendiente' && item.estado !== 'cancelada' && <Badge tone={item.revision === 'observada' ? 'warning' : 'neutral'}>{tr(REVISIONES[item.revision])}</Badge>}
+      </div>
+      <div className={`flex flex-wrap gap-2 ${vista === 'lista' ? 'sm:col-span-2' : ''}`}>
+        {item.puede_registrar && <Button size="sm" disabled={!enLinea || !debido} onClick={() => setSeleccion({ item })}><Texto>Registrar constancia</Texto></Button>}
+        {item.puede_revisar && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => setSeleccion({ item, revisar: true })}><Texto>Revisar constancia</Texto></Button>}
+        <Button size="sm" variant="ghost" onClick={() => setSeleccion({ item, ver: true })}><Texto>Ver detalle</Texto></Button>
+      </div>
+      {item.puede_registrar && !debido && <p className={`text-sm text-muted ${vista === 'lista' ? 'sm:col-span-2' : ''}`}><Texto>El registro se habilita al llegar la hora programada.</Texto></p>}
+    </article>
+  }
   return <section className="grid min-w-0 gap-4" aria-label={tr('Medicamentos y cuidados programados')}>
+    <div className="[&_[role=tablist]]:flex-wrap"><Segmented label={tr('Vista de cuidados')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }, { value: 'calendario', label: 'Calendario' }]} value={vista} onChange={setVista} /></div>
     <div className="grid gap-3 rounded-md border border-line-soft bg-surface p-4 sm:grid-cols-2">
-      <TextField type="date" label={tr('Fecha del cuidado')} value={fecha} onChange={e => { setFecha(e.target.value); setSeleccion(undefined) }} />
+      {vista !== 'calendario' && <TextField type="date" label={tr('Fecha del cuidado')} value={fecha} onChange={e => { setFecha(e.target.value); setSeleccion(undefined) }} />}
       <SelectField label={tr('Estado del cuidado')} value={estado} onChange={e => { setEstado(e.target.value); setSeleccion(undefined) }} options={[{ value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, label]) => ({ value, label }))]} />
-      <div className="flex flex-wrap gap-2 sm:col-span-2"><Button variant="outline" size="sm" onClick={() => setFecha(fechaDominicana())}><Texto>Hoy</Texto></Button><Button variant="ghost" size="sm" onClick={() => setFecha('')}><Texto>Ver todas las fechas</Texto></Button></div>
+      {vista !== 'calendario' && <div className="flex flex-wrap gap-2 sm:col-span-2"><Button variant="outline" size="sm" onClick={() => setFecha(fechaDominicana())}><Texto>Hoy</Texto></Button><Button variant="ghost" size="sm" onClick={() => setFecha('')}><Texto>Ver todas las fechas</Texto></Button></div>}
     </div>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'No hay cuidados para estos filtros.' : undefined} />
-    {!!consulta.datos?.data.length && <ol className="grid gap-3">{consulta.datos.data.map(item => {
-      const debido = new Date(item.fecha_programada).getTime() <= ahora
-      return <li key={item.cuidado_ocurrencia_id} className="min-w-0"><article className="grid min-w-0 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="grid min-w-0 gap-1"><p className="text-sm text-muted" translate="no">{item.adulto}</p><h3 className="font-bold text-ink wrap-anywhere" translate="no">{item.titulo}</h3>
-          <p className="text-sm text-ink-2">{tr(item.necesidad_nombre)}</p>
-          {item.descripcion && <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere" translate="no">{item.descripcion}</p>}
-          <time dateTime={item.fecha_programada} className="text-sm font-semibold text-navy">{fechaHora(item.fecha_programada)}</time>
-          {item.cantidad !== null && <p className="text-sm text-ink-2"><Texto>Cantidad indicada: </Texto><span translate="no">{item.cantidad} {item.unidad_medida}</span></p>}
-          {item.frecuencia_uso && <p className="text-sm text-ink-2 wrap-anywhere" translate="no">{item.frecuencia_uso}</p>}
-          <p className="text-sm text-muted"><Texto>Responsable: </Texto><span translate="no">{item.responsable}</span></p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 self-start sm:justify-end"><Badge tone={item.estado === 'pendiente' ? 'warning' : item.estado === 'realizada' ? 'success' : 'neutral'}>{tr(ESTADOS[item.estado])}</Badge>
-          {item.estado !== 'pendiente' && item.estado !== 'cancelada' && <Badge tone={item.revision === 'observada' ? 'warning' : 'neutral'}>{tr(REVISIONES[item.revision])}</Badge>}
-        </div>
-        <div className="flex flex-wrap gap-2 sm:col-span-2">
-          {item.puede_registrar && <Button size="sm" disabled={!enLinea || !debido} onClick={() => setSeleccion({ item })}><Texto>Registrar constancia</Texto></Button>}
-          {item.puede_revisar && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => setSeleccion({ item, revisar: true })}><Texto>Revisar constancia</Texto></Button>}
-          <Button size="sm" variant="ghost" onClick={() => setSeleccion({ item, ver: true })}><Texto>Ver detalle</Texto></Button>
-        </div>
-        {item.puede_registrar && !debido && <p className="text-sm text-muted sm:col-span-2"><Texto>El registro se habilita al llegar la hora programada.</Texto></p>}
-      </article></li>
-    })}</ol>}
+    {vista === 'calendario' ? <CalendarioOperativo periodo={periodo} titulo="Calendario de cuidados" etiqueta="Horario de cuidados" nombreEvento="Abrir cuidado" total={consulta.datos?.meta.total}
+      abrir={id => { const item = consulta.datos?.data.find(i => i.cuidado_ocurrencia_id === id); if (item) setSeleccion({ item, ver: true }) }}
+      eventos={(consulta.datos?.data ?? []).map(i => ({ id: i.cuidado_ocurrencia_id, ...horarioCuidado(i.fecha_programada), titulo: i.titulo, subtitulo: i.adulto, estado: ESTADOS[i.estado], tono: tonoCuidado(i.estado) }))} />
+    : vista === 'tablero' && consulta.datos ? <TableroSeguimiento titulo="Tablero de cuidados" items={consulta.datos.data}
+      columnas={Object.entries(ESTADOS).map(([codigo, nombre]) => ({ codigo, nombre, tono: tonoCuidado(codigo) }))}
+      estado={i => i.estado} id={i => i.cuidado_ocurrencia_id} render={tarjeta} />
+    : !!consulta.datos?.data.length && <ol className="grid gap-3">{consulta.datos.data.map(i => <li key={i.cuidado_ocurrencia_id} className="min-w-0">{tarjeta(i)}</li>)}</ol>}
     {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}
-    {seleccion && <Card className="grid gap-4">
-      {seleccion.ver ? <><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold"><Texto>Detalle del cuidado</Texto></h3><Button size="sm" variant="ghost" onClick={() => setSeleccion(undefined)}><Texto>Cerrar detalle</Texto></Button></div>
+    {seleccion && <PanelSeguimiento titulo={seleccion.ver ? 'Detalle del cuidado' : seleccion.revisar ? 'Revisar constancia' : 'Registrar constancia'} cerrar={() => setSeleccion(undefined)}>
+      {seleccion.ver ? <>
         <p translate="no">{seleccion.item.adulto} · {seleccion.item.titulo}</p>
+        <time dateTime={seleccion.item.fecha_programada} className="text-sm font-semibold">{fechaHora(seleccion.item.fecha_programada)}</time>
+        <Badge tone={tonoCuidado(seleccion.item.estado)}>{tr(ESTADOS[seleccion.item.estado])}</Badge>
+        {seleccion.item.descripcion && <p className="whitespace-pre-line text-sm wrap-anywhere" translate="no">{seleccion.item.descripcion}</p>}
+        {seleccion.item.cantidad !== null && <p className="text-sm"><Texto>Cantidad indicada: </Texto><span translate="no">{seleccion.item.cantidad} {seleccion.item.unidad_medida}</span></p>}
+        {seleccion.item.frecuencia_uso && <p className="text-sm wrap-anywhere" translate="no">{seleccion.item.frecuencia_uso}</p>}
+        <p className="text-sm"><Texto>Responsable: </Texto><span translate="no">{seleccion.item.responsable}</span></p>
         {seleccion.item.observacion && <p className="whitespace-pre-line text-sm text-ink-2 wrap-anywhere" translate="no">{seleccion.item.observacion}</p>}
         {seleccion.item.registrado_en && <p className="text-sm text-muted"><Texto>Registrada: </Texto>{fechaHora(seleccion.item.registrado_en)}</p>}
         {seleccion.item.registrado_por_nombre && <p className="text-sm text-muted"><Texto>Registrada por: </Texto><span translate="no">{seleccion.item.registrado_por_nombre}</span></p>}
         {seleccion.item.revisado_por_nombre && <p className="text-sm text-muted"><Texto>Revisada por: </Texto><span translate="no">{seleccion.item.revisado_por_nombre}</span></p>}
         {seleccion.item.observacion_revision && <Aviso tipo="info"><span translate="no">{seleccion.item.observacion_revision}</span></Aviso>}
         <AdjuntosCuidado base={props.base} token={props.token} tipo="administracion" referencia={seleccion.item.cuidado_ocurrencia_id} />
+        {seleccion.item.puede_registrar && <Button disabled={!enLinea || new Date(seleccion.item.fecha_programada).getTime() > ahora} onClick={() => setSeleccion({ item: seleccion.item })}><Texto>Registrar constancia</Texto></Button>}
+        {seleccion.item.puede_registrar && new Date(seleccion.item.fecha_programada).getTime() > ahora && <p className="text-sm text-muted"><Texto>El registro se habilita al llegar la hora programada.</Texto></p>}
+        {seleccion.item.puede_revisar && <Button variant="outline" disabled={!enLinea} onClick={() => setSeleccion({ item: seleccion.item, revisar: true })}><Texto>Revisar constancia</Texto></Button>}
       </> : <Constancia key={seleccion.item.cuidado_ocurrencia_id + String(seleccion.revisar)} item={seleccion.item} revisar={!!seleccion.revisar} props={props} cerrar={() => setSeleccion(undefined)} guardado={() => { setSeleccion(undefined); cambio() }} />}
-    </Card>}
+    </PanelSeguimiento>}
   </section>
 }
 
@@ -125,7 +156,7 @@ export function Agenda(props: OperacionProps & { cola: ColaOperaciones }) {
     ].map(([label, numero]) => <div key={label} className="grid gap-1"><dt className="text-sm text-muted">{tr(label)}</dt><dd className="text-2xl font-bold text-ink">{numero}</dd></div>)}</dl>}
     <div className="grid gap-2 rounded-md border border-line-soft bg-surface p-4"><Estado consulta={adultos} /><SelectField label={tr('Filtrar por adulto mayor')} value={adulto?.envejeciente_id ?? ''} onChange={e => setAdulto(opciones.find(a => a.envejeciente_id === e.target.value))} options={[{ value: '', label: 'Todos los adultos' }, ...opciones.map(a => ({ value: a.envejeciente_id, label: `${a.nombres} ${a.apellidos}`, traducir: false }))]} />{adultos.datos && <Paginador pagina={adultos.pagina} total={adultos.datos.meta.totalPages} cambiar={adultos.cambiar} />}</div>
     <div className="[&>[role=tablist]]:grid [&>[role=tablist]]:grid-cols-2 sm:[&>[role=tablist]]:flex"><Segmented<Vista> label={tr('Contenido de la agenda')} options={vistas} value={vista} onChange={v => { setVista(v); setParams(v === 'alertas' ? { bandeja: 'alertas' } : {}) }} /></div>
-    {vista === 'administraciones' && <Administraciones key={adulto?.envejeciente_id ?? 'todos'} props={props} adultoId={adulto?.envejeciente_id ?? ''} revision={revision} cambio={() => setRevision(n => n + 1)} />}
+    {vista === 'administraciones' && <Administraciones props={props} adultoId={adulto?.envejeciente_id ?? ''} revision={revision} cambio={() => setRevision(n => n + 1)} />}
     {vista === 'tareas' && <AgendaTareas {...props} adultoId={adulto?.envejeciente_id} filtroAdultoExterno />}
     {vista === 'necesidades' && <Necesidades key={adulto?.envejeciente_id ?? 'todos'} {...props} adultoId={adulto?.envejeciente_id} adultoActivo={adulto ? true : undefined} />}
     {vista === 'alertas' && <Alertas key={adulto?.envejeciente_id ?? 'todos'} {...props} adultoId={adulto?.envejeciente_id} alLeerAviso={() => setRevision(n => n + 1)} />}

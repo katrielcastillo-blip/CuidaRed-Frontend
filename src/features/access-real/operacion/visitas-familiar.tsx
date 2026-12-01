@@ -1,7 +1,6 @@
 /* Solicitudes futuras de familiares autorizados; conserva la revisión organizacional. © 2026 Equipo CuidaRed – INTEC. */
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Aviso, Button, SelectField, TextareaField, TextField } from '@/components/ui'
+import { Aviso, Button, ButtonLink, Icono, SelectField, TextareaField, TextField } from '@/components/ui'
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 import { api, type CurrentUser } from '../client'
@@ -16,13 +15,19 @@ export function VisitasFamiliar({ base, token, cuenta }: OperacionProps) {
   const [adulto, setAdulto] = useState<AdultoNombre>()
   const [codigo, setCodigo] = useState('')
   const enLinea = useConexionReal()
+  const retorno = `/operacion/${encodeURIComponent(cuenta.cuenta_id)}/visitas`
   const opciones = adulto && !adultos.datos?.data.some(a => a.envejeciente_id === adulto.envejeciente_id) ? [adulto, ...(adultos.datos?.data ?? [])] : adultos.datos?.data ?? []
   return <section className="mx-auto grid w-full max-w-2xl gap-4" aria-label={tr('Solicitar visita a mi familiar')}>
     <header className="grid gap-2"><h2 className="text-xl font-bold"><Texto>Visitar a mi familiar</Texto></h2><p className="text-sm text-ink-2"><Texto>Propón un horario para visitar a tu familiar. La organización revisará la disponibilidad y te informará por correo si lo aprueba, rechaza o cambia.</Texto></p></header>
+    {!codigo && <aside className="grid gap-3 rounded-md border border-line-soft bg-surface p-4" aria-label={tr('Consultar una visita solicitada')}>
+      <div className="grid gap-1"><h3 className="font-semibold text-navy"><Texto>¿Ya enviaste una solicitud?</Texto></h3>
+        <p className="text-sm text-ink-2"><Texto>Consulta su estado y horario con tu código de seguimiento. No necesitas enviar otra solicitud.</Texto></p></div>
+      <ButtonLink to="/solicitud-visita" state={{ volver: retorno }} size="sm" variant="outline" fullWidth icon={<Icono nombre="search" tamano={20} />}><Texto>Consultar mi visita</Texto></ButtonLink>
+    </aside>}
     {codigo ? <div className="grid gap-4 rounded-md border border-line-soft bg-surface p-5">
       <Aviso tipo="exito"><Texto>Solicitud enviada. Guarda el código para consultar su estado.</Texto></Aviso>
       <p className="select-all text-center font-mono text-xl font-bold" translate="no">{codigo}</p>
-      <Link className="inline-flex min-h-12 items-center justify-center rounded-md bg-navy px-4 font-semibold text-white" to="/solicitud-visita"><Texto>Consultar mi solicitud</Texto></Link>
+      <ButtonLink to="/solicitud-visita" state={{ volver: retorno, codigo }} size="sm" fullWidth icon={<Icono nombre="search" tamano={20} />}><Texto>Consultar mi solicitud</Texto></ButtonLink>
       <Button variant="outline" onClick={() => { nonce.current = crypto.randomUUID(); setCodigo('') }}><Texto>Solicitar otra visita</Texto></Button>
     </div> : <>
       <Estado consulta={adultos} vacio={adultos.datos?.data.length === 0 ? 'No tienes adultos autorizados en esta organización. Solicita la asignación a su administrador.' : undefined} />

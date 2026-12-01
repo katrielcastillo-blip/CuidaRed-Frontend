@@ -75,6 +75,7 @@ test('las invitaciones siguen disponibles y el movimiento reducido detiene la an
   const invitaciones = page.getByTestId('invitaciones-pendientes')
   await expect(invitaciones.getByRole('button', { name: 'Aceptar', exact: true })).toBeVisible()
   await expect(invitaciones.getByRole('button', { name: 'Rechazar', exact: true })).toBeVisible()
+  await invitaciones.getByRole('button', { name: 'Cerrar invitación', exact: true }).click()
   await expect(page.getByTestId('animacion-sin-cuenta')).toHaveAttribute('data-estado', 'estatica')
   await expect(page.getByTestId('animacion-sin-cuenta').locator('svg')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Pausar animación', exact: true })).toHaveCount(0)
