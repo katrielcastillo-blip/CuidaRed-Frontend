@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * UsuarioCampos.tsx — Campos del formulario de miembro: datos personales (tabla Usuario) y, en el alta, el rol de la
  * membresía (solo los roles del tipo de cuenta) y los adultos mayores a los que tendrá acceso (tabla Vinculo):
@@ -46,10 +48,10 @@ export function UsuarioCampos({
   return (
     <>
       <div className="grid gap-5 md:grid-cols-2">
-        <TextField label="Nombre" required autoComplete="off" disabled={soloLectura} value={datos.nombre} error={errores.nombre} onChange={(e) => onChange('nombre', e.target.value)} />
-        <TextField label="Apellido" required autoComplete="off" disabled={soloLectura} value={datos.apellido} error={errores.apellido} onChange={(e) => onChange('apellido', e.target.value)} />
+        <TextField label={tr("Nombre")} required autoComplete="off" disabled={soloLectura} value={datos.nombre} error={errores.nombre} onChange={(e) => onChange('nombre', e.target.value)} />
+        <TextField label={tr("Apellido")} required autoComplete="off" disabled={soloLectura} value={datos.apellido} error={tr(errores.apellido)} onChange={(e) => onChange('apellido', e.target.value)} />
         <TextField
-          label="Correo electrónico"
+          label={tr("Correo electrónico")}
           required
           type="email"
           inputMode="email"
@@ -57,7 +59,7 @@ export function UsuarioCampos({
           placeholder="nombre@correo.com"
           disabled={soloLectura}
           value={datos.email}
-          error={errores.email}
+          error={tr(errores.email)}
           help={
             modo === 'alta'
               ? 'Es el usuario con el que la persona inicia sesión. Si ya usa CuidaRed con este correo, se agrega a tu cuenta con su perfil actual: no necesita activar nada.'
@@ -66,7 +68,7 @@ export function UsuarioCampos({
           onChange={(e) => onChange('email', e.target.value)}
         />
         <TextField
-          label="Teléfono"
+          label={tr("Teléfono")}
           required
           type="tel"
           inputMode="tel"
@@ -78,30 +80,30 @@ export function UsuarioCampos({
           onChange={(e) => onChange('telefono', e.target.value)}
         />
         <TextField
-          label="Cédula (opcional)"
+          label={tr("Cédula (opcional)")}
           inputMode="numeric"
           autoComplete="off"
           placeholder="000-0000000-0"
           disabled={soloLectura}
           value={datos.cedula}
           error={errores.cedula}
-          hint="Formato 000-0000000-0."
+          hint={tr("Formato 000-0000000-0.")}
           onChange={(e) => onChange('cedula', e.target.value)}
         />
       </div>
-      {soloLectura && <Nota>{bloqueado}</Nota>}
+      {soloLectura && <Nota>{tr(bloqueado)}</Nota>}
 
       {modo === 'alta' && (
         <>
-          <RolSelector valor={datos.rol} roles={rolesDeTipo(tipo)} error={errores.rol} onChange={(r) => onChange('rol', r)} />
+          <RolSelector valor={datos.rol} roles={rolesDeTipo(tipo)} error={tr(errores.rol)} onChange={(r) => onChange('rol', r)} />
 
           {rol && (
             <Nota>
-              <strong className="block text-ink">{ROL_LABEL[rol]}</strong>
-              {NOTA_ROL[rol] && rol === 'voluntario' && <strong className="block text-navy">{NOTA_ROL[rol]}</strong>}
-              {DESCRIPCION_ROL[rol]}
+              <strong className="block text-ink">{tr(ROL_LABEL[rol])}</strong>
+              {NOTA_ROL[rol] && rol === 'voluntario' && <strong className="block text-navy">{tr(NOTA_ROL[rol])}</strong>}
+              {tr(DESCRIPCION_ROL[rol])}
               <span className="block mt-1">
-                <strong>Alcance:</strong> {alcanceDeRol(rol, tipo)}
+                <strong><Texto>{"Alcance:"}</Texto></strong> {tr(alcanceDeRol(rol, tipo))}
               </span>
             </Nota>
           )}
@@ -110,15 +112,15 @@ export function UsuarioCampos({
             <SelectorAdultos
               valor={datos.adultoIds}
               onChange={(ids) => onChange('adultoIds', ids)}
-              titulo={acceso.titulo}
-              error={errores.adultoIds}
-              hint={acceso.pista}
+              titulo={tr(acceso.titulo)}
+              error={tr(errores.adultoIds)}
+              hint={tr(acceso.pista)}
               help={acceso.ayuda}
             />
           )}
-          {rol === 'familiar' && datos.adultoIds.length === 0 && <Nota tono="warning">{NOTA_ROL.familiar}</Nota>}
+          {rol === 'familiar' && datos.adultoIds.length === 0 && <Nota tono="warning">{tr(NOTA_ROL.familiar)}</Nota>}
           {rol === 'voluntario' && datos.adultoIds.length === 0 && (
-            <Nota tono="warning">Sin adultos mayores asignados el voluntario no podrá registrar visitas. Puedes asignarlos ahora o después, desde su perfil.</Nota>
+            <Nota tono="warning"><Texto>{"Sin adultos mayores asignados el voluntario no podrá registrar visitas. Puedes asignarlos ahora o después, desde su perfil."}</Texto></Nota>
           )}
         </>
       )}

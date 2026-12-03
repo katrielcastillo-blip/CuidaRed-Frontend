@@ -1,16 +1,22 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * portal.tsx — Navegación operativa por cuenta, con autorización consultada al servidor.
  * El marco (barras, menú, ayuda flotante, notificaciones y conexión) vive en ./marco; aquí se decide qué pantalla
  * es principal (barra superior + barra inferior + ayuda) y cuál secundaria (volver + título).
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
-import { PantallaMiembros } from '../miembros'
+import { MiembrosEnPanel } from '../miembros'
+import { PantallaSoporte as SoporteOrganizacion } from '../soporte'
 import { datosCuentaAparte, puedeConsultarSuscripcion, recibeAvisosDeAlertas, tienePanelGestion } from '../cuentas-datos'
 import { logout, type CuentaMe } from '../client'
-import { Agenda } from './agenda'
+import { EVENTO_CAMBIO_CUENTA } from '../eventos-cuenta'
+import type { PendientesCuidados } from './cuidados-modelo'
+import { Agenda } from './agenda-cuidados'
+import { VisitasFamiliar } from './visitas-familiar'
 import { Alertas } from './alertas'
 import { AuditoriaCuenta } from './auditoria'
 import type { ColaOperaciones } from './cola-operaciones'
@@ -33,11 +39,12 @@ import { SolicitudesVisita } from './solicitudes-visita'
 import { SuscripcionCuenta } from './suscripcion'
 import { Visitas } from './visitas'
 
-export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones }) {
+export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitaciones }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones; invitaciones?: ReactNode }) {
   const { cuentaId, seccion = 'cuenta' } = useParams()
-  const { key: navegacion } = useLocation()
+  const { key: navegacion, search } = useLocation()
   const navigate = useNavigate()
   const [revision, setRevision] = useState(0)
+  const [revisionPendientes, setRevisionPendientes] = useState(0)
   const [masLocal, setMasLocal] = useState(false)
   // Subvista de un módulo (detalle o formulario) que pide Barra secundaria: ver marco/pantalla-secundaria.tsx.
   const [subvista, fijarSubvista] = useState<PantallaSecundaria | null>(null)
@@ -66,19 +73,27 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
     if (!deLaHoja) contenido.current?.focus({ preventScroll: true })
   }, [cuentaId, seccion])
   const cuenta = contexto.datos
+  useEffect(() => {
+    const refrescar = (event: Event) => { if ((event as CustomEvent<{ cuentaId: string }>).detail?.cuentaId === cuentaId) setRevisionPendientes(n => n + 1) }
+    window.addEventListener(EVENTO_CAMBIO_CUENTA, refrescar)
+    return () => window.removeEventListener(EVENTO_CAMBIO_CUENTA, refrescar)
+  }, [cuentaId])
+  const mostrarCuidados = !!cuenta?.acceso_operativo && cuenta.permisos.includes('agenda:ver')
+  const cuidados = useDatos<PendientesCuidados>(base && mostrarCuidados ? `${base}/cuidados/pendientes` : null, token, revision + revisionPendientes)
   const visible = secciones.filter((modulo) =>
     (!modulo.soloOrganizacion || cuenta?.tipo === 'organizacion') &&
     (!modulo.permiso || (cuenta?.acceso_operativo === true && cuenta.permisos.includes(modulo.permiso))))
   // La campana solo se muestra a quien recibe avisos de alertas (ver `recibeAvisosDeAlertas`); el resto tendría un contador siempre en cero.
   const recibeAvisos = !!cuenta && recibeAvisosDeAlertas(cuenta) && visible.some((modulo) => modulo.id === 'alertas')
-  const pantalla = esPantallaMarco(seccion) && (seccion !== 'notificaciones' || recibeAvisos) ? seccion : undefined
+  const avisosAnteriores = seccion === 'alertas' && new URLSearchParams(search).get('bandeja') === 'avisos' && recibeAvisos
+  const pantalla = avisosAnteriores ? 'notificaciones' : esPantallaMarco(seccion) && (seccion !== 'notificaciones' || recibeAvisos) ? seccion : undefined
   const actual: { id: string; titulo: string } | undefined = pantalla ? { id: pantalla, titulo: PANTALLAS_MARCO[pantalla] }
     : [...visible, mas].find((modulo) => modulo.id === seccion)
   const suscripcion = seccion === 'suscripcion' && puedeConsultarSuscripcion(cuenta)
   // «Datos de cuenta»: pantalla secundaria (como la suscripción) para quien tiene panel de gestión pero no puede abrir Configuración.
   const datosCuenta = seccion === 'datos-cuenta' && !!cuenta && datosCuentaAparte(cuenta)
   const mostrarAvisos = recibeAvisos && actual?.id !== 'miembros'
-  const avisos = usePagina<unknown>(base && mostrarAvisos ? `${base}/notificaciones-alerta` : null, token, revision,
+  const avisos = usePagina<unknown>(base && mostrarAvisos ? `${base}/notificaciones-alerta` : null, token, revision + revisionPendientes,
     { limit: 1, filters: { estado: 'no_leida' } })
   const pendientes = avisos.datos?.meta.total ?? 0
   const props = cuenta && base ? { base, token, cuenta, usuarioId } : undefined
@@ -102,7 +117,8 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
     : datosCuenta ? 'Datos de la cuenta'
       : actual?.id === 'configuracion' && cuenta?.tipo === 'organizacion' ? 'Configurar organización'
         : actual?.titulo ?? 'Cuenta de CuidaRed'
-  const datosCabecera: DatosCabecera = { raiz, enLinea, mostrarAvisos, pendientes, nombreUsuario }
+  const cuidadosPendientes = cuidados.datos?.total ?? 0
+  const datosCabecera: DatosCabecera = { raiz, enLinea, mostrarAvisos, pendientes, nombreUsuario, mostrarCuidados, cuidadosPendientes }
   // En el panel de gestión la suscripción y los datos de la cuenta ya no están en Inicio: se llega por «Más» (móvil) y el menú lateral.
   const conSuscripcion = puedeConsultarSuscripcion(cuenta) && !adicionales.some((modulo) => modulo.id === 'suscripcion')
   const conDatosCuenta = !!cuenta && datosCuentaAparte(cuenta)
@@ -110,38 +126,31 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
   const barraInferior = cuenta && principal ? <BarraInferior raiz={raiz} pestanas={pestanas} hayMas={hayMas}
     masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(true)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
-    {barraInferior}
-    <AyudaFlotante raiz={raiz} />
+    {tr(barraInferior)}
+    <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} />
     <HojaMas abierta={masAbierto} cerrar={cerrarMas} raiz={raiz} modulos={adicionales.length ? adicionales : visible.filter((modulo) => modulo.id !== 'cuenta')}
       conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(false)}
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
   </>
 
-  if (props && actual?.id === 'miembros') {
-    return <>
-      <div className={cn(principal && 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-0')}>
-        <PantallaMiembros token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />
-      </div>
-      {complementos}
-    </>
-  }
-
   return <ContextoPantallaSecundaria value={fijarSubvista}><div className={cn('min-h-dvh bg-bg', cuenta && 'md:grid md:grid-cols-[80px_minmax(0,1fr)] lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]')}>
-    <a href="#contenido-operativo" className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Saltar al contenido</a>
+    <a href="#contenido-operativo" className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2"><Texto>{"Saltar al contenido"}</Texto></a>
     {cuenta && <MenuLateral raiz={raiz} cuenta={cuenta} modulos={visible} conSuscripcion={puedeConsultarSuscripcion(cuenta)} conDatosCuenta={conDatosCuenta} />}
     <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+12px)] md:pb-0')}>
-      {principal ? <BarraSuperior titulo={titulo} {...datosCabecera} /> : <BarraSecundaria titulo={titulo} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
-      <CabeceraEscritorio titulo={titulo} {...datosCabecera}
+      {principal ? <BarraSuperior titulo={tr(titulo)} {...datosCabecera} /> : <BarraSecundaria titulo={tr(titulo)} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
+      <CabeceraEscritorio titulo={tr(titulo)} {...datosCabecera}
         volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />} />
       <main ref={contenido} id="contenido-operativo" tabIndex={-1} className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 focus:outline-none sm:py-6">
-        {!base ? <p role="alert">No se encontró la cuenta.</p> : <Estado consulta={contexto} />}
+        {!base ? <p role="alert"><Texto>{"No se encontró la cuenta."}</Texto></p> : <Estado consulta={contexto} />}
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">
-          {!actual && !suscripcion && !datosCuenta && <p role="alert" className="rounded-md border border-line-soft bg-surface p-4">No tienes acceso a este módulo de la cuenta.</p>}
-          {vista === 'cuenta' && <Inicio {...props} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} />}
+
+          {!actual && !suscripcion && !datosCuenta && <p role="alert" className="rounded-md border border-line-soft bg-surface p-4"><Texto>{"No tienes acceso a este módulo de la cuenta."}</Texto></p>}
+          {vista === 'cuenta' && <>{invitaciones}<Inicio {...props} cuidadosPendientes={mostrarCuidados ? cuidadosPendientes : 0} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} /></>}
+          {vista === 'miembros' && <MiembrosEnPanel token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />}
           {vista === 'configuracion' && <GestionCuenta {...props} vista="configuracion" actualizar={() => setRevision((n) => n + 1)} />}
           {vista === 'envejecientes' && <Envejecientes {...props} cola={cola} />}
-          {vista === 'visitas' && <Visitas {...props} cola={cola} />}
-          {vista === 'agenda' && <Agenda {...props} />}
+          {vista === 'visitas' && (props.cuenta.rol === 'familiar' && props.cuenta.tipo === 'organizacion' ? <VisitasFamiliar {...props} /> : <Visitas {...props} cola={cola} />)}
+          {vista === 'agenda' && <Agenda {...props} cola={cola} />}
           {vista === 'necesidades' && <Necesidades {...props} cola={cola} />}
           {vista === 'alertas' && <Alertas key={navegacion} {...props} alLeerAviso={() => setRevision((n) => n + 1)} />}
           {vista === 'resumen' && <ResumenCasos {...props} />}
@@ -157,11 +166,13 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
           {pantalla === 'idioma' && <PantallaIdioma />}
           {pantalla === 'tema' && <PantallaTema />}
           {pantalla === 'accesibilidad' && <PantallaAccesibilidad />}
-          {pantalla === 'soporte' && <PantallaSoporte cuenta={props.cuenta.nombre} volver={() => navigate(`${raiz}/cuenta`)} />}
+          {pantalla === 'soporte' && (props.cuenta.tipo === 'organizacion' && props.cuenta.rol === 'administrador'
+            ? <SoporteOrganizacion token={token} cuenta={props.cuenta} />
+            : <PantallaSoporte cuenta={props.cuenta.nombre} volver={() => navigate(`${raiz}/cuenta`)} />)}
         </div>}
       </main>
     </div>
-    {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante raiz={raiz} sinBarraInferior />}
-    {complementos}
+    {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} sinBarraInferior />}
+    {tr(complementos)}
   </div></ContextoPantallaSecundaria>
 }

@@ -65,4 +65,3 @@ export function repartirModulos(rol: CuentaMe['rol'], modulos: Seccion[]) {
     adicionales: modulos.filter((modulo) => !orden.includes(modulo.id)),
   }
 }
-

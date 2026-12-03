@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AccesosAdultos.tsx — Sección del perfil de un miembro con los adultos mayores a los que tiene acceso: para el
  * Familiar, «Adultos mayores que puede ver» (permiso explícito, servicio autorizarFamiliares); para el Cuidador y el
@@ -8,7 +10,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, UserRoundCheck } from 'lucide-react'
+import { Eye, UserRoundCheck } from '@/components/icons'
 import { Button, RiesgoBadge, useToast } from '@/components/ui'
 import { asignarCuidadores, asignarVoluntarios, autorizarFamiliares } from '@/domain/api'
 import { nombreCompleto, useUser } from '@/domain/auth'
@@ -89,31 +91,29 @@ export function AccesosAdultos({ usuario, rol, className }: { usuario: Usuario; 
     <section className={`${TARJETA} ${className ?? ''}`} aria-labelledby="h-accesos-adultos">
       <h3 id="h-accesos-adultos" className="flex items-center gap-2 text-base font-bold">
         {rol === 'familiar' ? <Eye size={20} className="text-navy" aria-hidden /> : <UserRoundCheck size={20} className="text-navy" aria-hidden />}
-        {acceso.titulo}
-        <span className="ml-auto text-2xl font-bold" aria-label={`${guardados.length} adultos mayores`}>
-          {guardados.length}
+        {tr(acceso.titulo)}
+        <span className="ml-auto text-2xl font-bold" aria-label={tr(`${guardados.length} adultos mayores`)}>
+          {tr(guardados.length)}
         </span>
       </h3>
-      <p className="-mt-1 text-sm text-ink-2">{acceso.explicacion}</p>
+      <p className="-mt-1 text-sm text-ink-2">{tr(acceso.explicacion)}</p>
 
       {puedeEditar ? (
         <>
           {!enLinea && <AvisoSinConexion />}
-          <SelectorAdultos valor={seleccion} onChange={(ids) => setEdicion(ids)} titulo="Adultos mayores de la cuenta" hint="Los cambios se aplican al guardar." help={acceso.ayuda} deshabilitado={!enLinea} />
-          {seleccion.length === 0 && <Nota tono="warning">{acceso.vacio}</Nota>}
+          <SelectorAdultos valor={seleccion} onChange={(ids) => setEdicion(ids)} titulo={tr("Adultos mayores de la cuenta")} hint={tr("Los cambios se aplican al guardar.")} help={acceso.ayuda} deshabilitado={!enLinea} />
+          {seleccion.length === 0 && <Nota tono="warning">{tr(acceso.vacio)}</Nota>}
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button size="sm" loading={guardando} disabled={!hayCambios || !enLinea} onClick={guardar}>
-              {acceso.guardar}
+              {tr(acceso.guardar)}
             </Button>
             {hayCambios && (
-              <Button size="sm" variant="light" onClick={() => setEdicion(null)}>
-                Descartar cambios
-              </Button>
+              <Button size="sm" variant="light" onClick={() => setEdicion(null)}><Texto>{"Descartar cambios"}</Texto></Button>
             )}
           </div>
         </>
       ) : guardados.length === 0 ? (
-        <p className="text-sm text-muted">{acceso.vacio}</p>
+        <p className="text-sm text-muted">{tr(acceso.vacio)}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-line-soft">
           {guardados.map((id) => {
@@ -121,7 +121,7 @@ export function AccesosAdultos({ usuario, rol, className }: { usuario: Usuario; 
             return a ? (
               <li key={id}>
                 <Link to={`${base}/adultos/${a.id}`} className="flex items-center justify-between gap-3 min-h-14 py-1 hover:underline">
-                  <span className="text-sm font-semibold truncate">{a.anonimizado ? 'Perfil anonimizado' : nombreCompleto(a)}</span>
+                  <span className="text-sm font-semibold truncate">{tr(a.anonimizado ? 'Perfil anonimizado' : nombreCompleto(a))}</span>
                   <RiesgoBadge riesgo={a.riesgo} />
                 </Link>
               </li>

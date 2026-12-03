@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Catalogos.tsx — Consulta (solo lectura) de los catálogos de la base de datos (db.catalogos, datos maestros del
  * SRS §11): Rol, TipoCuenta, Categoria_cuenta, PlanCategoria + Plan, MetodoPago, Provincia + Municipio (con
@@ -7,7 +9,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useMemo, useState, type ReactNode } from 'react'
-import { ChevronDown, Database } from 'lucide-react'
+import { ChevronDown, Database } from '@/components/icons'
 import { SearchInput } from '@/components/ui'
 import { useDB } from '@/domain/store'
 import type { Catalogos as TCatalogos } from '@/domain/types'
@@ -100,19 +102,18 @@ export default function Catalogos() {
   const total = lista.length + 1
 
   return (
-    <Page title="Catálogos" back={`${base}/mas`} wide>
+    <Page title={tr("Catálogos")} back={`${base}/mas`} wide>
       <div className="flex items-start gap-3">
         <span className="grid place-items-center size-12 flex-none rounded-md bg-blue-100 border border-blue text-navy">
           <Database size={24} aria-hidden />
         </span>
         <div className="flex flex-col gap-1 min-w-0">
-          <h2 className="text-2xl font-bold">Catálogos de CuidaRed</h2>
+          <h2 className="text-2xl font-bold"><Texto>{"Catálogos de CuidaRed"}</Texto></h2>
           <p className="text-sm text-muted">
-            {total} tablas de referencia (datos maestros). Son de solo lectura: definen las opciones de las listas de la aplicación.
-          </p>
+            {tr(total)}<Texto>{" tablas de referencia (datos maestros). Son de solo lectura: definen las opciones de las listas de la aplicación."}</Texto></p>
         </div>
       </div>
-      <Nota>Para cambiar el valor de un parámetro en tu organización ve a Más → Configuración. Los catálogos los mantiene el equipo de CuidaRed.</Nota>
+      <Nota><Texto>{"Para cambiar el valor de un parámetro en tu organización ve a Más → Configuración. Los catálogos los mantiene el equipo de CuidaRed."}</Texto></Nota>
 
       <div className="flex flex-col gap-3">
         {lista.slice(0, 6).map((t) => (
@@ -132,22 +133,21 @@ function Panel({ id, titulo, tablaBD, total, children }: { id: string; titulo: s
     <details id={id} className="group rounded-md border border-line-soft bg-surface shadow-1 open:shadow-2">
       <summary className="flex items-center gap-3 min-h-14 px-4 py-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded-md focus-visible:outline-[3px] focus-visible:outline-blue/40">
         <span className="flex-1 min-w-0 flex flex-col">
-          <strong className="text-base text-ink">{titulo}</strong>
-          <span className="text-xs text-muted">
-            Tabla <span className="font-mono">{tablaBD}</span> · {total}
+          <strong className="text-base text-ink">{tr(titulo)}</strong>
+          <span className="text-xs text-muted"><Texto>{"Tabla "}</Texto><span className="font-mono">{tr(tablaBD)}</span> · {tr(total)}
           </span>
         </span>
         <ChevronDown size={20} className="flex-none text-navy transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="px-4 pb-4">{children}</div>
+      <div className="px-4 pb-4">{tr(children)}</div>
     </details>
   )
 }
 
 function Acordeon({ tabla: t }: { tabla: Tabla }) {
   return (
-    <Panel id={t.id} titulo={t.titulo} tablaBD={t.tablaBD} total={`${t.filas.length} registro${t.filas.length === 1 ? '' : 's'}`}>
-      <TablaSimple columnas={t.columnas} filas={t.filas} titulo={t.titulo} />
+    <Panel id={t.id} titulo={tr(t.titulo)} tablaBD={t.tablaBD} total={`${t.filas.length} registro${t.filas.length === 1 ? '' : 's'}`}>
+      <TablaSimple columnas={t.columnas} filas={t.filas} titulo={tr(t.titulo)} />
     </Panel>
   )
 }
@@ -158,12 +158,12 @@ function TablaSimple({ columnas, filas, titulo }: { columnas: Columna[]; filas: 
     <>
       <div className="relative hidden md:block overflow-x-auto">
         <table className="w-full text-sm border-collapse">
-          <caption className="sr-only">{titulo}</caption>
+          <caption className="sr-only">{tr(titulo)}</caption>
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-muted border-b border-line-soft">
               {columnas.map((c) => (
                 <th key={c.titulo} scope="col" className="py-2 pr-3 font-bold">
-                  {c.titulo}
+                  {tr(c.titulo)}
                 </th>
               ))}
             </tr>
@@ -173,7 +173,7 @@ function TablaSimple({ columnas, filas, titulo }: { columnas: Columna[]; filas: 
               <tr key={i} className="align-top">
                 {f.map((v, j) => (
                   <td key={j} className={`py-2 pr-3 ${columnas[j]?.clase ?? ''}`}>
-                    {v}
+                    {tr(v)}
                   </td>
                 ))}
               </tr>
@@ -187,8 +187,8 @@ function TablaSimple({ columnas, filas, titulo }: { columnas: Columna[]; filas: 
             <dl className="flex flex-col gap-0.5 text-sm">
               {f.map((v, j) => (
                 <div key={j} className="flex gap-2 min-w-0">
-                  <dt className="w-24 flex-none text-xs font-semibold text-muted pt-0.5">{columnas[j]?.titulo}</dt>
-                  <dd className={`flex-1 min-w-0 wrap-anywhere ${columnas[j]?.clase ?? ''}`}>{v}</dd>
+                  <dt className="w-24 flex-none text-xs font-semibold text-muted pt-0.5">{tr(columnas[j]?.titulo)}</dt>
+                  <dd className={`flex-1 min-w-0 wrap-anywhere ${columnas[j]?.clase ?? ''}`}>{tr(v)}</dd>
                 </div>
               ))}
             </dl>
@@ -219,26 +219,26 @@ function Geografia() {
   const encontrados = grupos.reduce((a, g) => a + g.municipios.length, 0)
 
   return (
-    <Panel id="geografia" titulo="Provincias y municipios" tablaBD="Provincia · Municipio" total={`${provincias.length} provincias · ${municipios.length} municipios`}>
+    <Panel id="geografia" titulo={tr("Provincias y municipios")} tablaBD="Provincia · Municipio" total={`${provincias.length} provincias · ${municipios.length} municipios`}>
       <div className="flex flex-col gap-3">
-        <SearchInput aria-label="Buscar provincia o municipio" placeholder="Buscar provincia o municipio…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SearchInput aria-label={tr("Buscar provincia o municipio")} placeholder={tr("Buscar provincia o municipio…")} value={q} onChange={(e) => setQ(e.target.value)} />
         <p className="text-xs text-muted" aria-live="polite">
-          {q ? `${grupos.length} provincia(s) · ${encontrados} municipio(s) encontrados` : 'Código de provincia P01… y de municipio P01-01…'}
+          {tr(q ? `${grupos.length} provincia(s) · ${encontrados} municipio(s) encontrados` : 'Código de provincia P01… y de municipio P01-01…')}
         </p>
         {grupos.length === 0 ? (
-          <p className="text-sm text-muted">Sin resultados.</p>
+          <p className="text-sm text-muted"><Texto>{"Sin resultados."}</Texto></p>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {grupos.map(({ p, municipios: ms }) => (
               <li key={p.cod} className="flex flex-col gap-1.5 p-3 rounded-sm border border-line-soft bg-bg min-w-0">
                 <span className="flex items-baseline gap-2">
-                  <span className="font-mono text-xs text-muted">{p.cod}</span>
+                  <span className="font-mono text-xs text-muted">{tr(p.cod)}</span>
                   <strong className="text-sm text-ink">{p.nombre}</strong>
                 </span>
                 <ul className="flex flex-col gap-0.5 text-sm text-ink-2">
                   {ms.map((m) => (
                     <li key={m.cod} className="flex items-baseline gap-2">
-                      <span className="font-mono text-xs text-muted">{m.cod}</span>
+                      <span className="font-mono text-xs text-muted">{tr(m.cod)}</span>
                       <span className="min-w-0 wrap-anywhere">{m.nombre}</span>
                     </li>
                   ))}

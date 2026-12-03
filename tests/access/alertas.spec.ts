@@ -128,7 +128,7 @@ test('RF-04: el Cuidador resuelve una alerta con acción registrada, pero no pue
   await page.goto(`${ruta}/alertas`)
   await page.getByRole('button', { name: 'Alertas', exact: true }).click()
   await page.getByRole('button', { name: /Ver alerta: Riesgo alto/ }).click()
-  await expect(page.getByText('Detalle verificado.')).toBeVisible()
+  await expect(page.getByText('Detalle verificado.').filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Resolver alerta' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Iniciar atención' })).toHaveCount(0)
 
@@ -327,8 +327,8 @@ const CASOS_CAMPANA: Array<{ rol: string; tipo: 'familia' | 'organizacion'; perm
   { rol: 'coordinador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
   { rol: 'coordinador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
   { rol: 'administrador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:gestionar'], campana: true },
-  { rol: 'cuidador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:cerrar'], campana: false },
-  { rol: 'cuidador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:cerrar'], campana: false },
+  { rol: 'cuidador', tipo: 'familia', permisos: [...ALERTAS, 'alertas:cerrar'], campana: true },
+  { rol: 'cuidador', tipo: 'organizacion', permisos: [...ALERTAS, 'alertas:cerrar'], campana: true },
   { rol: 'familiar', tipo: 'familia', permisos: ['adultos:ver', 'necesidades:ver'], campana: false },
   { rol: 'voluntario', tipo: 'organizacion', permisos: ['adultos:ver', 'visitas:ver'], campana: false },
 ]
@@ -354,11 +354,12 @@ for (const caso of CASOS_CAMPANA) {
     // La bandeja de notificaciones solo existe para quien las recibe; el resto cae en Casos prioritarios.
     await page.goto(`${ruta}/alertas?bandeja=avisos`)
     const bandejas = page.getByRole('group', { name: 'Bandeja de alertas' })
-    await expect(bandejas.getByRole('button', { name: 'Alertas', exact: true })).toBeVisible()
     if (caso.campana) {
-      await expect(bandejas.getByRole('button', { name: 'Notificaciones', exact: true })).toBeVisible()
+      await expect(bandejas).toHaveCount(0)
       await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Todas \(/ })).toBeVisible()
     } else {
+      await expect(bandejas.getByRole('button', { name: 'Alertas', exact: true })).toBeVisible()
       await expect(bandejas.getByRole('button', { name: 'Notificaciones', exact: true })).toHaveCount(0)
       await expect(page.getByRole('region', { name: 'Casos prioritarios' })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toHaveCount(0)

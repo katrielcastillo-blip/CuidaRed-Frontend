@@ -1,3 +1,4 @@
+import { Texto } from '@/i18n/Texto'
 /*
  * InformeMedico.tsx — Botón «Exportar informe médico (PDF)» del perfil del adulto mayor. Visible solo con el
  * permiso informe:exportar sobre ese adulto (Coordinador y Cuidador de sus asignados; el Administrador, el
@@ -8,7 +9,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useState } from 'react'
-import { FileDown } from 'lucide-react'
+import { FileDown } from '@/components/icons'
 import { Button, useToast } from '@/components/ui'
 import { auditarExportacion, verificar } from '@/domain/api'
 import { useUser } from '@/domain/auth'
@@ -55,13 +56,9 @@ export function BotonInformeMedico({ adulto, className }: { adulto: Adulto; clas
 
   return (
     <div className={cn('flex flex-col gap-1', className)}>
-      <Button variant="light" icon={<FileDown size={20} aria-hidden />} onClick={exportar} loading={generando} disabled={!enLinea} aria-describedby={enLinea ? undefined : 'informe-sin-conexion'}>
-        Exportar informe médico (PDF)
-      </Button>
+      <Button variant="light" icon={<FileDown size={20} aria-hidden />} onClick={exportar} loading={generando} disabled={!enLinea} aria-describedby={enLinea ? undefined : 'informe-sin-conexion'}><Texto>{"Exportar informe médico (PDF)"}</Texto></Button>
       {!enLinea && (
-        <p id="informe-sin-conexion" className="text-xs text-muted">
-          Sin conexión: la exportación necesita internet para quedar registrada en auditoría.
-        </p>
+        <p id="informe-sin-conexion" className="text-xs text-muted"><Texto>{"Sin conexión: la exportación necesita internet para quedar registrada en auditoría."}</Texto></p>
       )}
     </div>
   )

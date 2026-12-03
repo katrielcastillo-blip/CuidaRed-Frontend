@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * MisVisitas.tsx — Visitas del voluntario: las programadas por registrar y el historial de las que ya registró
  * (fecha, adulto y observación).
@@ -5,7 +7,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useState } from 'react'
-import { ClipboardPlus } from 'lucide-react'
+import { ClipboardPlus } from '@/components/icons'
 import { useUser } from '@/domain/auth'
 import { hhmmA12, hora12, todayISO } from '@/domain/dates'
 import { puede } from '@/domain/permisos'
@@ -27,11 +29,11 @@ export function MisVisitas() {
   const hoy = todayISO()
 
   return (
-    <Page title="Mis visitas" wide>
+    <Page title={tr("Mis visitas")} wide>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="w-full md:max-w-[440px]">
           <Segmented<Pestana>
-            label="Mis visitas"
+            label={tr("Mis visitas")}
             value={pestana}
             onChange={setPestana}
             options={[
@@ -41,9 +43,7 @@ export function MisVisitas() {
           />
         </div>
         {puedeRegistrar && adultos.length > 0 && (
-          <ButtonLink variant="soft" size="sm" to={`${base}/visitas/nueva`} icon={<ClipboardPlus size={20} aria-hidden />}>
-            Registrar visita no programada
-          </ButtonLink>
+          <ButtonLink variant="soft" size="sm" to={`${base}/visitas/nueva`} icon={<ClipboardPlus size={20} aria-hidden />}><Texto>{"Registrar visita no programada"}</Texto></ButtonLink>
         )}
       </div>
 
@@ -56,7 +56,7 @@ export function MisVisitas() {
             })}
           </div>
         ) : (
-          <EmptyState title="No tienes visitas programadas" text="Cuando el coordinador programe una visita, aparecerá aquí." />
+          <EmptyState title={tr("No tienes visitas programadas")} text="Cuando el coordinador programe una visita, aparecerá aquí." />
         )
       ) : registradas.length > 0 ? (
         <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3" role="tabpanel">
@@ -66,7 +66,7 @@ export function MisVisitas() {
           })}
         </div>
       ) : (
-        <EmptyState title="Aún no has registrado visitas" text="Tus visitas registradas aparecerán aquí con su observación." />
+        <EmptyState title={tr("Aún no has registrado visitas")} text="Tus visitas registradas aparecerán aquí con su observación." />
       )}
     </Page>
   )
@@ -80,14 +80,14 @@ function TarjetaRegistrada({ visita, ficha, propia }: { visita: Visita; ficha: F
       <div className="flex flex-col gap-0.5">
         <h3 className="text-lg font-semibold leading-tight text-ink wrap-anywhere">{ficha.nombre}</h3>
         <p className="text-base font-semibold text-navy">
-          {etiquetaDia(visita.fecha)} · {visita.inicio ? hora12(visita.inicio) : hhmmA12(visita.horaPautada)}
+          {tr(etiquetaDia(visita.fecha))} · {tr(visita.inicio ? hora12(visita.inicio) : hhmmA12(visita.horaPautada))}
         </p>
       </div>
       {visita.pendienteSync && <SyncBadge />}
       {propia ? (
-        <p className="p-3 rounded-sm bg-surface-2/60 text-base text-ink-2 whitespace-pre-wrap wrap-anywhere">{observacion || 'Sin observación.'}</p>
+        <p className="p-3 rounded-sm bg-surface-2/60 text-base text-ink-2 whitespace-pre-wrap wrap-anywhere">{tr(observacion || 'Sin observación.')}</p>
       ) : (
-        <p className="p-3 rounded-sm bg-surface-2/60 text-sm text-muted">Esta visita la registró otra persona del equipo.</p>
+        <p className="p-3 rounded-sm bg-surface-2/60 text-sm text-muted"><Texto>{"Esta visita la registró otra persona del equipo."}</Texto></p>
       )}
     </Card>
   )

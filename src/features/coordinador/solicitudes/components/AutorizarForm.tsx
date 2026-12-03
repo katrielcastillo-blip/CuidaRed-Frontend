@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AutorizarForm.tsx — Autorizar una solicitud de visita: quien autoriza ve lo que escribió el visitante, confirma
  * el adulto mayor entre los activos de la cuenta y ajusta fecha y hora (prellenadas con lo propuesto). Usa el
@@ -7,7 +9,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useMemo } from 'react'
-import { CircleCheck, MessageSquareQuote, WifiOff } from 'lucide-react'
+import { CircleCheck, MessageSquareQuote, WifiOff } from '@/components/icons'
 import { AvisoBorrador, Button, RiesgoBadge, SelectField, TextField, requerido, useFormulario, useToast } from '@/components/ui'
 import { autorizarSolicitud } from '@/domain/api/solicitudes'
 import { nombreCompleto } from '@/domain/auth'
@@ -82,58 +84,53 @@ export function AutorizarForm({
         <div role="status" className="flex items-start gap-3 p-4 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
           <WifiOff size={20} className="flex-none mt-0.5 text-warning-700" aria-hidden />
           <p>
-            <strong>Sin conexión.</strong> Autorizar una visita necesita internet para avisar al visitante. Lo que escribiste se conserva.
-          </p>
+            <strong><Texto>{"Sin conexión."}</Texto></strong><Texto>{" Autorizar una visita necesita internet para avisar al visitante. Lo que escribiste se conserva."}</Texto></p>
         </div>
       )}
 
       <figure className="flex items-start gap-3 m-0 p-4 rounded-sm bg-blue-100 border border-blue">
         <MessageSquareQuote size={22} className="flex-none mt-0.5 text-navy" aria-hidden />
         <figcaption className="flex flex-col gap-1 min-w-0 text-sm text-ink-2">
-          <span className="font-semibold text-navy">El visitante escribió que quiere visitar a:</span>
-          <q className="text-base font-bold text-ink wrap-anywhere">{s.personaAVisitar}</q>
+          <span className="font-semibold text-navy"><Texto>{"El visitante escribió que quiere visitar a:"}</Texto></span>
+          <q className="text-base font-bold text-ink wrap-anywhere">{tr(s.personaAVisitar)}</q>
         </figcaption>
       </figure>
 
       <SelectField
-        label="Adulto mayor a visitar"
+        label={tr("Adulto mayor a visitar")}
         required
-        placeholder="Selecciona el adulto mayor"
+        placeholder={tr("Selecciona el adulto mayor")}
         options={opciones}
         help="La persona escribió un nombre libre y no ve perfiles. Aquí confirmas con quién se corresponde en tu lista de adultos activos."
-        hint={adultos.length === 0 ? 'No hay adultos activos en la cuenta.' : undefined}
+        hint={tr(adultos.length === 0 ? 'No hay adultos activos en la cuenta.' : undefined)}
         {...f.campo('adultoId')}
       />
       {elegido && (
         <p className="flex flex-wrap items-center gap-2 -mt-2 text-sm text-muted">
           <RiesgoBadge riesgo={elegido.riesgo} />
-          <span>{elegido.zona}</span>
+          <span>{tr(elegido.zona)}</span>
         </p>
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-3">
         <TextField
-          label="Fecha"
+          label={tr("Fecha")}
           type="date"
           required
           min={hoy}
-          hint={propuestaVencida ? 'La fecha propuesta ya pasó.' : 'Propuesta por el visitante.'}
+          hint={tr(propuestaVencida ? 'La fecha propuesta ya pasó.' : 'Propuesta por el visitante.')}
           {...f.campo('fecha')}
         />
-        <TextField label="Hora" type="time" required hint="Propuesta por el visitante." {...f.campo('hora')} />
+        <TextField label={tr("Hora")} type="time" required hint={tr("Propuesta por el visitante.")} {...f.campo('hora')} />
       </div>
 
       <div className="flex flex-col gap-3">
-        <Button type="submit" fullWidth loading={f.enviando} disabled={!enLinea || adultos.length === 0} icon={<CircleCheck size={22} aria-hidden />}>
-          Autorizar visita
-        </Button>
-        <Button variant="outline" fullWidth onClick={onCancelar} disabled={f.enviando}>
-          Cancelar
-        </Button>
+        <Button type="submit" fullWidth loading={f.enviando} disabled={!enLinea || adultos.length === 0} icon={<CircleCheck size={22} aria-hidden />}><Texto>{"Autorizar visita"}</Texto></Button>
+        <Button variant="outline" fullWidth onClick={onCancelar} disabled={f.enviando}><Texto>{"Cancelar"}</Texto></Button>
         {!enLinea ? (
-          <p className="text-sm text-muted text-center">Botón deshabilitado: necesitas conexión a internet.</p>
+          <p className="text-sm text-muted text-center"><Texto>{"Botón deshabilitado: necesitas conexión a internet."}</Texto></p>
         ) : (
-          <p className="text-sm text-muted text-center">Se programa la visita y el visitante verá el resultado con su código de seguimiento.</p>
+          <p className="text-sm text-muted text-center"><Texto>{"Se programa la visita y el visitante verá el resultado con su código de seguimiento."}</Texto></p>
         )}
       </div>
     </form>

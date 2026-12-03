@@ -1,9 +1,10 @@
+import { tr } from '@/i18n/traducir'
 /*
  * FilterChip.tsx — Chip de filtro desplegable («Riesgo: Todos ▾») y fila de chips.
  * Módulo: gestión (administrador y coordinador).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown } from '@/components/icons'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
@@ -42,20 +43,20 @@ export function FilterChip<T extends string>({
         activo ? 'bg-blue-100 border-navy text-navy' : 'bg-surface-2 border-ink-2 text-ink',
       )}
     >
-      {icono && <span className="hidden sm:inline-flex text-navy">{icono}</span>}
+      {icono && <span className="hidden sm:inline-flex text-navy">{tr(icono)}</span>}
       <span className="overflow-hidden text-ellipsis">
-        <b className="font-bold">{etiqueta}:</b> {actual?.label}
+        <b className="font-bold">{tr(etiqueta)}:</b> {tr(actual?.label)}
       </span>
       <ChevronDown size={16} aria-hidden />
       <select
         className="absolute -top-px -left-px h-[calc(100%+2px)] w-[calc(100%+2px)] min-h-12 opacity-0 cursor-pointer text-base appearance-none border-0 bg-transparent"
-        aria-label={etiqueta}
+        aria-label={tr(etiqueta)}
         value={value}
         onChange={(e) => onChange(e.target.value as T)}
       >
         {opciones.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {tr(o.label)}
           </option>
         ))}
       </select>
@@ -65,5 +66,5 @@ export function FilterChip<T extends string>({
 
 /** Fila de chips con salto de línea (sin scroll horizontal). */
 export function FilaFiltros({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('flex flex-wrap gap-2', className)}>{children}</div>
+  return <div className={cn('flex flex-wrap gap-2', className)}>{tr(children)}</div>
 }

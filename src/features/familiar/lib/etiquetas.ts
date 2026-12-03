@@ -1,10 +1,11 @@
+import { localeActual } from '@/i18n/preferencias'
 /*
  * etiquetas.ts — Textos, tonos e iconos del Portal Familiar (solo lectura) y formatos de fecha para la familia.
  * Son puras (sin store ni red): sirven igual con los datos locales de hoy y con la API de mañana.
  * Módulo: familiar.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Car, ClipboardList, Frown, HeartHandshake, Meh, Pill, Smile, Utensils, type LucideIcon } from 'lucide-react'
+import { Car, ClipboardList, Frown, HeartHandshake, Meh, Pill, Smile, Utensils, type LucideIcon } from '@/components/icons'
 import { addDays, fechaCorta, toISODate, todayISO } from '@/domain/dates'
 import type { Tone } from '@/components/ui'
 import type { EstadoAdultoVisita, EstadoNecesidad, EstadoVisita, Prioridad, TipoNecesidad } from '@/domain/types'
@@ -36,7 +37,7 @@ export const PRIORIDAD: Record<Prioridad, { label: string; tono: Tone }> = {
 
 /** "30 tabletas" (Cantidad + Unidad_Medida), o undefined si no se registró cantidad. */
 export const cantidadTexto = (n: { cantidad?: number; unidad?: string }) =>
-  n.cantidad != null ? `${n.cantidad.toLocaleString('es-DO')} ${n.unidad ?? ''}`.trim() : undefined
+  n.cantidad != null ? `${n.cantidad.toLocaleString(localeActual())} ${n.unidad ?? ''}`.trim() : undefined
 
 /** Necesidades que siguen abiertas (pendientes o en proceso). */
 export const necesidadAbierta = (e: EstadoNecesidad) => e === 'pendiente' || e === 'en_proceso'

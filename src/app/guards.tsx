@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * guards.tsx — Protección de rutas: sesión, rol del área y permiso de la acción (RF-09 · CU-13).
  * Módulo: app. La capa de servicios (domain/api) vuelve a validar cada operación.
@@ -37,7 +38,7 @@ export function RequireRole({ rol, children }: { rol: Rol; children: ReactNode }
   useAuditarDenegado(user, denegado, location.pathname, `área de ${rol}`)
   if (!user) return <Navigate to="/inicio" replace state={{ from: location.pathname }} />
   if (denegado) return <AccesoDenegado inicio={HOME_BY_ROL[user.rol]} />
-  return <>{children}</>
+  return <>{tr(children)}</>
 }
 
 /** Protege una pantalla dentro del área por permiso (p. ej. reportes:ver). */
@@ -48,12 +49,12 @@ export function RequirePermiso({ accion, children }: { accion: Accion; children:
   useAuditarDenegado(user, denegado, location.pathname, accion)
   if (!user) return <Navigate to="/inicio" replace state={{ from: location.pathname }} />
   if (denegado) return <AccesoDenegado inicio={HOME_BY_ROL[user.rol]} enShell />
-  return <>{children}</>
+  return <>{tr(children)}</>
 }
 
 /** Para pantallas públicas de auth: si ya hay sesión, salta al inicio del rol. */
 export function RedirectIfAuthed({ children }: { children: ReactNode }) {
   const { user } = useSession()
   if (user) return <Navigate to={HOME_BY_ROL[user.rol]} replace />
-  return <>{children}</>
+  return <>{tr(children)}</>
 }

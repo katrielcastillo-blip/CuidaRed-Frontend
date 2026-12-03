@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RechazarForm.tsx — No autorizar una solicitud de visita: el motivo es obligatorio y lo verá el visitante al
  * consultar su código de seguimiento. Usa el servicio rechazarSolicitud (comprueba visitas:autorizar y audita).
@@ -5,7 +7,7 @@
  * Módulo: coordinador · solicitudes de visita.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Ban, WifiOff } from 'lucide-react'
+import { Ban, WifiOff } from '@/components/icons'
 import { AvisoBorrador, Button, TextareaField, useFormulario, useToast } from '@/components/ui'
 import { rechazarSolicitud } from '@/domain/api/solicitudes'
 import { useEnLinea } from '@/domain/conectividad'
@@ -53,29 +55,24 @@ export function RechazarForm({
         <div role="status" className="flex items-start gap-3 p-4 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
           <WifiOff size={20} className="flex-none mt-0.5 text-warning-700" aria-hidden />
           <p>
-            <strong>Sin conexión.</strong> Responder una solicitud necesita internet para avisar al visitante. Lo que escribiste se conserva.
-          </p>
+            <strong><Texto>{"Sin conexión."}</Texto></strong><Texto>{" Responder una solicitud necesita internet para avisar al visitante. Lo que escribiste se conserva."}</Texto></p>
         </div>
       )}
 
       <TextareaField
-        label="Motivo para el visitante"
+        label={tr("Motivo para el visitante")}
         required
         maxLength={MAX_MOTIVO}
-        placeholder="Ej.: Por ahora no recibimos visitas externas en esa fecha. Puedes enviar una nueva solicitud para la semana próxima."
+        placeholder={tr("Ej.: Por ahora no recibimos visitas externas en esa fecha. Puedes enviar una nueva solicitud para la semana próxima.")}
         help="El visitante verá este mensaje al consultar su solicitud con el código de seguimiento. No incluyas datos de salud ni información privada del adulto mayor."
-        hint={`${f.valores.motivo.length}/${MAX_MOTIVO}. Lo verá el visitante.`}
+        hint={tr(`${f.valores.motivo.length}/${MAX_MOTIVO}. Lo verá el visitante.`)}
         {...f.campo('motivo')}
       />
 
       <div className="flex flex-col gap-3">
-        <Button type="submit" variant="danger" fullWidth loading={f.enviando} disabled={!enLinea} icon={<Ban size={22} aria-hidden />}>
-          No autorizar la visita
-        </Button>
-        <Button variant="outline" fullWidth onClick={onCancelar} disabled={f.enviando}>
-          Cancelar
-        </Button>
-        {!enLinea && <p className="text-sm text-muted text-center">Botón deshabilitado: necesitas conexión a internet.</p>}
+        <Button type="submit" variant="danger" fullWidth loading={f.enviando} disabled={!enLinea} icon={<Ban size={22} aria-hidden />}><Texto>{"No autorizar la visita"}</Texto></Button>
+        <Button variant="outline" fullWidth onClick={onCancelar} disabled={f.enviando}><Texto>{"Cancelar"}</Texto></Button>
+        {!enLinea && <p className="text-sm text-muted text-center"><Texto>{"Botón deshabilitado: necesitas conexión a internet."}</Texto></p>}
       </div>
     </form>
   )

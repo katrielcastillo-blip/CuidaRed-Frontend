@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ConsultarSolicitud.tsx — "/solicitud-visita": "Consultar mi solicitud". Con el código de seguimiento, el visitante
  * ve el estado de su solicitud de visita y, cuando corresponde (visita autorizada y llegado el día), deja su
@@ -11,7 +13,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation } from 'react-router-dom'
-import { CalendarClock, ShieldCheck } from 'lucide-react'
+import { CalendarClock, ShieldCheck } from '@/components/icons'
 import { Badge, Button, TextareaField, TextField, useToast, type Tone } from '@/components/ui'
 import { consultarSolicitud, registrarObservacionVisitante, type EstadoPublicoSolicitud } from '@/domain/api/solicitudes'
 import { useEnLinea } from '@/domain/conectividad'
@@ -141,15 +143,15 @@ export default function ConsultarSolicitud() {
   }
 
   return (
-    <AuthScreen title="Consultar mi solicitud" back="/">
+    <AuthScreen title={tr("Consultar mi solicitud")} back="/">
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         <LogoBadge />
 
         {!estado && (
           <form className="flex flex-col gap-5" onSubmit={enviarCodigo} noValidate aria-busy={consultando || undefined}>
-            <Lead>Escribe el código de seguimiento que recibiste al solicitar tu visita para ver cómo va.</Lead>
+            <Lead><Texto>{"Escribe el código de seguimiento que recibiste al solicitar tu visita para ver cómo va."}</Texto></Lead>
             <TextField
-              label="Código de seguimiento"
+              label={tr("Código de seguimiento")}
               placeholder="VIS-XXXX-XXXX"
               maxLength={13}
               autoCapitalize="characters"
@@ -157,8 +159,8 @@ export default function ConsultarSolicitud() {
               spellCheck={false}
               className="font-mono uppercase tracking-widest"
               value={codigo}
-              error={errorCodigo}
-              hint="Tiene el formato VIS-XXXX-XXXX."
+              error={tr(errorCodigo)}
+              hint={tr("Tiene el formato VIS-XXXX-XXXX.")}
               help="Lo recibiste al enviar la solicitud, en la pantalla «Solicitud enviada». Si lo perdiste, haz una solicitud nueva: por seguridad no podemos recuperarlo."
               onChange={(e) => {
                 setCodigo(normalizarCodigoEscrito(e.target.value))
@@ -166,17 +168,16 @@ export default function ConsultarSolicitud() {
                 setGeneral(undefined)
               }}
             />
-            {general && <Aviso tono="error">{general}</Aviso>}
+            {general && <Aviso tono="error">{tr(general)}</Aviso>}
             <Acciones>
               <Button type="submit" fullWidth loading={consultando}>
-                {consultando ? 'Consultando…' : 'Consultar'}
+                {tr(consultando ? 'Consultando…' : 'Consultar')}
               </Button>
             </Acciones>
 
             {/* Prototipo: se quita al integrar el backend (los códigos reales no se publican). */}
             <div className="rounded-sm border border-line-soft bg-surface px-3.5 py-3 text-sm text-ink-2">
-              <p>
-                Prototipo: prueba con el código de ejemplo <strong className="font-mono text-ink">{CODIGO_DEMO}</strong>.
+              <p><Texto>{"Prototipo: prueba con el código de ejemplo "}</Texto><strong className="font-mono text-ink">{tr(CODIGO_DEMO)}</strong>.
               </p>
               <Button
                 variant="ghost"
@@ -186,46 +187,44 @@ export default function ConsultarSolicitud() {
                   setErrorCodigo(undefined)
                   setGeneral(undefined)
                 }}
-              >
-                Usar el código de ejemplo
-              </Button>
+              ><Texto>{"Usar el código de ejemplo"}</Texto></Button>
             </div>
           </form>
         )}
 
         {estado && (
-          <div ref={resultado} tabIndex={-1} role="region" aria-label="Estado de tu solicitud" className="flex flex-col gap-5 outline-none">
+          <div ref={resultado} tabIndex={-1} role="region" aria-label={tr("Estado de tu solicitud")} className="flex flex-col gap-5 outline-none">
             <div className="flex flex-col gap-4 rounded-md border border-line-soft bg-surface p-5 shadow-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-muted">Estado de tu solicitud</p>
-                <Badge tone={TONO_ESTADO[estado.estado]}>{estado.estadoTexto}</Badge>
+                <p className="text-sm font-semibold text-muted"><Texto>{"Estado de tu solicitud"}</Texto></p>
+                <Badge tone={TONO_ESTADO[estado.estado]}>{tr(estado.estadoTexto)}</Badge>
               </div>
               <p className="text-pretty text-ink-2" role="status">
-                {explicacion(estado)}
+                {tr(explicacion(estado))}
               </p>
               <dl className="flex flex-col gap-3 border-t border-line-soft pt-4">
                 <div>
-                  <dt className="text-sm text-muted">Organización</dt>
-                  <dd className="font-semibold text-ink">{estado.organizacion}</dd>
+                  <dt className="text-sm text-muted"><Texto>{"Organización"}</Texto></dt>
+                  <dd className="font-semibold text-ink">{tr(estado.organizacion)}</dd>
                 </div>
                 <div className="flex items-start gap-2">
                   <CalendarClock size={20} aria-hidden className="mt-0.5 flex-none text-blue" />
                   <div>
-                    <dt className="text-sm text-muted">{estado.estado === 'pendiente' || estado.estado === 'rechazada' ? 'Fecha y hora propuestas' : 'Fecha y hora de la visita'}</dt>
+                    <dt className="text-sm text-muted">{tr(estado.estado === 'pendiente' || estado.estado === 'rechazada' ? 'Fecha y hora propuestas' : 'Fecha y hora de la visita')}</dt>
                     <dd className="font-semibold text-ink">
-                      {fechaLarga(new Date(`${estado.fechaPropuesta}T00:00:00`))} · {hhmmA12(estado.horaPropuesta)}
+                      {tr(fechaLarga(new Date(`${estado.fechaPropuesta}T00:00:00`)))} · {tr(hhmmA12(estado.horaPropuesta))}
                     </dd>
                   </div>
                 </div>
                 {estado.estado === 'rechazada' && estado.motivoRechazo && (
                   <div>
-                    <dt className="text-sm text-muted">Motivo</dt>
-                    <dd className="text-ink">{estado.motivoRechazo}</dd>
+                    <dt className="text-sm text-muted"><Texto>{"Motivo"}</Texto></dt>
+                    <dd className="text-ink">{tr(estado.motivoRechazo)}</dd>
                   </div>
                 )}
                 {estado.observacion && (
                   <div>
-                    <dt className="text-sm text-muted">Tu observación</dt>
+                    <dt className="text-sm text-muted"><Texto>{"Tu observación"}</Texto></dt>
                     <dd className="whitespace-pre-line text-ink">{estado.observacion}</dd>
                   </div>
                 )}
@@ -234,38 +233,34 @@ export default function ConsultarSolicitud() {
 
             {estado.puedeRegistrarObservacion && (
               <form className="flex flex-col gap-4" onSubmit={guardarObservacion} noValidate aria-busy={guardando || undefined}>
-                {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para guardar tu observación.</Aviso>}
+                {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para guardar tu observación."}</Texto></Aviso>}
                 <TextareaField
-                  label="Tu observación"
+                  label={tr("Tu observación")}
                   maxLength={600}
                   rows={4}
-                  placeholder="Cuéntanos brevemente cómo fue la visita."
+                  placeholder={tr("Cuéntanos brevemente cómo fue la visita.")}
                   value={observacion}
-                  error={errorObs}
-                  hint={`${observacion.length}/600`}
+                  error={tr(errorObs)}
+                  hint={tr(`${observacion.length}/600`)}
                   help="Cuenta cómo fue la visita: cómo se veía la persona y de qué conversaron. No escribas datos médicos ni información que no quieras compartir."
                   onChange={(e) => {
                     setObservacion(e.target.value)
                     setErrorObs(undefined)
                   }}
                 />
-                {general && <Aviso tono="error">{general}</Aviso>}
+                {general && <Aviso tono="error">{tr(general)}</Aviso>}
                 <Button type="submit" fullWidth loading={guardando} disabled={!enLinea}>
-                  {guardando ? 'Guardando…' : 'Guardar observación'}
+                  {tr(guardando ? 'Guardando…' : 'Guardar observación')}
                 </Button>
               </form>
             )}
 
-            {!estado.puedeRegistrarObservacion && general && <Aviso tono="error">{general}</Aviso>}
+            {!estado.puedeRegistrarObservacion && general && <Aviso tono="error">{tr(general)}</Aviso>}
 
             <p className="flex gap-2.5 rounded-sm border border-line-soft bg-surface px-3.5 py-3 text-sm leading-snug text-ink-2">
-              <ShieldCheck size={18} aria-hidden className="mt-px flex-none text-blue" />
-              Por privacidad, aquí no se muestran datos de las personas mayores ni del equipo de la organización.
-            </p>
+              <ShieldCheck size={18} aria-hidden className="mt-px flex-none text-blue" /><Texto>{"Por privacidad, aquí no se muestran datos de las personas mayores ni del equipo de la organización."}</Texto></p>
 
-            <Button variant="outline" fullWidth onClick={otra}>
-              Consultar otra solicitud
-            </Button>
+            <Button variant="outline" fullWidth onClick={otra}><Texto>{"Consultar otra solicitud"}</Texto></Button>
           </div>
         )}
       </div>

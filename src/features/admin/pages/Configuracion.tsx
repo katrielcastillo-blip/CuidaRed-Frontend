@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Configuracion.tsx — Configuración de la organización (o de la cuenta Familia, que gestiona su Coordinador) en dos secciones:
  *  1) Datos de la cuenta (tabla Cuenta): nombre, tipo (TipoCuenta), categoría (Categoria_cuenta),
@@ -11,7 +13,7 @@
  */
 import { useId, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Building2, ChevronRight, Minus, Plus, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { Building2, ChevronRight, Minus, Plus, RotateCcw, SlidersHorizontal } from '@/components/icons'
 import { Button, HelpTip, IconTile, SelectField, Switch, TextField, useToast } from '@/components/ui'
 import { actualizarCuenta, guardarParametros, type DatosCuenta } from '@/domain/api'
 import { useSession, useUser } from '@/domain/auth'
@@ -38,7 +40,7 @@ export default function Configuracion() {
   const { org } = useSession()
   const familia = tipoDeCuenta(org) === 'familia'
   return (
-    <Page title={familia ? 'Configurar cuenta' : 'Configurar organización'} back={`${base}/mas`} wide>
+    <Page title={tr(familia ? 'Configurar cuenta' : 'Configurar organización')} back={`${base}/mas`} wide>
       {org ? (
         <>
           <Cabecera org={org} />
@@ -67,13 +69,13 @@ function Cabecera({ org }: { org: Organizacion }) {
         </IconTile>
         <div className="min-w-0">
           <h2 className="text-2xl font-semibold leading-tight wrap-anywhere">{org.nombre}</h2>
-          <p className="text-sm text-muted">{[tipo, lugar].filter(Boolean).join(' · ')}</p>
+          <p className="text-sm text-muted">{tr([tipo, lugar].filter(Boolean).join(' · '))}</p>
         </div>
       </div>
       {!enLinea && <AvisoSinConexion />}
       {puede(user, 'cuenta:suscripcion') && (
         <Link to={`${base}/suscripcion`} className="flex items-center justify-between gap-3 min-h-12 px-4 py-2 rounded-md border border-line-soft bg-bg text-sm font-semibold text-navy hover:bg-blue-100/60">
-          <span>El plan, la prueba gratuita y los pagos se gestionan en «Plan y suscripción».</span>
+          <span><Texto>{"El plan, la prueba gratuita y los pagos se gestionan en «Plan y suscripción»."}</Texto></span>
           <ChevronRight size={18} className="flex-none" aria-hidden />
         </Link>
       )}
@@ -133,10 +135,9 @@ function DatosDeLaCuenta({ org }: { org: Organizacion }) {
   return (
     <form className={cn(TARJETA, AZUL)} onSubmit={guardar} noValidate aria-labelledby="h-cuenta">
       <h3 id="h-cuenta" className={TITULO}>
-        <Building2 size={20} className="text-navy" aria-hidden /> Datos de la cuenta
-      </h3>
+        <Building2 size={20} className="text-navy" aria-hidden /><Texto>{" Datos de la cuenta"}</Texto></h3>
       <TextField
-        label={familia ? 'Nombre de la cuenta' : 'Nombre de la organización'}
+        label={tr(familia ? 'Nombre de la cuenta' : 'Nombre de la organización')}
         required
         autoComplete="organization"
         value={d.nombre}
@@ -145,28 +146,28 @@ function DatosDeLaCuenta({ org }: { org: Organizacion }) {
       />
       <div className="grid gap-4 md:grid-cols-2">
         <SelectField
-          label="Tipo de cuenta"
+          label={tr("Tipo de cuenta")}
           disabled
           options={catalogos.tiposCuenta.map((t) => ({ value: t.id, label: t.nombre }))}
           value={d.tipoCuentaId}
-          error={errores.tipoCuentaId}
-          hint="No se puede cambiar: define los roles y los planes de la cuenta."
+          error={tr(errores.tipoCuentaId)}
+          hint={tr("No se puede cambiar: define los roles y los planes de la cuenta.")}
           onChange={(e) => set('tipoCuentaId', e.target.value)}
         />
         <SelectField
-          label="Categoría"
+          label={tr("Categoría")}
           required
-          placeholder="Seleccionar"
+          placeholder={tr("Seleccionar")}
           options={catalogos.categoriasCuenta.map((t) => ({ value: t.id, label: t.nombre }))}
           value={d.categoriaCuentaId}
-          error={errores.categoriaCuentaId}
+          error={tr(errores.categoriaCuentaId)}
           help={catalogos.categoriasCuenta.find((c) => c.id === d.categoriaCuentaId)?.descripcion ?? 'Clasificación de la organización (comunitaria, religiosa, sin fines de lucro o institucional).'}
           onChange={(e) => set('categoriaCuentaId', e.target.value)}
         />
         <SelectField
-          label="Provincia"
+          label={tr("Provincia")}
           required
-          placeholder="Seleccionar"
+          placeholder={tr("Seleccionar")}
           options={catalogos.provincias.map((p) => ({ value: p.cod, label: p.nombre }))}
           value={d.provinciaCod}
           onChange={(e) => {
@@ -176,28 +177,28 @@ function DatosDeLaCuenta({ org }: { org: Organizacion }) {
           }}
         />
         <SelectField
-          label="Municipio"
+          label={tr("Municipio")}
           required
-          placeholder={d.provinciaCod ? 'Seleccionar' : 'Elige primero la provincia'}
+          placeholder={tr(d.provinciaCod ? 'Seleccionar' : 'Elige primero la provincia')}
           disabled={!d.provinciaCod}
           options={municipios}
           value={d.municipioCod}
-          error={errores.municipioCod}
+          error={tr(errores.municipioCod)}
           onChange={(e) => set('municipioCod', e.target.value)}
         />
       </div>
       <TextField
-        label="Dirección"
+        label={tr("Dirección")}
         autoComplete="street-address"
         maxLength={150}
-        placeholder="Calle, número, sector"
+        placeholder={tr("Calle, número, sector")}
         value={d.direccion}
         error={errores.direccion}
         onChange={(e) => set('direccion', e.target.value)}
       />
       <div className="grid gap-4 md:grid-cols-2">
         <TextField
-          label={familia ? 'Teléfono de contacto' : 'Teléfono institucional'}
+          label={tr(familia ? 'Teléfono de contacto' : 'Teléfono institucional')}
           required
           type="tel"
           inputMode="tel"
@@ -207,7 +208,7 @@ function DatosDeLaCuenta({ org }: { org: Organizacion }) {
           onChange={(e) => set('telefono', e.target.value)}
         />
         <TextField
-          label={familia ? 'Correo de contacto' : 'Correo institucional'}
+          label={tr(familia ? 'Correo de contacto' : 'Correo institucional')}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -219,20 +220,16 @@ function DatosDeLaCuenta({ org }: { org: Organizacion }) {
       </div>
       <dl className="grid grid-cols-2 gap-4 pt-3 border-t border-[#a9cdf1] text-sm">
         <div className="flex flex-col gap-0.5 min-w-0">
-          <dt className="text-xs font-bold uppercase tracking-wide text-muted">Fecha de creación</dt>
-          <dd className="font-semibold text-ink">{fechaCorta(org.creadoEn)}</dd>
+          <dt className="text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Fecha de creación"}</Texto></dt>
+          <dd className="font-semibold text-ink">{tr(fechaCorta(org.creadoEn))}</dd>
         </div>
         <div className="flex flex-col gap-0.5 min-w-0">
-          <dt className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted">
-            Titular de la cuenta
-            <HelpTip label="Ayuda: titular">Persona responsable de la cuenta ante CuidaRed (User_Titular): el Administrador en una organización o el Coordinador en una cuenta Familia. Se asigna al registrar la cuenta.</HelpTip>
+          <dt className="flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-muted"><Texto>{"Titular de la cuenta"}</Texto><HelpTip label={tr("Ayuda: titular")}><Texto>{"Persona responsable de la cuenta ante CuidaRed (User_Titular): el Administrador en una organización o el Coordinador en una cuenta Familia. Se asigna al registrar la cuenta."}</Texto></HelpTip>
           </dt>
-          <dd className="font-semibold text-ink wrap-anywhere">{nombreUsuario(usuarios, org.usuarioTitularId)}</dd>
+          <dd className="font-semibold text-ink wrap-anywhere">{tr(nombreUsuario(usuarios, org.usuarioTitularId))}</dd>
         </div>
       </dl>
-      <Button type="submit" fullWidth disabled={!enLinea}>
-        Guardar datos de la cuenta
-      </Button>
+      <Button type="submit" fullWidth disabled={!enLinea}><Texto>{"Guardar datos de la cuenta"}</Texto></Button>
     </form>
   )
 }
@@ -280,9 +277,8 @@ function Parametros({ org }: { org: Organizacion }) {
   return (
     <form className={cn(TARJETA, BLANCA)} onSubmit={guardar} noValidate aria-labelledby="h-parametros">
       <h3 id="h-parametros" className={TITULO}>
-        <SlidersHorizontal size={20} className="text-navy" aria-hidden /> Parámetros
-      </h3>
-      <p className="-mt-1 text-sm text-muted">Valores que usa CuidaRed en tu organización. Si no cambias uno, se usa su valor por defecto.</p>
+        <SlidersHorizontal size={20} className="text-navy" aria-hidden /><Texto>{" Parámetros"}</Texto></h3>
+      <p className="-mt-1 text-sm text-muted"><Texto>{"Valores que usa CuidaRed en tu organización. Si no cambias uno, se usa su valor por defecto."}</Texto></p>
       <ul className="flex flex-col divide-y divide-line-soft">
         {parametros.map((p) => {
           const conf = configuracion.find((c) => c.orgId === org.id && c.parametroId === p.id)
@@ -291,7 +287,7 @@ function Parametros({ org }: { org: Organizacion }) {
               <ControlParametro
                 parametro={p}
                 valor={valores[p.clave] ?? p.valorDefecto}
-                error={errores[p.clave]}
+                error={tr(errores[p.clave])}
                 actualizado={conf?.actualizadoEn}
                 onChange={(v) => set(p.clave, v)}
               />
@@ -299,9 +295,9 @@ function Parametros({ org }: { org: Organizacion }) {
           )
         })}
       </ul>
-      <Nota>Al guardar, los cambios se aplican de inmediato; por ejemplo, el nuevo umbral de días sin visita genera o cierra las alertas de seguimiento (RF-05).</Nota>
+      <Nota><Texto>{"Al guardar, los cambios se aplican de inmediato; por ejemplo, el nuevo umbral de días sin visita genera o cierra las alertas de seguimiento (RF-05)."}</Texto></Nota>
       <Button type="submit" fullWidth disabled={!enLinea}>
-        {cambios > 0 ? `Guardar parámetros (${cambios} cambio${cambios === 1 ? '' : 's'})` : 'Guardar parámetros'}
+        {tr(cambios > 0 ? `Guardar parámetros (${cambios} cambio${cambios === 1 ? '' : 's'})` : 'Guardar parámetros')}
       </Button>
     </form>
   )
@@ -325,14 +321,12 @@ function ControlParametro({
   const id = useId()
   const pie = (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-      <span>
-        Por defecto: <strong className="text-ink-2">{textoDefecto(p)}</strong>
+      <span><Texto>{"Por defecto: "}</Texto><strong className="text-ink-2">{tr(textoDefecto(p))}</strong>
       </span>
-      <span>{actualizado ? `Actualizado: ${fechaHora(actualizado)}` : 'Usa el valor por defecto'}</span>
+      <span>{tr(actualizado ? `Actualizado: ${fechaHora(actualizado)}` : 'Usa el valor por defecto')}</span>
       {valor !== p.valorDefecto && (
         <button type="button" className="inline-flex items-center gap-1 min-h-12 font-bold text-navy hover:underline" onClick={() => onChange(p.valorDefecto)}>
-          <RotateCcw size={14} aria-hidden /> Restablecer
-        </button>
+          <RotateCcw size={14} aria-hidden /><Texto>{" Restablecer"}</Texto></button>
       )}
     </span>
   )
@@ -351,7 +345,7 @@ function ControlParametro({
           </div>
           <Switch id={id} checked={valor === 'true'} onChange={(v) => onChange(v ? 'true' : 'false')} />
         </div>
-        {pie}
+        {tr(pie)}
       </div>
     )
   }
@@ -366,13 +360,13 @@ function ControlParametro({
           <label htmlFor={id} className="text-base font-bold text-ink">
             {p.nombre}
           </label>
-          <HelpTip label={`Ayuda: ${p.nombre}`}>{p.descripcion}</HelpTip>
+          <HelpTip label={tr(`Ayuda: ${p.nombre}`)}>{p.descripcion}</HelpTip>
         </span>
         <div className={cn('flex items-center gap-2 p-1 rounded-md bg-[#eef2f8] border', error ? 'border-danger' : 'border-line-soft')}>
           <button
             type="button"
             className="grid place-items-center size-[52px] flex-none rounded-sm bg-white text-navy shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:enabled:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label={`Disminuir ${p.nombre.toLowerCase()}`}
+            aria-label={tr(`Disminuir ${p.nombre.toLowerCase()}`)}
             disabled={n <= min}
             onClick={() => paso(-1)}
           >
@@ -391,12 +385,12 @@ function ControlParametro({
               onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 3))}
               className="w-20 min-h-12 bg-transparent text-center text-2xl font-bold rounded-sm focus:outline-none focus:ring-[3px] focus:ring-blue/25 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            <span className="text-sm font-semibold">{n === 1 ? 'día' : 'días'}</span>
+            <span className="text-sm font-semibold">{tr(n === 1 ? 'día' : 'días')}</span>
           </div>
           <button
             type="button"
             className="grid place-items-center size-[52px] flex-none rounded-sm bg-white text-navy shadow-[0_1px_2px_rgba(0,0,0,0.12)] hover:enabled:bg-blue-100 disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label={`Aumentar ${p.nombre.toLowerCase()}`}
+            aria-label={tr(`Aumentar ${p.nombre.toLowerCase()}`)}
             disabled={n >= max}
             onClick={() => paso(1)}
           >
@@ -405,14 +399,12 @@ function ControlParametro({
         </div>
         {error ? (
           <p className="text-danger text-sm" role="alert" id={`${id}-d`}>
-            {error}
+            {tr(error)}
           </p>
         ) : (
-          <p className="text-muted text-sm" id={`${id}-d`}>
-            Entre {min} y {max} días.
-          </p>
+          <p className="text-muted text-sm" id={`${id}-d`}><Texto>{"Entre "}</Texto>{tr(min)}<Texto>{" y "}</Texto>{tr(max)}<Texto>{" días."}</Texto></p>
         )}
-        {pie}
+        {tr(pie)}
       </div>
     )
   }
@@ -427,11 +419,11 @@ function ControlParametro({
         maxLength={120}
         autoComplete="off"
         value={valor}
-        error={error}
+        error={tr(error)}
         help={p.descripcion}
         onChange={(e) => onChange(e.target.value)}
       />
-      {pie}
+      {tr(pie)}
     </div>
   )
 }

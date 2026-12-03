@@ -1,10 +1,12 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AuditoriaUi.tsx — Piezas compartidas del registro de auditoría: textos de operación, entidad y rol,
  * insignia de resultado (color + icono) y resolución legible del registro afectado.
  * Módulo: admin · auditabilidad (SRS §8.2.2.1.3 · §8.2.2.3.4 e · §8.2.2.3.5 j).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Ban, CircleCheck, CircleX, GitMerge } from 'lucide-react'
+import { Ban, CircleCheck, CircleX, GitMerge } from '@/components/icons'
 import { ACCIONES_AUDITORIA } from '@/domain/auditoria'
 import { nombreCompleto, ROL_LABEL } from '@/domain/auth'
 import type { DB, EntidadAuditada, RegistroAuditoria, ResultadoAuditoria } from '@/domain/types'
@@ -47,8 +49,8 @@ export function ResultadoBadge({ resultado, className }: { resultado: ResultadoA
     <span className={cn('inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold uppercase tracking-[0.02em] leading-[15px] whitespace-nowrap', r.clase, className)}>
       <r.Icono size={11} strokeWidth={3} aria-hidden />
       <span>
-        <span className="sr-only">Resultado: </span>
-        {r.texto}
+        <span className="sr-only"><Texto>{"Resultado: "}</Texto></span>
+        {tr(r.texto)}
       </span>
     </span>
   )

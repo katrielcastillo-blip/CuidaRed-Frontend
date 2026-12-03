@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RiesgoPage.tsx — Evaluación de riesgo social del adulto mayor: puntaje ponderado → nivel (RF-01).
  * Guarda con la capa de servicios (guardarEvaluacionRiesgo); si el nivel queda en "Alto", el motor de
@@ -9,7 +11,7 @@
  */
 import { useCallback, useId, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Landmark, ShieldPlus, UsersRound } from 'lucide-react'
+import { Landmark, ShieldPlus, UsersRound } from '@/components/icons'
 import { Badge, Button, RiesgoBadge, SelectField, Sheet, Switch, useToast } from '@/components/ui'
 import { guardarEvaluacionRiesgo } from '@/domain/api'
 import { useUser } from '@/domain/auth'
@@ -46,10 +48,10 @@ function FilaSwitch({ texto, valor, onChange }: { texto: string; valor: boolean;
   return (
     <div className="flex items-center gap-3 min-h-12">
       <label htmlFor={id} className="flex-1 text-base text-ink">
-        {texto}
+        {tr(texto)}
       </label>
       <span className="w-6 text-sm font-semibold text-ink-2" aria-hidden>
-        {valor ? 'Sí' : 'No'}
+        {tr(valor ? 'Sí' : 'No')}
       </span>
       <Switch id={id} checked={valor} onChange={onChange} />
     </div>
@@ -64,7 +66,7 @@ export default function RiesgoPage() {
   const adulto = useMemo(() => adultos.find((a) => a.id === adultoId && alcanzaAdulto(user, a)), [adultos, adultoId, user])
   if (!adulto) {
     return (
-      <Page title="Evaluación de riesgo" back={`${base}/adultos`} hideAvatar>
+      <Page title={tr("Evaluación de riesgo")} back={`${base}/adultos`} hideAvatar>
         <NoEncontrado volverA={`${base}/adultos`} que="este perfil" />
       </Page>
     )
@@ -128,30 +130,27 @@ function Evaluacion({ adulto }: { adulto: Adulto }) {
     return (
       <SelectField
         key={p.clave}
-        label={p.texto}
+        label={tr(p.texto)}
         required
-        placeholder="Seleccionar"
+        placeholder={tr("Seleccionar")}
         value={String(respuestas[p.clave] ?? '')}
         onChange={(e) => set(p.clave, e.target.value)}
         options={p.opciones.map((o) => ({ value: o.valor, label: o.etiqueta }))}
-        error={intentado && !respuestas[p.clave] ? 'Selecciona una opción.' : undefined}
+        error={tr(intentado && !respuestas[p.clave] ? 'Selecciona una opción.' : undefined)}
       />
     )
   }
 
   return (
-    <Page title="Evaluación de riesgo" back={back} hideAvatar>
+    <Page title={tr("Evaluación de riesgo")} back={back} hideAvatar>
       <div className="flex flex-col gap-5 w-full max-w-form mx-auto">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-bold text-navy">{nombreAdulto(adulto)}</h2>
-          <p className="flex items-center gap-2 text-sm text-ink-2">
-            Nivel actual: <RiesgoBadge riesgo={adulto.riesgo} />
+          <h2 className="text-2xl font-bold text-navy">{tr(nombreAdulto(adulto))}</h2>
+          <p className="flex items-center gap-2 text-sm text-ink-2"><Texto>{"Nivel actual: "}</Texto><RiesgoBadge riesgo={adulto.riesgo} />
           </p>
         </div>
-        <NotaInfo>
-          Responde según la situación actual. Cada respuesta suma puntos (0 a {PUNTAJE_MAX}): a mayor puntaje, mayor vulnerabilidad. Bajo: 0–{UMBRAL_MEDIO - 1} · Medio: {UMBRAL_MEDIO}–
-          {UMBRAL_ALTO - 1} · Alto: {UMBRAL_ALTO}–{PUNTAJE_MAX}. Si el resultado es <b>Alto</b>, el sistema genera automáticamente una alerta de caso prioritario.
-        </NotaInfo>
+        <NotaInfo><Texto>{"Responde según la situación actual. Cada respuesta suma puntos (0 a "}</Texto>{tr(PUNTAJE_MAX)}<Texto>{"): a mayor puntaje, mayor vulnerabilidad. Bajo: 0–"}</Texto>{tr(UMBRAL_MEDIO - 1)}<Texto>{" · Medio: "}</Texto>{tr(UMBRAL_MEDIO)}–
+          {tr(UMBRAL_ALTO - 1)}<Texto>{" · Alto: "}</Texto>{tr(UMBRAL_ALTO)}–{tr(PUNTAJE_MAX)}<Texto>{". Si el resultado es "}</Texto><b><Texto>{"Alto"}</Texto></b><Texto>{", el sistema genera automáticamente una alerta de caso prioritario."}</Texto></NotaInfo>
 
         {SECCIONES.map((s) => {
           const Icono = ICONOS[s.id]
@@ -159,72 +158,65 @@ function Evaluacion({ adulto }: { adulto: Adulto }) {
             <section key={s.id} className="flex flex-col gap-3 p-4 rounded-md bg-surface shadow-1" aria-labelledby={`sec-${s.id}`}>
               <h3 id={`sec-${s.id}`} className="flex items-center gap-2 text-lg font-bold text-navy">
                 <Icono size={22} aria-hidden />
-                {s.titulo}
+                {tr(s.titulo)}
               </h3>
-              <div className="flex flex-col gap-3">{s.preguntas.map(pintar)}</div>
+              <div className="flex flex-col gap-3">{tr(s.preguntas.map(pintar))}</div>
             </section>
           )
         })}
 
         <div className="sticky bottom-[calc(var(--bottomnav-h)+var(--safe-bottom)+8px)] md:bottom-4 flex flex-col gap-2 p-3 rounded-md bg-surface shadow-2">
           <p className="flex items-center justify-between gap-3 text-sm text-ink-2" aria-live="polite">
-            <span>
-              Puntaje previsto: <b className="text-ink">{previo.puntaje}</b> / {PUNTAJE_MAX}
+            <span><Texto>{"Puntaje previsto: "}</Texto><b className="text-ink">{tr(previo.puntaje)}</b> / {tr(PUNTAJE_MAX)}
             </span>
-            {faltan.length === 0 ? <RiesgoBadge riesgo={previo.nivel} /> : <span className="text-xs">Faltan {faltan.length} respuesta(s)</span>}
+            {faltan.length === 0 ? <RiesgoBadge riesgo={previo.nivel} /> : <span className="text-xs"><Texto>{"Faltan "}</Texto>{tr(faltan.length)}<Texto>{" respuesta(s)"}</Texto></span>}
           </p>
-          <Button fullWidth onClick={calcular} disabled={!enLinea}>
-            Guardar evaluación
-          </Button>
-          {!enLinea && <p className="text-sm text-warning-700 font-semibold">Sin conexión: la evaluación necesita internet para guardarse.</p>}
+          <Button fullWidth onClick={calcular} disabled={!enLinea}><Texto>{"Guardar evaluación"}</Texto></Button>
+          {!enLinea && <p className="text-sm text-warning-700 font-semibold"><Texto>{"Sin conexión: la evaluación necesita internet para guardarse."}</Texto></p>}
         </div>
       </div>
 
-      <Sheet open={!!resultado} onClose={terminar} title="Resultado de la evaluación" footer={<Button onClick={terminar}>Ver perfil</Button>}>
+      <Sheet open={!!resultado} onClose={terminar} title={tr("Resultado de la evaluación")} footer={<Button onClick={terminar}><Texto>{"Ver perfil"}</Texto></Button>}>
         {resultado && (
           <>
             <div className="flex flex-col items-center gap-2 text-center">
               <RiesgoBadge riesgo={resultado.nivel} />
               <p className="text-4xl font-bold text-ink">
-                {resultado.puntaje}
-                <small className="text-base font-normal text-muted"> / {PUNTAJE_MAX} puntos</small>
+                {tr(resultado.puntaje)}
+                <small className="text-base font-normal text-muted"> / {tr(PUNTAJE_MAX)}<Texto>{" puntos"}</Texto></small>
               </p>
-              <p className="text-ink-2">{MENSAJE_NIVEL[resultado.nivel]}</p>
+              <p className="text-ink-2">{tr(MENSAJE_NIVEL[resultado.nivel])}</p>
               <p className="text-sm text-muted">
-                {resultado.anterior === adulto.riesgo
+                {tr(resultado.anterior === adulto.riesgo
                   ? `El nivel del perfil se mantiene en ${RIESGO_TEXTO[adulto.riesgo]}.`
-                  : `El nivel del perfil cambió de ${RIESGO_TEXTO[resultado.anterior]} a ${RIESGO_TEXTO[adulto.riesgo]}.`}
+                  : `El nivel del perfil cambió de ${RIESGO_TEXTO[resultado.anterior]} a ${RIESGO_TEXTO[adulto.riesgo]}.`)}
               </p>
             </div>
             {registro && (
               <section className="flex flex-col gap-1.5 p-3 rounded-sm border border-blue bg-blue-100" aria-labelledby="registro-riesgo">
-                <h3 id="registro-riesgo" className="text-sm font-bold text-navy">
-                  Registrado en el historial de riesgos
-                </h3>
+                <h3 id="registro-riesgo" className="text-sm font-bold text-navy"><Texto>{"Registrado en el historial de riesgos"}</Texto></h3>
                 <div className="flex flex-wrap items-center gap-1">
-                  <strong className="text-sm text-ink">{nombreCatalogo(factores, registro.riesgoId)}</strong>
+                  <strong className="text-sm text-ink">{tr(nombreCatalogo(factores, registro.riesgoId))}</strong>
                   <RiesgoBadge riesgo={registro.nivel} />
-                  <Badge tone={TONO_RIESGO_ESTADO[registro.estado]}>{ESTADO_RIESGO_TEXTO[registro.estado]}</Badge>
+                  <Badge tone={TONO_RIESGO_ESTADO[registro.estado]}>{tr(ESTADO_RIESGO_TEXTO[registro.estado])}</Badge>
                 </div>
-                <p className="text-sm text-ink-2">{registro.motivo}</p>
+                <p className="text-sm text-ink-2">{tr(registro.motivo)}</p>
                 <p className="text-xs text-muted">
-                  {fechaHora(registro.fecha)} · {nombreUsuario(usuarios, registro.registradoPor) ?? '—'}. La clasificación general anterior quedó como «Superado».
-                </p>
+                  {tr(fechaHora(registro.fecha))} · {tr(nombreUsuario(usuarios, registro.registradoPor) ?? '—')}<Texto>{". La clasificación general anterior quedó como «Superado»."}</Texto></p>
                 {vigentes.length > 1 && (
-                  <p className="text-xs text-ink-2">
-                    Factores vigentes que definen el nivel del perfil (se toma el más alto):{' '}
-                    {vigentes.map((v) => `${nombreCatalogo(factores, v.riesgoId)} (${RIESGO_TEXTO[v.nivel]})`).join(', ')}.
+                  <p className="text-xs text-ink-2"><Texto>{"Factores vigentes que definen el nivel del perfil (se toma el más alto):"}</Texto>{tr(' ')}
+                    {tr(vigentes.map((v) => `${nombreCatalogo(factores, v.riesgoId)} (${RIESGO_TEXTO[v.nivel]})`).join(', '))}.
                   </p>
                 )}
               </section>
             )}
-            <ul className="flex flex-col gap-3" aria-label="Desglose del puntaje">
+            <ul className="flex flex-col gap-3" aria-label={tr("Desglose del puntaje")}>
               {resultado.desglose.map((d) => (
                 <li key={d.id} className="flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-3 text-sm">
-                    <span>{d.titulo}</span>
+                    <span>{tr(d.titulo)}</span>
                     <strong>
-                      {d.puntos} / {d.max}
+                      {tr(d.puntos)} / {tr(d.max)}
                     </strong>
                   </div>
                   <div className="h-2 rounded-pill bg-surface-2 overflow-hidden" aria-hidden>
@@ -234,16 +226,11 @@ function Evaluacion({ adulto }: { adulto: Adulto }) {
               ))}
             </ul>
             {adulto.riesgo === 'alto' && (
-              <NotaInfo tono="aviso">
-                Caso prioritario (RF-04): el sistema registró una alerta de urgencia Alta para el equipo de coordinación.{' '}
+              <NotaInfo tono="aviso"><Texto>{"Caso prioritario (RF-04): el sistema registró una alerta de urgencia Alta para el equipo de coordinación."}</Texto>{tr(' ')}
                 {alertaPrioritaria ? (
-                  <Link to={`${base}/alertas/${alertaPrioritaria.id}`} className="font-semibold text-navy underline">
-                    Ver la alerta
-                  </Link>
+                  <Link to={`${base}/alertas/${alertaPrioritaria.id}`} className="font-semibold text-navy underline"><Texto>{"Ver la alerta"}</Texto></Link>
                 ) : (
-                  <Link to={`${base}/alertas`} className="font-semibold text-navy underline">
-                    Ver alertas
-                  </Link>
+                  <Link to={`${base}/alertas`} className="font-semibold text-navy underline"><Texto>{"Ver alertas"}</Texto></Link>
                 )}
               </NotaInfo>
             )}

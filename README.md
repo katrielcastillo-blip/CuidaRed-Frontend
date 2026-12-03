@@ -133,6 +133,18 @@ npx playwright test --project=unit   # solo las unitarias del dominio
 node scripts/smoke.mjs               # recorrido de todas las rutas × 4 roles × 3 anchos
 ```
 
+## Idiomas y apariencia
+
+La interfaz conectada permite español e inglés desde Ayuda flotante. `src/i18n/en.json` contiene el catálogo inglés local; el texto español es la copia de origen. `Texto` localiza texto fijo y `tr()` localiza etiquetas o mensajes al renderizar. Las claves con `{{0}}` conservan los valores variables. Al añadir texto de interfaz, incorpora su traducción al catálogo y mantén separados los datos escritos por las personas: no traduzcas nombres, notas, direcciones, valores de controles, códigos, rutas ni cuerpos enviados a la API. Los componentes de datos personales muestran el valor recibido sin traducirlo. Los correos enviados por el backend son un flujo independiente.
+
+`src/i18n/preferencias.ts` administra idioma y tema en `cuidared.preferencias.v1` del almacenamiento local. Actualiza `html.lang`, `data-tema`, el esquema nativo y el color de la PWA; sincroniza pestañas y escucha la apariencia del dispositivo cuando se elige Sistema. `formatos.ts` consulta el idioma vigente en cada formato de visualización. Las fechas ISO operativas y la zona `America/Santo_Domingo` se conservan.
+
+Los colores están en `src/styles/tokens.css` y los componentes usan colores semánticos de Tailwind. En oscuro se adaptan superficies, texto, bordes, estados, controles nativos y gráficos. El catálogo está incluido en el compilado y en la caché de la PWA: cambiar idioma no requiere un proveedor externo de traducción ni una clave API.
+
+El alta del adulto mantiene el contrato del backend: la cédula se envía con 11 dígitos, sin guiones. La opción Otro conserva la descripción en `nota_condicion` con el prefijo `Otra condición: `, seguido de las notas separadas por una línea en blanco. El formulario restaura ese formato al editar; `condiciones` sigue conteniendo solo los valores admitidos por el servidor. La nota completa admite como máximo 500 caracteres. No requiere una migración de base de datos.
+
+Pruebas específicas: `tests/componentes/preferencias.test.tsx` y `tests/access/preferencias-registro.spec.ts`.
+
 ## Equipo
 
 Equipo CuidaRed (Equipo de Trabajo #5), INTEC, 2026:

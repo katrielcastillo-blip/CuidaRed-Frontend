@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * VisitasPage.tsx — Agenda de visitas de la organización para el coordinador: pestañas Hoy · Próximas ·
  * Historial, filtros por voluntario responsable y estado, búsqueda (adulto, voluntario o motivo) y registros
@@ -8,7 +10,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CalendarPlus } from 'lucide-react'
+import { CalendarDays, CalendarPlus } from '@/components/icons'
 import { ButtonLink, EmptyState, SearchInput, Segmented, SelectField } from '@/components/ui'
 import { nombreCompleto } from '@/domain/auth'
 import { todayISO } from '@/domain/dates'
@@ -87,45 +89,43 @@ export function VisitasPage() {
 
   return (
     <Page
-      title="Visitas"
+      title={tr("Visitas")}
       wide
       actions={
         puedeProgramar ? (
           <div className="hidden md:block">
-            <ButtonLink to={programar} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}>
-              Programar visita
-            </ButtonLink>
+            <ButtonLink to={programar} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}><Texto>{"Programar visita"}</Texto></ButtonLink>
           </div>
         ) : undefined
       }
     >
       {/* ───── Indicadores ───── */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" aria-label="Resumen de visitas">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" aria-label={tr("Resumen de visitas")}>
         <div className="relative col-span-2 md:col-span-1 flex flex-col gap-0.5 min-h-[106px] px-5 py-4 rounded-sm bg-teal-100 border border-[#ccdbdd]">
-          <span className="text-base font-semibold text-ink">Visitas programadas para hoy</span>
-          <span className="text-4xl font-bold leading-tight text-ink">{grupos.hoy.length}</span>
+          <span className="text-base font-semibold text-ink"><Texto>{"Visitas programadas para hoy"}</Texto></span>
+          <span className="text-4xl font-bold leading-tight text-ink">{tr(grupos.hoy.length)}</span>
           <CalendarDays size={32} className="absolute right-4 bottom-3 text-success-700" aria-hidden />
         </div>
-        <Indicador label="Visitas próximas" valor={grupos.proximas.length} />
-        <Indicador label={pendientesSync ? 'Pendientes de sincronizar' : 'Total de visitas'} valor={pendientesSync || visitas.length} />
+        <Indicador label={tr("Visitas próximas")} valor={grupos.proximas.length} />
+        <Indicador label={tr(pendientesSync ? 'Pendientes de sincronizar' : 'Total de visitas')} valor={pendientesSync || visitas.length} />
       </section>
 
       {/* ───── Filtros ───── */}
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
         <div className="min-w-0 md:flex-[0_1_380px]">
-          <Segmented label="Agenda de visitas" value={tab} options={TABS} onChange={(v) => setParams(v === 'hoy' ? {} : { tab: v }, { replace: true })} />
+          <Segmented label={tr("Agenda de visitas")} value={tab} options={TABS} onChange={(v) => setParams(v === 'hoy' ? {} : { tab: v }, { replace: true })} />
         </div>
         <SearchInput
           className="min-w-0 md:flex-[1_1_220px]"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar por adulto, voluntario, visitante o motivo..."
-          aria-label="Buscar visitas"
+          placeholder={tr("Buscar por adulto, voluntario, visitante o motivo...")}
+          aria-label={tr("Buscar visitas")}
         />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:flex-[1_1_420px]">
           <div className="min-w-0 md:flex-1">
             <SelectField
-              aria-label="Filtrar por voluntario responsable"
+              aria-label={tr("Filtrar por voluntario responsable")}
               value={responsableId}
               onChange={(e) => setResponsableId(e.target.value)}
               options={opcionesResponsable}
@@ -133,7 +133,7 @@ export function VisitasPage() {
           </div>
           <div className="min-w-0 md:flex-1">
             <SelectField
-              aria-label="Filtrar por estado"
+              aria-label={tr("Filtrar por estado")}
               value={estado}
               onChange={(e) => setEstado(e.target.value as EstadoVisita | '')}
               options={[{ value: '', label: 'Todos los estados' }, ...ESTADOS]}
@@ -145,11 +145,11 @@ export function VisitasPage() {
       {/* ───── Lista ───── */}
       {lista.length === 0 ? (
         <EmptyState
-          title={filtrando ? 'Sin resultados' : VACIO[tab].title}
+          title={tr(filtrando ? 'Sin resultados' : VACIO[tab].title)}
           text={filtrando ? 'Prueba con otro nombre o quita los filtros.' : VACIO[tab].text}
         />
       ) : (
-        <div className="grid-auto items-stretch" role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
+        <div className="grid-auto items-stretch" role="tabpanel" aria-label={tr(TABS.find((t) => t.value === tab)?.label)}>
           {lista.map((v) => (
             <VisitaCard
               key={v.id}
@@ -167,9 +167,7 @@ export function VisitasPage() {
       {/* Móvil: botón fijo sobre la barra de navegación inferior */}
       {puedeProgramar && (
         <div className="md:hidden sticky z-[5] bottom-[calc(var(--bottomnav-h)+var(--safe-bottom)+12px)]">
-          <ButtonLink to={programar} fullWidth className="shadow-[0_6px_16px_rgba(12,59,110,0.35)]" icon={<CalendarPlus size={22} aria-hidden />}>
-            Programar visita
-          </ButtonLink>
+          <ButtonLink to={programar} fullWidth className="shadow-[0_6px_16px_rgba(12,59,110,0.35)]" icon={<CalendarPlus size={22} aria-hidden />}><Texto>{"Programar visita"}</Texto></ButtonLink>
         </div>
       )}
     </Page>
@@ -179,8 +177,8 @@ export function VisitasPage() {
 function Indicador({ label, valor }: { label: string; valor: number }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0 min-h-[78px] md:min-h-[106px] px-4 py-3 md:px-5 md:py-4 rounded-sm bg-teal-100 border border-[#ccdbdd]">
-      <span className="text-sm md:text-base font-semibold leading-snug text-ink">{label}</span>
-      <span className="text-[2rem] md:text-4xl font-bold leading-tight text-ink">{valor}</span>
+      <span className="text-sm md:text-base font-semibold leading-snug text-ink">{tr(label)}</span>
+      <span className="text-[2rem] md:text-4xl font-bold leading-tight text-ink">{tr(valor)}</span>
     </div>
   )
 }

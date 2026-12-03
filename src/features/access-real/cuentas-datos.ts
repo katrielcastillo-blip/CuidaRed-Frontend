@@ -44,10 +44,10 @@ export const puedeGestionarMiembros = (cuenta: CuentaMe | undefined) =>
 /**
  * Quién recibe avisos internos de alertas. Espejo de `trg_alerta_avisar` (fase 6b, migración CUIDARED-009): solo las
  * personas con membresía vigente de Coordinador (cuenta Familia u Organización) o de Administrador (solo Organización)
- * con alcance sobre el adulto. El Cuidador consulta y resuelve alertas, pero no recibe avisos.
+ * con alcance sobre el adulto. CUIDARED-020 incorpora al Cuidador asignado al adulto.
  */
 export const recibeAvisosDeAlertas = (cuenta: Pick<CuentaMe, 'rol' | 'tipo'>) =>
-  cuenta.rol === 'coordinador' || (cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador')
+  cuenta.rol === 'cuidador' || cuenta.rol === 'coordinador' || (cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador')
 
 /** Administrador y Coordinador con acceso operativo ven el panel de gestión en Inicio (Figma «Inicio v3»), sin bloques de cuenta. */
 export const tienePanelGestion = (cuenta: Pick<CuentaMe, 'rol' | 'acceso_operativo'>) =>

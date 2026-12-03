@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Aviso.tsx — Aviso de estado (Figma «Aviso»): Info, Error, Éxito y Advertencia. Siempre ícono + color + texto
  * (nunca solo color). Módulo: kit de componentes UI.
@@ -43,7 +44,7 @@ export function Aviso({
       <span className={cn('flex-none', t.color)} aria-hidden>
         {typeof glifo === 'string' ? <Icono nombre={glifo as NombreIcono} tamano={24} /> : glifo}
       </span>
-      <div className="min-w-0 flex-1 wrap-anywhere">{children}</div>
+      <div className="min-w-0 flex-1 wrap-anywhere">{tr(children)}</div>
     </div>
   )
 }

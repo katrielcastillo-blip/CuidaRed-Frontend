@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AvisoPlan.tsx — Aviso en línea de una funcionalidad que el plan de la cuenta no incluye ("Disponible en el plan
  * Gestión Comunitaria Avanzada"). Nada se oculta sin explicarlo: los extras de reportes avanzados muestran este
@@ -5,7 +7,7 @@
  * Módulo: gestión · reportes (administrador y coordinador).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Lock } from 'lucide-react'
+import { Lock } from '@/components/icons'
 import type { Funcionalidad } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { useAvisoPlan } from './useAvisoPlan'
@@ -17,10 +19,9 @@ export function AvisoPlan({ funcionalidad, que, id, className }: { funcionalidad
     <p id={id} role="note" data-testid="aviso-plan" className={cn('flex items-start gap-2 text-sm text-ink-2', className)}>
       <Lock size={16} className="flex-none mt-0.5 text-warning-700" aria-hidden />
       <span>
-        {que && <b className="text-ink">{que}: </b>}
+        {que && <b className="text-ink">{tr(que)}: </b>}
         {plan ? (
-          <>
-            Disponible en el plan <b className="text-ink">{plan}</b>.{texto.slice(`Disponible en el plan ${plan}.`.length)}
+          <><Texto>{"Disponible en el plan "}</Texto><b className="text-ink">{tr(plan)}</b>.{tr(texto.slice(`Disponible en el plan ${plan}.`.length))}
           </>
         ) : (
           texto

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * VinculosSeccion.tsx — Vínculos usuario ↔ adulto mayor (tabla Vinculo: Env_Id, User_Id, Tipo_vinculo_Id).
  * Tres grupos gestionables, cada uno con el nombre y la descripción del catálogo Tipo_vinculo y la fecha del vínculo:
@@ -11,7 +13,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useCallback, useMemo, useState } from 'react'
-import { UserPlus, X } from 'lucide-react'
+import { UserPlus, X } from '@/components/icons'
 import { Avatar, Button, Checkbox, EmptyState, HelpTip, Sheet, useToast } from '@/components/ui'
 import { asignarCuidadores, asignarVoluntarios, autorizarFamiliares, type Resultado } from '@/domain/api'
 import { nombreCompleto, useUser } from '@/domain/auth'
@@ -117,17 +119,15 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
       <div key={tipo} className="flex flex-col gap-2" data-testid={`vinculos-${tipo}`}>
         <div className="flex items-center justify-between gap-3 min-h-12">
           <h3 className="flex items-center gap-1 text-base font-bold text-navy">
-            {TEXTOS[tipo].titulo} <span className="font-normal text-muted">({lista.length})</span>
-            {cat?.descripcion && <HelpTip label={`Ayuda: ${TEXTOS[tipo].titulo}`}>{cat.descripcion} El vínculo define el acceso a los datos del adulto mayor.</HelpTip>}
+            {tr(TEXTOS[tipo].titulo)} <span className="font-normal text-muted">({tr(lista.length)})</span>
+            {cat?.descripcion && <HelpTip label={tr(`Ayuda: ${TEXTOS[tipo].titulo}`)}>{cat.descripcion}<Texto>{" El vínculo define el acceso a los datos del adulto mayor."}</Texto></HelpTip>}
           </h3>
           {edita && (
-            <Button size="sm" variant="light" icon={<UserPlus size={18} aria-hidden />} onClick={() => abrir(tipo)} disabled={!enLinea}>
-              Asignar
-            </Button>
+            <Button size="sm" variant="light" icon={<UserPlus size={18} aria-hidden />} onClick={() => abrir(tipo)} disabled={!enLinea}><Texto>{"Asignar"}</Texto></Button>
           )}
         </div>
         {lista.length === 0 ? (
-          <p className="text-sm text-muted">{TEXTOS[tipo].vacio}</p>
+          <p className="text-sm text-muted">{tr(TEXTOS[tipo].vacio)}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {lista.map((v) => {
@@ -144,7 +144,7 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
                     <button
                       type="button"
                       className="size-12 grid place-items-center flex-none rounded-full text-danger hover:bg-danger-100 disabled:opacity-50"
-                      aria-label={`Quitar a ${nombre}`}
+                      aria-label={tr(`Quitar a ${nombre}`)}
                       disabled={!enLinea}
                       onClick={() =>
                         guardar(
@@ -162,7 +162,7 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
             })}
           </ul>
         )}
-        {puedeAsignar && !edita && <p className="text-xs text-muted">Solo lectura: autorizar familiares requiere el permiso de quien administra la cuenta.</p>}
+        {puedeAsignar && !edita && <p className="text-xs text-muted"><Texto>{"Solo lectura: autorizar familiares requiere el permiso de quien administra la cuenta."}</Texto></p>}
       </div>
     )
   }
@@ -170,12 +170,12 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
   const otros = propios.filter((v) => !GRUPOS.includes(v.tipoVinculoId as Gestionable))
 
   return (
-    <Seccion titulo="Vínculos" id="vinculos" className={className}>
+    <Seccion titulo={tr("Vínculos")} id="vinculos" className={className}>
       <div className="flex flex-col gap-4 p-4 rounded-md bg-surface shadow-1">
         {visibles.map((t, i) => (
           <div key={t} className="contents">
             {i > 0 && <hr className="border-line-soft" />}
-            {grupo(t)}
+            {tr(grupo(t))}
           </div>
         ))}
         {otros.length > 0 && (
@@ -186,7 +186,7 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
                 const u = usuarios.find((x) => x.id === v.usuarioId)
                 return (
                   <li key={v.usuarioId}>
-                    <b>{nombreCatalogo(tipos, v.tipoVinculoId)}:</b> {u ? nombreCompleto(u) : 'Usuario eliminado'} · desde {fechaCorta(v.creadoEn)}
+                    <b>{tr(nombreCatalogo(tipos, v.tipoVinculoId))}:</b> {tr(u ? nombreCompleto(u) : 'Usuario eliminado')}<Texto>{" · desde "}</Texto>{tr(fechaCorta(v.creadoEn))}
                   </li>
                 )
               })}
@@ -198,28 +198,23 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
       <Sheet
         open={!!editando}
         onClose={cerrar}
-        title={editando ? TEXTOS[editando].tituloHoja : undefined}
+        title={tr(editando ? TEXTOS[editando].tituloHoja : undefined)}
         footer={
           editando && (
             <>
-              <Button variant="outline" onClick={cerrar}>
-                Cancelar
-              </Button>
-              <Button disabled={!enLinea} onClick={() => guardar(editando, seleccion, 'Vínculos actualizados')}>
-                Guardar
-              </Button>
+              <Button variant="outline" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>
+              <Button disabled={!enLinea} onClick={() => guardar(editando, seleccion, 'Vínculos actualizados')}><Texto>{"Guardar"}</Texto></Button>
             </>
           )
         }
       >
         {editando && (
           <>
-            <p className="text-sm text-muted">
-              Usuarios activos de tu cuenta. Marca los que se vincularán con {adulto.nombre}: {TEXTOS[editando].ayudaAsignar}
+            <p className="text-sm text-muted"><Texto>{"Usuarios activos de tu cuenta. Marca los que se vincularán con "}</Texto>{adulto.nombre}: {tr(TEXTOS[editando].ayudaAsignar)}
             </p>
-            {!enLinea && <NotaInfo tono="aviso">Sin conexión: asignar vínculos necesita internet.</NotaInfo>}
+            {!enLinea && <NotaInfo tono="aviso"><Texto>{"Sin conexión: asignar vínculos necesita internet."}</Texto></NotaInfo>}
             {candidatos.length === 0 ? (
-              <EmptyState title="No hay usuarios disponibles" text={TEXTOS[editando].sinCandidatos} />
+              <EmptyState title={tr("No hay usuarios disponibles")} text={TEXTOS[editando].sinCandidatos} />
             ) : (
               <ul className="flex flex-col">
                 {candidatos.map((c: Usuario) => (
@@ -231,8 +226,8 @@ export function VinculosSeccion({ adulto, puedeAsignar, className }: { adulto: A
                         <span className="flex items-center gap-3">
                           <Avatar nombre={nombreCompleto(c)} src={c.avatar} size={36} />
                           <span className="flex flex-col min-w-0 leading-tight">
-                            <strong className="text-base text-ink">{nombreCompleto(c)}</strong>
-                            <small className="text-xs text-muted wrap-anywhere">{c.email}</small>
+                            <strong className="text-base text-ink">{tr(nombreCompleto(c))}</strong>
+                            <small className="text-xs text-muted wrap-anywhere">{tr(c.email)}</small>
                           </span>
                         </span>
                       }

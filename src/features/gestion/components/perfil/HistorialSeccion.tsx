@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * HistorialSeccion.tsx — Historial consolidado del adulto mayor (CU-06 · RF-3.4): una sola línea de tiempo con
  *   Visitas      realizadas, canceladas y de visitante externo (Visita + RegistroVisita + DetalleVisita).
@@ -13,7 +15,7 @@
  */
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BellRing, CalendarClock, ClipboardCheck, HandHelping, ShieldAlert, type LucideIcon } from 'lucide-react'
+import { ArrowRight, BellRing, CalendarClock, ClipboardCheck, HandHelping, ShieldAlert, type LucideIcon } from '@/components/icons'
 import { Badge, Button, EmptyState, RiesgoBadge, TextField } from '@/components/ui'
 import { useUser } from '@/domain/auth'
 import { todayISO } from '@/domain/dates'
@@ -59,22 +61,21 @@ function Evento({ e, base }: { e: EventoHistorial; base: string }) {
       <article className="flex flex-col flex-1 min-w-0 gap-1.5 p-3 rounded-sm border border-line-soft bg-surface">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <span className="text-xs text-muted">
-            <b className="font-bold uppercase tracking-wide text-ink-2">{v.nombre}</b> · {e.cuando}
+            <b className="font-bold uppercase tracking-wide text-ink-2">{v.nombre}</b> · {tr(e.cuando)}
           </span>
           <span className="flex flex-wrap justify-end gap-1">
-            {e.pendienteSync && <Badge tone="warning">Pendiente de sincronización</Badge>}
+            {e.pendienteSync && <Badge tone="warning"><Texto>{"Pendiente de sincronización"}</Texto></Badge>}
             {e.severidad && <UrgenciaBadge severidad={e.severidad} />}
             {e.nivel && <RiesgoBadge riesgo={e.nivel} />}
-            <Badge tone={e.tono}>{e.estado}</Badge>
+            <Badge tone={e.tono}>{tr(e.estado)}</Badge>
           </span>
         </div>
-        <h3 className="text-base font-bold text-ink wrap-anywhere">{e.titulo}</h3>
-        {e.detalle && <p className="text-sm text-ink-2 wrap-anywhere">{e.detalle}</p>}
-        {e.extras.length > 0 && <p className="text-xs text-muted wrap-anywhere">{e.extras.join(' · ')}</p>}
-        {e.autor && <p className="text-xs text-muted">Registrado por {e.autor}</p>}
+        <h3 className="text-base font-bold text-ink wrap-anywhere">{tr(e.titulo)}</h3>
+        {e.detalle && <p className="text-sm text-ink-2 wrap-anywhere">{tr(e.detalle)}</p>}
+        {e.extras.length > 0 && <p className="text-xs text-muted wrap-anywhere">{tr(e.extras.join(' · '))}</p>}
+        {e.autor && <p className="text-xs text-muted"><Texto>{"Registrado por "}</Texto>{tr(e.autor)}</p>}
         {e.ruta && (
-          <Link to={`${base}/${e.ruta}`} className="inline-flex items-center gap-1.5 self-start min-h-12 -mb-2 text-sm font-semibold text-navy underline-offset-2 hover:underline">
-            Ver detalle <ArrowRight size={16} aria-hidden />
+          <Link to={`${base}/${e.ruta}`} className="inline-flex items-center gap-1.5 self-start min-h-12 -mb-2 text-sm font-semibold text-navy underline-offset-2 hover:underline"><Texto>{"Ver detalle "}</Texto><ArrowRight size={16} aria-hidden />
           </Link>
         )}
       </article>
@@ -162,27 +163,25 @@ export function HistorialSeccion({
   const realizadas = pVisitas ? eventos.filter((e) => e.realizada).length : 0
 
   return (
-    <Seccion titulo="Historial consolidado" id="historial" className={className}>
-      <p className="text-sm text-muted -mt-2">
-        Línea de tiempo con {tiposPermitidos.map((t) => TIPO_EVENTO_TEXTO[t].toLowerCase()).join(', ')} del adulto mayor. Solo se incluye lo que tu rol puede consultar.
-      </p>
+    <Seccion titulo={tr("Historial consolidado")} id="historial" className={className}>
+      <p className="text-sm text-muted -mt-2"><Texto>{"Línea de tiempo con "}</Texto>{tr(tiposPermitidos.map((t) => TIPO_EVENTO_TEXTO[t].toLowerCase()).join(', '))}<Texto>{" del adulto mayor. Solo se incluye lo que tu rol puede consultar."}</Texto></p>
 
       <FilaFiltros>
         <FilterChip<'' | TipoEvento>
-          etiqueta="Tipo"
+          etiqueta={tr("Tipo")}
           value={filtro.tipo}
           onChange={(tipo) => cambiar({ tipo })}
           opciones={[{ value: '', label: `Todos (${eventos.length})` }, ...tiposPermitidos.map((t) => ({ value: t, label: `${TIPO_EVENTO_TEXTO[t]} (${porTipo[t]})` }))]}
         />
         <FilterChip<Periodo>
-          etiqueta="Período"
+          etiqueta={tr("Período")}
           value={filtro.periodo}
           onChange={(periodo) => cambiar({ periodo, desde: '', hasta: '' })}
           neutro="todo"
           opciones={PERIODOS.map((p) => ({ value: p, label: PERIODO_TEXTO[p] }))}
         />
         <FilterChip<'recientes' | 'antiguos'>
-          etiqueta="Orden"
+          etiqueta={tr("Orden")}
           value={masAntiguosPrimero ? 'antiguos' : 'recientes'}
           onChange={(o) => {
             setMasAntiguosPrimero(o === 'antiguos')
@@ -197,27 +196,24 @@ export function HistorialSeccion({
 
       {filtro.periodo === 'personalizado' && (
         <div className="grid grid-cols-2 gap-3">
-          <TextField label="Desde" type="date" max={filtro.hasta || todayISO()} value={filtro.desde} onChange={(e) => cambiar({ desde: e.target.value })} />
-          <TextField label="Hasta" type="date" min={filtro.desde || undefined} max={todayISO()} value={filtro.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} error={error} />
+          <TextField label={tr("Desde")} type="date" max={filtro.hasta || todayISO()} value={filtro.desde} onChange={(e) => cambiar({ desde: e.target.value })} />
+          <TextField label={tr("Hasta")} type="date" min={filtro.desde || undefined} max={todayISO()} value={filtro.hasta} onChange={(e) => cambiar({ hasta: e.target.value })} error={tr(error)} />
         </div>
       )}
 
-      <p className="flex flex-wrap items-center gap-x-1 text-sm text-ink-2" aria-live="polite">
-        Mostrando {visibles.length} de {plural(filtrados.length, 'evento', 'eventos')}
+      <p className="flex flex-wrap items-center gap-x-1 text-sm text-ink-2" aria-live="polite"><Texto>{"Mostrando "}</Texto>{tr(visibles.length)}<Texto>{" de "}</Texto>{tr(plural(filtrados.length, 'evento', 'eventos'))}
         {hayFiltros && (
           <>
-            {' · '}
-            <button type="button" className="min-h-12 px-2 font-semibold text-navy underline underline-offset-2" onClick={limpiar}>
-              Limpiar filtros
-            </button>
+            {tr(' · ')}
+            <button type="button" className="min-h-12 px-2 font-semibold text-navy underline underline-offset-2" onClick={limpiar}><Texto>{"Limpiar filtros"}</Texto></button>
           </>
         )}
       </p>
 
       {filtrados.length === 0 ? (
-        <EmptyState title={eventos.length === 0 ? 'Aún no hay registros' : 'Sin registros para estos filtros'} text={eventos.length === 0 ? 'Cuando haya visitas, necesidades, alertas o riesgos aparecerán aquí.' : 'Prueba con otro tipo o período.'} />
+        <EmptyState title={tr(eventos.length === 0 ? 'Aún no hay registros' : 'Sin registros para estos filtros')} text={eventos.length === 0 ? 'Cuando haya visitas, necesidades, alertas o riesgos aparecerán aquí.' : 'Prueba con otro tipo o período.'} />
       ) : (
-        <ol className="relative flex flex-col before:absolute before:left-[17px] before:top-4 before:bottom-4 before:w-0.5 before:bg-line-soft" aria-label="Línea de tiempo del adulto mayor">
+        <ol className="relative flex flex-col before:absolute before:left-[17px] before:top-4 before:bottom-4 before:w-0.5 before:bg-line-soft" aria-label={tr("Línea de tiempo del adulto mayor")}>
           {visibles.map((e) => (
             <Evento key={e.id} e={e} base={raiz} />
           ))}
@@ -225,14 +221,11 @@ export function HistorialSeccion({
       )}
 
       {filtrados.length > mostrar && (
-        <Button variant="outline" size="sm" onClick={() => setMostrar((m) => m + PAGINA)}>
-          Ver más ({filtrados.length - mostrar} restantes)
-        </Button>
+        <Button variant="outline" size="sm" onClick={() => setMostrar((m) => m + PAGINA)}><Texto>{"Ver más ("}</Texto>{tr(filtrados.length - mostrar)}<Texto>{" restantes)"}</Texto></Button>
       )}
       {pVisitas && eventos.some((e) => e.tipo === 'visita') && (
         <p className="flex items-center gap-1.5 text-xs text-muted">
-          <CalendarClock size={14} aria-hidden /> {plural(realizadas, 'visita realizada', 'visitas realizadas')} en total.
-        </p>
+          <CalendarClock size={14} aria-hidden /> {tr(plural(realizadas, 'visita realizada', 'visitas realizadas'))}<Texto>{" en total."}</Texto></p>
       )}
     </Seccion>
   )

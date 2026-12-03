@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * seguimiento.tsx — Pantallas y paneles de seguimiento del expediente conectado: asignaciones y familiares, evaluación y
  * factores de riesgo, indicaciones médicas e historial. Cada pantalla de formulario es de pantalla completa (barra
@@ -84,18 +86,18 @@ function ElegirPersona({ ruta, base, token, cuenta, revision, actualizar, famili
   const personal = cuenta.tipo === 'familia' ? 'Cuidador' : 'Cuidador o voluntario'
   const raiz = `/operacion/${idRuta(cuenta.cuenta_id)}`
   const sinCandidatos = candidatos.datos !== undefined && personas.length === 0
-  return <section className="grid grid-cols-1 gap-3" aria-label={familiar ? 'Autorizar a otro familiar' : 'Elegir a quién asignar'}>
-    <TituloBloque>{familiar ? 'Autorizar a otro familiar' : 'Elige a quién asignar'}</TituloBloque>
-    {!sinCandidatos && <p className="-mt-1 text-ayuda text-muted">{familiar ? 'La persona debe haber aceptado su invitación como Familiar en esta cuenta.'
-      : 'Solo aparecen quienes aceptaron su invitación y tienen un perfil vigente.'}</p>}
+  return <section className="grid grid-cols-1 gap-3" aria-label={tr(familiar ? 'Autorizar a otro familiar' : 'Elegir a quién asignar')}>
+    <TituloBloque>{tr(familiar ? 'Autorizar a otro familiar' : 'Elige a quién asignar')}</TituloBloque>
+    {!sinCandidatos && <p className="-mt-1 text-ayuda text-muted">{tr(familiar ? 'La persona debe haber aceptado su invitación como Familiar en esta cuenta.'
+      : 'Solo aparecen quienes aceptaron su invitación y tienen un perfil vigente.')}</p>}
     <Estado consulta={candidatos} />
-    {sinCandidatos && <EmptyState title={familiar ? 'Sin familiares elegibles' : 'Sin personal elegible'}
+    {sinCandidatos && <EmptyState title={tr(familiar ? 'Sin familiares elegibles' : 'Sin personal elegible')}
       text={familiar ? 'La persona debe aceptar su invitación como Familiar en esta cuenta.'
         : 'El cuidador debe aceptar su invitación y tener un perfil vigente en Organización (Configuración en una cuenta familiar), en Perfiles globales de cuidadores.'}
-      action={cuenta.permisos.includes('usuarios:gestionar') ? <ButtonLink to={`${raiz}/miembros`} variant="outline" size="sm">Ir a Miembros</ButtonLink> : undefined} />}
-    {personas.length === 0 && <Button variant="outline" className="md:self-start" onClick={volver}>Cancelar</Button>}
-    {personas.length > 0 && <Formulario key={candidatos.pagina} variante="pagina" titulo={familiar ? 'Autorizar familiar' : `Asignar ${personal.toLowerCase()}`}
-      accion={familiar ? 'Autorizar acceso' : 'Asignar persona'} cancelar={volver} campos={[]} exito=""
+      action={cuenta.permisos.includes('usuarios:gestionar') ? <ButtonLink to={`${raiz}/miembros`} variant="outline" size="sm"><Texto>{"Ir a Miembros"}</Texto></ButtonLink> : undefined} />}
+    {personas.length === 0 && <Button variant="outline" className="md:self-start" onClick={volver}><Texto>{"Cancelar"}</Texto></Button>}
+    {personas.length > 0 && <Formulario key={candidatos.pagina} variante="pagina" titulo={tr(familiar ? 'Autorizar familiar' : `Asignar ${personal.toLowerCase()}`)}
+      accion={familiar ? 'Autorizar acceso' : 'Asignar persona'} cancelar={volver} campos={[]} exito={familiar ? 'Acceso familiar autorizado.' : 'Persona asignada al expediente.'}
       enviar={async (datos) => {
         const persona = personas.find((p) => p.usuario_id === campo(datos, 'persona'))
         if (!persona) throw new Error('Selecciona una persona disponible.')
@@ -106,7 +108,7 @@ function ElegirPersona({ ruta, base, token, cuenta, revision, actualizar, famili
         actualizar()
         volver()
       }}>
-      <div role="radiogroup" aria-label={familiar ? 'Familiar' : personal} className="grid grid-cols-1 gap-2">
+      <div role="radiogroup" aria-label={tr(familiar ? 'Familiar' : personal)} className="grid grid-cols-1 gap-2">
         {personas.map((p) => <FilaCandidata key={p.usuario_id} candidata={p} familiar={familiar} />)}
       </div>
     </Formulario>}
@@ -133,32 +135,32 @@ export function PantallaVinculos({ familiar, nombreAdulto, volver, ...props }: P
   const actuales = grupos.flatMap(({ rol, personas }) => personas.map((persona) => ({ rol, persona })))
 
   if (revocando?.usuario_id) {
-    return <Formulario variante="pagina" titulo={familiar ? 'Revocar acceso familiar' : 'Quitar asignación'} contexto={nombreVinculo(revocando)}
+    return <Formulario variante="pagina" titulo={tr(familiar ? 'Revocar acceso familiar' : 'Quitar asignación')} contexto={tr(nombreVinculo(revocando))}
       accion={familiar ? 'Revocar acceso' : 'Quitar asignación'} peligro cancelar={() => setRevocando(undefined)}
       campos={[{ name: 'motivo', label: 'Motivo', type: 'textarea', optional: true, max: 300 }]} enviar={async (datos) => {
         await api(`${ruta}/${familiar ? 'familiares' : 'asignaciones'}/${idRuta(revocando.usuario_id!)}/revocar`, token, 'POST', { motivo: campo(datos, 'motivo') || undefined })
         actualizar()
         setRevocando(undefined)
-      }} exito="">
-      <p className="text-cuerpo text-ink-2 wrap-anywhere">{nombreVinculo(revocando)} perderá el acceso a este expediente.</p>
+      }} exito={familiar ? 'Acceso familiar revocado.' : 'Asignación retirada.'}>
+      <p className="text-cuerpo text-ink-2 wrap-anywhere">{tr(nombreVinculo(revocando))}<Texto>{" perderá el acceso a este expediente."}</Texto></p>
     </Formulario>
   }
-  return <section className="grid max-w-form grid-cols-1 gap-5" aria-label={familiar ? 'Familiares con acceso' : 'Asignaciones'}>
+  return <section className="grid max-w-form grid-cols-1 gap-5" aria-label={tr(familiar ? 'Familiares con acceso' : 'Asignaciones')}>
     {familiar && <>
-      <p className="text-seccion text-ink wrap-anywhere">{nombreAdulto}</p>
-      <p className="-mt-3 text-ayuda text-muted">Los familiares solo pueden consultar visitas, necesidades e indicaciones de este adulto. No modifican registros.</p>
+      <p className="text-seccion text-ink wrap-anywhere">{tr(nombreAdulto)}</p>
+      <p className="-mt-3 text-ayuda text-muted"><Texto>{"Los familiares solo pueden consultar visitas, necesidades e indicaciones de este adulto. No modifican registros."}</Texto></p>
     </>}
-    <section className="grid grid-cols-1 gap-3" aria-label={familiar ? 'Con acceso ahora' : 'Asignados ahora'}>
-      <TituloBloque>{familiar ? 'Con acceso ahora' : 'Asignados ahora'}</TituloBloque>
+    <section className="grid grid-cols-1 gap-3" aria-label={tr(familiar ? 'Con acceso ahora' : 'Asignados ahora')}>
+      <TituloBloque>{tr(familiar ? 'Con acceso ahora' : 'Asignados ahora')}</TituloBloque>
       <Estado consulta={vinculos} />
-      {vinculos.datos && actuales.length === 0 && <EmptyState title={familiar ? 'Sin familiares con acceso' : 'Sin asignaciones'}
+      {vinculos.datos && actuales.length === 0 && <EmptyState title={tr(familiar ? 'Sin familiares con acceso' : 'Sin asignaciones')}
         text={familiar ? 'Aquí aparecerán los familiares con acceso vigente que tu rol permita consultar.' : 'Aquí aparecerá el personal asignado que tu rol permita consultar.'} />}
       {actuales.length > 0 && <Panel className="py-1">
         {actuales.map(({ rol, persona }, indice) => <div className="flex min-h-16 items-center gap-3 py-2" key={persona.usuario_id ?? `${rol}-${indice}`}>
           <CabezaPersona nombre={nombreVinculo(persona)} detalle={rol} />
           {gestiona && persona.usuario_id && <Button variant="ghost" className="flex-none text-danger"
-            aria-label={`${familiar ? 'Revocar acceso de' : 'Quitar asignación de'} ${nombreVinculo(persona)}`} onClick={() => setRevocando(persona)}>
-            {familiar ? 'Revocar acceso' : 'Quitar'}
+            aria-label={tr(`${familiar ? 'Revocar acceso de' : 'Quitar asignación de'} ${nombreVinculo(persona)}`)} onClick={() => setRevocando(persona)}>
+            {tr(familiar ? 'Revocar acceso' : 'Quitar')}
           </Button>}
         </div>)}
       </Panel>}
@@ -187,7 +189,7 @@ export function PantallaEvaluacion({ ruta, token, actualizar, nombreAdulto, volv
   }, [paso])
   const responder = (clave: string, valor: string | boolean) => setRespuestas((anteriores) => ({ ...anteriores, [clave]: valor }))
 
-  return <Formulario variante="pagina" titulo="Evaluación de riesgo (100 puntos)" contexto={nombreAdulto} campos={[]} exito=""
+  return <Formulario variante="pagina" titulo={tr("Evaluación de riesgo (100 puntos)")} contexto={tr(nombreAdulto)} campos={[]} exito={ultimo ? 'Evaluación de riesgo guardada.' : ''}
     accion={ultimo ? 'Guardar evaluación' : 'Continuar'} enviar={async () => {
       if (!ultimo) { setPaso(paso + 1); return }
       const cuerpo = Object.fromEntries(preguntas.map((pregunta) => [
@@ -199,23 +201,23 @@ export function PantallaEvaluacion({ ruta, token, actualizar, nombreAdulto, volv
       volver()
     }}>
     <div className="grid grid-cols-1 gap-2">
-      <p ref={progreso} tabIndex={-1} className="text-ayuda text-muted outline-none" aria-live="polite">Sección {paso + 1} de {SECCIONES.length} · {seccion.titulo}</p>
+      <p ref={progreso} tabIndex={-1} className="text-ayuda text-muted outline-none" aria-live="polite"><Texto>{"Sección "}</Texto>{tr(paso + 1)}<Texto>{" de "}</Texto>{tr(SECCIONES.length)} · {tr(seccion.titulo)}</p>
       <StepBar step={paso + 1} total={SECCIONES.length} />
     </div>
-    <p className="text-ayuda text-muted">Responde todas las preguntas. El sistema calcula el nivel al guardar.</p>
+    <p className="text-ayuda text-muted"><Texto>{"Responde todas las preguntas. El sistema calcula el nivel al guardar."}</Texto></p>
     <div className="grid grid-cols-1 gap-5">
-      {seccion.preguntas.some((p) => p.tipo === 'switch') && <Panel className="py-0" aria-label={`Preguntas de sí o no: ${seccion.titulo}`}>
+      {seccion.preguntas.some((p) => p.tipo === 'switch') && <Panel className="py-0" aria-label={tr(`Preguntas de sí o no: ${seccion.titulo}`)}>
         {seccion.preguntas.filter((p) => p.tipo === 'switch').map((pregunta) => {
           const activa = respuestas[pregunta.clave] === true
           return <div key={pregunta.clave} className="flex min-h-16 items-center gap-3 py-2">
-            <label htmlFor={`pregunta-${pregunta.clave}`} className="min-w-0 flex-1 text-cuerpo font-semibold text-ink wrap-anywhere">{pregunta.texto}</label>
-            <span aria-hidden className={cn('flex-none text-ayuda', activa ? 'font-semibold text-blue-principal' : 'text-muted')}>{activa ? 'Sí' : 'No'}</span>
+            <label htmlFor={`pregunta-${pregunta.clave}`} className="min-w-0 flex-1 text-cuerpo font-semibold text-ink wrap-anywhere">{tr(pregunta.texto)}</label>
+            <span aria-hidden className={cn('flex-none text-ayuda', activa ? 'font-semibold text-blue-principal' : 'text-muted')}>{tr(activa ? 'Sí' : 'No')}</span>
             <Switch id={`pregunta-${pregunta.clave}`} checked={activa} onChange={(valor) => responder(pregunta.clave, valor)} />
           </div>
         })}
       </Panel>}
       {seccion.preguntas.map((pregunta) => pregunta.tipo === 'select'
-        && <SelectField key={pregunta.clave} name={pregunta.clave} label={pregunta.texto} required placeholder="Selecciona una opción"
+        && <SelectField key={pregunta.clave} name={pregunta.clave} label={tr(pregunta.texto)} required placeholder={tr("Selecciona una opción")}
           value={String(respuestas[pregunta.clave] ?? '')} onChange={(evento) => responder(pregunta.clave, evento.currentTarget.value)}
           options={pregunta.opciones.map((o) => ({ value: o.valor, label: o.etiqueta }))} />)}
     </div>
@@ -238,41 +240,41 @@ export function PanelRiesgo({ cuenta, adultoActivo, consulta, evaluar, registrar
   const accionable = adultoActivo && puedeEvaluar
   const datos = consulta.datos
   const evaluacion = datos?.ultima_evaluacion?.vigente ? datos.ultima_evaluacion : undefined
-  return <section className="grid grid-cols-1 gap-4" aria-label="Riesgo social">
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Riesgo social")}>
     <Estado consulta={consulta} />
     {datos && <div className="grid grid-cols-1 gap-3 rounded-2xl border border-surface-2 bg-surface p-4">
-      <p className="text-ayuda text-muted">Nivel de riesgo vigente</p>
+      <p className="text-ayuda text-muted"><Texto>{"Nivel de riesgo vigente"}</Texto></p>
       <p className="flex items-center gap-2 text-pantalla text-ink">
         {datos.nivel_vigente ? <><Icono nombre={RIESGO_VISUAL[datos.nivel_vigente].icono} tamano={28} className={RIESGO_VISUAL[datos.nivel_vigente].color} />
-          <span className="capitalize">{datos.nivel_vigente}</span></> : <span className="text-tarjeta">Sin evaluación vigente</span>}
+          <span className="capitalize">{tr(datos.nivel_vigente)}</span></> : <span className="text-tarjeta"><Texto>{"Sin evaluación vigente"}</Texto></span>}
       </p>
-      {datos.nivel_vigente && evaluacion && <div role="progressbar" aria-label="Puntaje de la última evaluación" aria-valuemin={0} aria-valuemax={100}
+      {datos.nivel_vigente && evaluacion && <div role="progressbar" aria-label={tr("Puntaje de la última evaluación")} aria-valuemin={0} aria-valuemax={100}
         aria-valuenow={evaluacion.puntaje} aria-valuetext={`${evaluacion.puntaje} de 100 puntos`} className="h-2 overflow-hidden rounded-pill bg-surface-2">
         <div className={cn('h-full rounded-pill', BARRA_NIVEL[datos.nivel_vigente])} style={{ width: `${Math.min(100, Math.max(0, evaluacion.puntaje))}%` }} />
       </div>}
-      {evaluacion && <p className="text-ayuda text-ink-2 wrap-anywhere">{evaluacion.puntaje} de 100 puntos en la última evaluación</p>}
-      {datos.texto && <p className="text-ayuda text-muted wrap-anywhere">{datos.texto}</p>}
-      {accionable && <Button variant="light" fullWidth onClick={evaluar}>Hacer nueva evaluación</Button>}
+      {evaluacion && <p className="text-ayuda text-ink-2 wrap-anywhere">{tr(evaluacion.puntaje)}<Texto>{" de 100 puntos en la última evaluación"}</Texto></p>}
+      {datos.texto && <p className="text-ayuda text-muted wrap-anywhere">{tr(datos.texto)}</p>}
+      {accionable && <Button variant="light" fullWidth onClick={evaluar}><Texto>{"Hacer nueva evaluación"}</Texto></Button>}
     </div>}
-    {datos && <section className="grid grid-cols-1 gap-3" aria-label="Factores de riesgo activos">
-      <TituloBloque>Factores de riesgo activos</TituloBloque>
-      {(datos.factores_vigentes ?? []).length === 0 && <p className="text-ayuda text-muted">Sin factores de riesgo vigentes.</p>}
+    {datos && <section className="grid grid-cols-1 gap-3" aria-label={tr("Factores de riesgo activos")}>
+      <TituloBloque><Texto>{"Factores de riesgo activos"}</Texto></TituloBloque>
+      {(datos.factores_vigentes ?? []).length === 0 && <p className="text-ayuda text-muted"><Texto>{"Sin factores de riesgo vigentes."}</Texto></p>}
       {!!datos.factores_vigentes?.length && <Panel className="py-0">
         {datos.factores_vigentes.map((factor) => {
           const puedeResolver = puedeEvaluar && factor.estado === 'activo'
           const contenido = <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="text-cuerpo font-bold text-ink wrap-anywhere">{factor.riesgo}</span>
+            <span className="text-cuerpo font-bold text-ink wrap-anywhere">{tr(factor.riesgo)}</span>
             <span className="text-ayuda text-ink"><IndicadorNivel nivel={factor.nivel} texto={`Nivel ${factor.nivel}`} /></span>
-            {factor.motivo && <span className="text-ayuda text-muted wrap-anywhere">{factor.motivo}</span>}
+            {factor.motivo && <span className="text-ayuda text-muted wrap-anywhere">{tr(factor.motivo)}</span>}
             {factor.observacion && <span className="text-ayuda text-muted wrap-anywhere">{factor.observacion}</span>}
           </span>
           return puedeResolver
-            ? <button key={factor.envejeciente_riesgo_id} type="button" aria-label={`Resolver factor: ${factor.riesgo}`} onClick={() => resolver(factor)}
-              className="flex min-h-14 w-full items-center gap-3 py-3 text-left hover:bg-blue-100/40">{contenido}<Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" /></button>
-            : <div key={factor.envejeciente_riesgo_id} className="flex min-h-14 items-center gap-3 py-3">{contenido}</div>
+            ? <button key={factor.envejeciente_riesgo_id} type="button" aria-label={tr(`Resolver factor: ${factor.riesgo}`)} onClick={() => resolver(factor)}
+              className="flex min-h-14 w-full items-center gap-3 py-3 text-left hover:bg-blue-100/40">{tr(contenido)}<Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" /></button>
+            : <div key={factor.envejeciente_riesgo_id} className="flex min-h-14 items-center gap-3 py-3">{tr(contenido)}</div>
         })}
       </Panel>}
-      {accionable && <Button variant="light" fullWidth onClick={registrarFactor}>Registrar factor de riesgo</Button>}
+      {accionable && <Button variant="light" fullWidth onClick={registrarFactor}><Texto>{"Registrar factor de riesgo"}</Texto></Button>}
     </section>}
   </section>
 }
@@ -290,8 +292,8 @@ export function PantallaFactor({ ruta, token, actualizar, nombreAdulto, volver }
   ]
   return <div className="grid grid-cols-1 gap-3">
     <Estado consulta={catalogo} vacio={catalogo.datos && opciones.length === 0 ? 'El catálogo de factores todavía no está disponible.' : undefined} />
-    <Formulario variante="pagina" titulo="Registrar factor de riesgo" contexto={nombreAdulto} accion="Registrar factor" cancelar={volver}
-      submitDisabled={opciones.length === 0} campos={campos} exito="" enviar={async (datos) => {
+    <Formulario variante="pagina" titulo={tr("Registrar factor de riesgo")} contexto={tr(nombreAdulto)} accion="Registrar factor" cancelar={volver}
+      submitDisabled={opciones.length === 0} campos={campos} exito="Factor de riesgo registrado." enviar={async (datos) => {
         await api(`${ruta}/riesgos`, token, 'POST', { riesgo_id: Number(campo(datos, 'riesgo_id')), nivel: campo(datos, 'nivel'),
           motivo: campo(datos, 'motivo'), observacion: campo(datos, 'observacion') || undefined })
         actualizar()
@@ -302,8 +304,8 @@ export function PantallaFactor({ ruta, token, actualizar, nombreAdulto, volver }
 
 export function PantallaResolver({ factor, base, token, actualizar, nombreAdulto, volver }: PantallaProps & { factor: Factor }) {
   usePantallaSecundaria({ titulo: 'Resolver factor', volver })
-  return <Formulario variante="pagina" titulo={`Resolver factor: ${factor.riesgo}`} accion="Confirmar resolución" cancelar={volver} exito=""
-    contexto={<>{factor.riesgo}<span className="mt-2 block text-ayuda font-normal text-ink wrap-anywhere"><IndicadorNivel nivel={factor.nivel} texto={`Nivel ${factor.nivel}`} /> · {nombreAdulto}</span></>}
+  return <Formulario variante="pagina" titulo={tr(`Resolver factor: ${factor.riesgo}`)} accion="Confirmar resolución" cancelar={volver} exito="Factor de riesgo resuelto."
+    contexto={<>{tr(factor.riesgo)}<span className="mt-2 block text-ayuda font-normal text-ink wrap-anywhere"><IndicadorNivel nivel={factor.nivel} texto={`Nivel ${factor.nivel}`} /> · {tr(nombreAdulto)}</span></>}
     campos={[{ name: 'observacion', label: 'Observación de resolución', type: 'textarea', optional: true, max: 300,
       placeholder: 'Ej.: La farmacia comunitaria le entrega la penicilina cada mes.' }]}
     enviar={async (datos) => {
@@ -354,10 +356,10 @@ export function PantallaIndicaciones({ ruta, base, token, cuenta, revision, actu
   if (gestion?.tipo === 'nueva' || gestion?.tipo === 'editar') {
     return <div className="grid grid-cols-1 gap-3">
       <Estado consulta={tipos} vacio={tipos.datos?.length === 0 ? 'El catálogo de indicaciones aún no está disponible.' : undefined} />
-      {!tipos.datos?.length && <Button variant="outline" className="md:self-start" onClick={cerrar}>Cancelar</Button>}
-      {!!tipos.datos?.length && <Formulario key={editada?.indicacion_medica_id ?? 'nueva'} variante="pagina" contexto={nombreAdulto}
-        titulo={editada ? 'Editar indicación' : 'Registrar indicación'} accion={editada ? 'Guardar cambios' : 'Registrar indicación'}
-        campos={camposIndicacion} cancelar={cerrar} exito="" enviar={async (datos) => {
+      {!tipos.datos?.length && <Button variant="outline" className="md:self-start" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>}
+      {!!tipos.datos?.length && <Formulario key={editada?.indicacion_medica_id ?? 'nueva'} variante="pagina" contexto={tr(nombreAdulto)}
+        titulo={tr(editada ? 'Editar indicación' : 'Registrar indicación')} accion={editada ? 'Guardar cambios' : 'Registrar indicación'}
+        campos={camposIndicacion} cancelar={cerrar} exito={editada ? 'Indicación actualizada.' : 'Indicación registrada.'} enviar={async (datos) => {
           const inicio = campo(datos, 'fecha_inicio')
           const fin = campo(datos, 'fecha_fin')
           if (fin && fin < inicio) throw new Error('La fecha final debe ser igual o posterior a la fecha de inicio.')
@@ -373,55 +375,54 @@ export function PantallaIndicaciones({ ruta, base, token, cuenta, revision, actu
     </div>
   }
   if (gestion?.tipo === 'estado') {
-    return <Formulario variante="pagina" titulo={`${ACCIONES_INDICACION[gestion.estado]} indicación`} contexto={gestion.indicacion.titulo}
-      accion="Confirmar cambio" cancelar={cerrar} campos={[]} exito=""
+    return <Formulario variante="pagina" titulo={tr(`${ACCIONES_INDICACION[gestion.estado]} indicación`)} contexto={tr(gestion.indicacion.titulo)}
+      accion="Confirmar cambio" cancelar={cerrar} campos={[]} exito="Estado de la indicación actualizado."
       enviar={async () => {
         await api(`${base}/indicaciones/${idRuta(gestion.indicacion.indicacion_medica_id)}/estado`, token, 'POST', { estado: gestion.estado })
         actualizar()
         cerrar()
       }}>
-      <p className="text-cuerpo text-ink-2 wrap-anywhere">{gestion.estado === 'finalizada' ? 'Una vez finalizada, la indicación quedará en el historial.'
-        : gestion.estado === 'suspendida' ? 'La indicación quedará suspendida hasta que se reactive.' : 'La indicación volverá a estar activa.'}</p>
+      <p className="text-cuerpo text-ink-2 wrap-anywhere">{tr(gestion.estado === 'finalizada' ? 'Una vez finalizada, la indicación quedará en el historial.'
+        : gestion.estado === 'suspendida' ? 'La indicación quedará suspendida hasta que se reactive.' : 'La indicación volverá a estar activa.')}</p>
     </Formulario>
   }
 
-  return <section className="grid max-w-form grid-cols-1 gap-4" aria-label="Indicaciones médicas">
-    <p className="text-seccion text-ink wrap-anywhere">{nombreAdulto}</p>
-    {puedeGestionar && adultoActivo && <Button fullWidth onClick={() => setGestion({ tipo: 'nueva' })}>Registrar indicación</Button>}
-    <p className="text-ayuda text-muted wrap-anywhere">Las indicaciones registradas son informativas y no constituyen un diagnóstico ni una prescripción médica.</p>
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Estado de la indicación">
+  return <section className="grid max-w-form grid-cols-1 gap-4" aria-label={tr("Indicaciones médicas")}>
+    <p className="text-seccion text-ink wrap-anywhere">{tr(nombreAdulto)}</p>
+    {puedeGestionar && adultoActivo && <Button fullWidth onClick={() => setGestion({ tipo: 'nueva' })}><Texto>{"Registrar indicación"}</Texto></Button>}
+    <p className="text-ayuda text-muted wrap-anywhere"><Texto>{"Las indicaciones registradas son informativas y no constituyen un diagnóstico ni una prescripción médica."}</Texto></p>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Estado de la indicación")}>
       {FILTROS_INDICACION.map((opcion) => <Chip key={opcion.value || 'todas'} active={filtro === opcion.value}
-        onClick={() => { setFiltro(opcion.value); indicaciones.cambiar(1) }}>{opcion.label}</Chip>)}
+        onClick={() => { setFiltro(opcion.value); indicaciones.cambiar(1) }}>{tr(opcion.label)}</Chip>)}
     </div>
     <Estado consulta={indicaciones} />
-    {indicaciones.datos?.data.length === 0 && <EmptyState title="Sin indicaciones" text={filtro ? 'Prueba otro estado.' : 'Aquí aparecerán las indicaciones de este adulto.'} />}
+    {indicaciones.datos?.data.length === 0 && <EmptyState title={tr("Sin indicaciones")} text={filtro ? 'Prueba otro estado.' : 'Aquí aparecerán las indicaciones de este adulto.'} />}
     {indicaciones.datos?.data.map((indicacion) => {
       const tile = tileIndicacion(indicacion.tipo)
       const estado = ICONO_ESTADO_INDICACION[indicacion.estado]
       const editable = puedeGestionar && adultoActivo && indicacion.estado !== 'finalizada'
-      return <article key={indicacion.indicacion_medica_id} className="grid grid-cols-1 gap-3 rounded-2xl border border-surface-2 bg-surface p-4" aria-label={indicacion.titulo}>
+      return <article key={indicacion.indicacion_medica_id} className="grid grid-cols-1 gap-3 rounded-2xl border border-surface-2 bg-surface p-4" aria-label={tr(indicacion.titulo)}>
         <div className="flex items-center gap-3">
           <span className={cn('grid size-10 flex-none place-items-center rounded-md', tile.clase)} aria-hidden><Icono nombre={tile.icono} tamano={22} /></span>
           <div className="min-w-0">
-            {indicacion.tipo && <p className="text-ayuda text-muted wrap-anywhere">{indicacion.tipo}</p>}
-            <h4 className="text-tarjeta text-ink wrap-anywhere">{indicacion.titulo}</h4>
+            {indicacion.tipo && <p className="text-ayuda text-muted wrap-anywhere">{tr(indicacion.tipo)}</p>}
+            <h4 className="text-tarjeta text-ink wrap-anywhere">{tr(indicacion.titulo)}</h4>
           </div>
         </div>
         {indicacion.descripcion && <p className="text-ayuda text-ink-2 wrap-anywhere">{indicacion.descripcion}</p>}
-        {indicacion.frecuencia_horario && <p className="flex items-start gap-3 text-ayuda text-ink wrap-anywhere"><Icono nombre="schedule" tamano={20} className="flex-none text-muted" />{indicacion.frecuencia_horario}</p>}
-        <p className="flex items-start gap-3 text-ayuda text-ink wrap-anywhere"><Icono nombre="calendar_month" tamano={20} className="flex-none text-muted" />
-          Desde {fechaCorta(indicacion.fecha_inicio)}{indicacion.fecha_fin && ` · Hasta ${fechaCorta(indicacion.fecha_fin)}`}</p>
-        <p className="flex items-center gap-2 text-ayuda text-ink"><Icono nombre={estado.icono} tamano={18} className={estado.color} />{ESTADOS_INDICACION[indicacion.estado]}</p>
+        {indicacion.frecuencia_horario && <p className="flex items-start gap-3 text-ayuda text-ink wrap-anywhere"><Icono nombre="schedule" tamano={20} className="flex-none text-muted" />{tr(indicacion.frecuencia_horario)}</p>}
+        <p className="flex items-start gap-3 text-ayuda text-ink wrap-anywhere"><Icono nombre="calendar_month" tamano={20} className="flex-none text-muted" /><Texto>{"Desde "}</Texto>{tr(fechaCorta(indicacion.fecha_inicio))}{tr(indicacion.fecha_fin && ` · Hasta ${fechaCorta(indicacion.fecha_fin)}`)}</p>
+        <p className="flex items-center gap-2 text-ayuda text-ink"><Icono nombre={estado.icono} tamano={18} className={estado.color} />{tr(ESTADOS_INDICACION[indicacion.estado])}</p>
         {editable && <div className="grid grid-cols-2 gap-3">
           <Button variant="outline" size="sm" onClick={() => setGestion({ tipo: 'estado', indicacion, estado: indicacion.estado === 'activa' ? 'suspendida' : 'activa' })}>
-            {indicacion.estado === 'activa' ? 'Suspender' : 'Reactivar'}</Button>
-          <Button variant="outline" size="sm" onClick={() => setGestion({ tipo: 'estado', indicacion, estado: 'finalizada' })}>Finalizar</Button>
+            {tr(indicacion.estado === 'activa' ? 'Suspender' : 'Reactivar')}</Button>
+          <Button variant="outline" size="sm" onClick={() => setGestion({ tipo: 'estado', indicacion, estado: 'finalizada' })}><Texto>{"Finalizar"}</Texto></Button>
         </div>}
         <div className="flex flex-wrap gap-2">
-          {editable && <Button variant="ghost" onClick={() => setGestion({ tipo: 'editar', indicacion })}>Editar indicación</Button>}
+          {editable && <Button variant="ghost" onClick={() => setGestion({ tipo: 'editar', indicacion })}><Texto>{"Editar indicación"}</Texto></Button>}
           <Button variant="ghost" aria-expanded={adjuntos === indicacion.indicacion_medica_id}
             onClick={() => setAdjuntos(adjuntos === indicacion.indicacion_medica_id ? undefined : indicacion.indicacion_medica_id)}>
-            {adjuntos === indicacion.indicacion_medica_id ? 'Ocultar adjuntos' : 'Ver adjuntos'}
+            {tr(adjuntos === indicacion.indicacion_medica_id ? 'Ocultar adjuntos' : 'Ver adjuntos')}
           </Button>
         </div>
         {adjuntos === indicacion.indicacion_medica_id && <Evidencias key={adjuntos}
@@ -472,28 +473,28 @@ export function PanelHistorial({ ruta, token, cuenta, revision }: SeccionProps) 
     else acumulado.push({ titulo, eventos: [evento] })
     return acumulado
   }, [])
-  return <section className="grid grid-cols-1 gap-4" aria-label="Historial del expediente">
-    {tipos.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar historial">
-      <Chip active={!tipo} onClick={() => { setTipo(''); historial.cambiar(1) }}>Todo</Chip>
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Historial del expediente")}>
+    {tipos.length > 0 && <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Filtrar historial")}>
+      <Chip active={!tipo} onClick={() => { setTipo(''); historial.cambiar(1) }}><Texto>{"Todo"}</Texto></Chip>
       {tipos.map((opcion) => <Chip key={opcion.value} active={tipo === opcion.value} onClick={() => {
         setTipo(opcion.value)
         historial.cambiar(1)
-      }}>{opcion.label}</Chip>)}
+      }}>{tr(opcion.label)}</Chip>)}
     </div>}
     <Estado consulta={historial} />
-    {historial.datos?.data.length === 0 && <EmptyState title="Sin eventos de seguimiento" text={tipo ? 'No hay actividad de este tipo.' : 'Aquí aparecerá la actividad de este expediente.'} />}
-    {grupos.map((grupo, posicion) => <section key={`${grupo.titulo}-${posicion}`} className="grid grid-cols-1 gap-2" aria-label={grupo.titulo}>
-      <TituloBloque>{grupo.titulo}</TituloBloque>
+    {historial.datos?.data.length === 0 && <EmptyState title={tr("Sin eventos de seguimiento")} text={tipo ? 'No hay actividad de este tipo.' : 'Aquí aparecerá la actividad de este expediente.'} />}
+    {grupos.map((grupo, posicion) => <section key={`${grupo.titulo}-${posicion}`} className="grid grid-cols-1 gap-2" aria-label={tr(grupo.titulo)}>
+      <TituloBloque>{tr(grupo.titulo)}</TituloBloque>
       <Panel className="py-0">
-        <ul aria-label={`Eventos: ${grupo.titulo}`} className="divide-y divide-surface-2">
+        <ul aria-label={tr(`Eventos: ${grupo.titulo}`)} className="divide-y divide-surface-2">
           {grupo.eventos.map((evento, indice) => {
             const v = ICONO_EVENTO[evento.tipo] ?? { icono: 'history' as NombreIcono, clase: 'bg-blue-100 text-blue-principal' }
             return <li key={`${evento.tipo}-${evento.referencia_id}-${evento.fecha}-${indice}`} className="flex gap-3 py-3">
               <span className={cn('grid size-10 flex-none place-items-center rounded-md', v.clase)} aria-hidden><Icono nombre={v.icono} tamano={22} /></span>
               <div className="min-w-0 space-y-0.5">
-                <p className="text-cuerpo font-bold text-ink wrap-anywhere">{evento.titulo}</p>
-                {evento.detalle && <p className="text-ayuda text-muted wrap-anywhere">{evento.detalle}</p>}
-                {evento.fecha && <time dateTime={evento.fecha} className="block text-ayuda text-muted">{fechaHora(evento.fecha)}</time>}
+                <p className="text-cuerpo font-bold text-ink wrap-anywhere">{tr(evento.titulo)}</p>
+                {evento.detalle && <p className="text-ayuda text-muted wrap-anywhere">{tr(evento.detalle)}</p>}
+                {evento.fecha && <time dateTime={evento.fecha} className="block text-ayuda text-muted">{tr(fechaHora(evento.fecha))}</time>}
               </div>
             </li>
           })}
@@ -503,4 +504,3 @@ export function PanelHistorial({ ruta, token, cuenta, revision }: SeccionProps) 
     {historial.datos && <Paginador pagina={historial.pagina} total={historial.datos.meta.totalPages} cambiar={historial.cambiar} />}
   </section>
 }
-

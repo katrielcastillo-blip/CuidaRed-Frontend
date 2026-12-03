@@ -25,10 +25,19 @@ const FONDOS = {
   ],
 } as const
 
-export function Circulos({ variante = 'acceso' }: { variante?: keyof typeof FONDOS }) {
+/** Mantiene las decoraciones en los bordes, fuera del logo y los campos del acceso móvil. */
+const ACCESO_MOVIL = [
+  'max-md:size-96 max-md:-right-60 max-md:-bottom-64',
+  'max-md:size-72 max-md:-left-48 max-md:-top-44',
+  'max-md:size-7 max-md:left-auto max-md:right-6 max-md:top-6',
+  'max-md:size-8 max-md:-left-3 max-md:bottom-12',
+  'max-md:size-5 max-md:-right-3 max-md:bottom-64',
+]
+
+export function Circulos({ variante = 'acceso', compacto = false }: { variante?: keyof typeof FONDOS; compacto?: boolean }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden [--u:calc(min(100vw,100vh)/428)]" aria-hidden="true">
-      {FONDOS[variante].map((clases) => <span key={clases} className={`${CIRCULO} ${clases}`} />)}
+      {FONDOS[variante].map((clases, indice) => <span key={clases} className={`${CIRCULO} ${clases} ${compacto && variante === 'acceso' ? ACCESO_MOVIL[indice] : ''}`} />)}
     </div>
   )
 }

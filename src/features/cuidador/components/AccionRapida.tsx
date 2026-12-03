@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * AccionRapida.tsx — Botón grande de acción rápida del inicio del cuidador (icono + texto, ≥ 48 px de alto).
  * «positivo» (verde suave) para registrar; «navegar» (azul claro) para ir a una sección.
@@ -22,8 +23,8 @@ export function AccionRapida({ to, icon, tono = 'navegar', children }: { to: str
         TONOS[tono],
       )}
     >
-      {icon}
-      <span>{children}</span>
+      {tr(icon)}
+      <span>{tr(children)}</span>
     </Link>
   )
 }

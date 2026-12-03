@@ -3,6 +3,7 @@
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { avisar as notificar } from '@/domain/avisos'
 import { api, ApiError } from '../client'
 import { eliminarCaptura, guardarCaptura, leerCapturas } from './capturas-visita-db'
 
@@ -54,6 +55,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       && (!soloEntidad || c.operacion.entidad === soloEntidad))
     if (!disponibles.length) return
     actual.enviando = true
+    let huboConflictos = false
     const mensajes = new Map<string, Set<string>>()
     const avisar = (cuentaId: string, entidad: Entidad, mensaje: string) => {
       const clave = claveAviso(cuentaId, entidad)
@@ -73,6 +75,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
           if (!Array.isArray(resultados) || resultados.some((r) => !r || !RESULTADOS.has(r.resultado))) {
             throw new Error('Confirmación inválida')
           }
+          huboConflictos ||= resultados.some((resultado) => resultado.resultado === 'conflicto')
           const porId = new Map(resultados.map((r) => [r.id_cliente, r]))
           if (resultados.length !== lote.length || porId.size !== lote.length || lote.some((c) => !porId.has(c.operacion.id_cliente))) {
             throw new Error('Confirmación incompleta')
@@ -121,6 +124,10 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       publicar(actual, Object.fromEntries([...mensajes].map(([clave, avisos]) => [
         clave, [...avisos].join(' ') || 'Capturas sincronizadas.',
       ])))
+      const confirmadas = disponibles.filter((captura) => !actual.capturas.some((pendiente) => pendiente.operacion.id_cliente === captura.operacion.id_cliente)).length
+      const rechazadas = disponibles.filter((captura) => actual.capturas.some((pendiente) => pendiente.operacion.id_cliente === captura.operacion.id_cliente && pendiente.rechazada)).length
+      if (confirmadas) notificar(huboConflictos ? 'Sincronización completada con diferencias de versión. Revisa el detalle de las capturas.' : `${confirmadas} captura(s) sincronizada(s).`, huboConflictos ? 'warning' : 'ok')
+      if (rechazadas) notificar('Hay capturas rechazadas. Revisa el motivo antes de reintentar o descartar.', 'warning')
     } catch {
       for (const { cuentaId, operacion } of disponibles) {
         avisar(cuentaId, operacion.entidad, 'No pudimos actualizar las capturas de este dispositivo. Se reintentará la sincronización.')
@@ -177,6 +184,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       }
     }
     actual.capturas.push(captura)
+    notificar(entrada.entidad === 'visita' ? 'Captura guardada en este dispositivo. Pendiente de sincronizar.' : 'Cambio pendiente de sincronizar en esta pestaña. Mantén CuidaRed abierta.', 'info')
     publicar(actual, { [claveAviso(cuentaId, entrada.entidad)]: entrada.entidad === 'visita'
       ? 'Captura guardada en este dispositivo y pendiente de sincronización.'
       : 'Captura pendiente de sincronización en esta pestaña.' })
@@ -212,6 +220,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       const ids = new Set(descartadas.map((c) => c.operacion.id_cliente))
       actual.capturas = actual.capturas.filter((c) => !ids.has(c.operacion.id_cliente))
       publicar(actual, { [clave]: 'Se descartaron las capturas rechazadas.' })
+      if (descartadas.length) notificar('Capturas rechazadas descartadas.')
     } catch {
       publicar(actual, { [clave]: 'No pudimos descartar las capturas. Vuelve a intentar.' })
     } finally {

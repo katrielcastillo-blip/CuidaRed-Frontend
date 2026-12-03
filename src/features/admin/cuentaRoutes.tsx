@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * cuentaRoutes.tsx — Rutas de gestión de la cuenta, compartidas por quien la administra: el ADMINISTRADOR en una
  * Organización (/admin) y el COORDINADOR en una cuenta Familia (/coordinador). Son rutas RELATIVAS a la base del rol
@@ -22,7 +23,7 @@ import Miembros from './pages/Miembros'
 import PerfilMiembro from './pages/PerfilMiembro'
 import Roles from './pages/Roles'
 
-const con = (accion: Accion, el: ReactNode) => <RequirePermiso accion={accion}>{el}</RequirePermiso>
+const con = (accion: Accion, el: ReactNode) => <RequirePermiso accion={accion}>{tr(el)}</RequirePermiso>
 
 export function cuentaRoutes(): RouteObject[] {
   return [

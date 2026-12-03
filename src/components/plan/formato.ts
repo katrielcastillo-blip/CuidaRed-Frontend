@@ -1,3 +1,4 @@
+import { formatoNumero } from '@/i18n/formatos'
 /*
  * formato.ts — Textos y formatos de la suscripción: montos en RD$, precio y periodicidad del plan, estado de la
  * suscripción y del pago, y vigencia de un pago confirmado.
@@ -8,7 +9,7 @@ import type { Tone } from '@/components/ui'
 import { addDays, toISODate } from '@/domain/dates'
 import type { EstadoSuscripcion, Pago, Plan } from '@/domain/types'
 
-const moneda = new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP', maximumFractionDigits: 2 })
+const moneda = formatoNumero({ style: 'currency', currency: 'DOP', maximumFractionDigits: 2 })
 export const formatoMonto = (n: number) => moneda.format(n)
 
 const PERIODO: Record<Plan['periodicidad'], string> = { mensual: 'al mes', anual: 'al año', unico: 'pago único' }

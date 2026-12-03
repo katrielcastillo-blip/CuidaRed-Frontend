@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * gestion-cuenta.tsx — Datos, configuración, titularidad y perfiles de cuidador conectados.
  * © 2026 Equipo CuidaRed – INTEC.
@@ -52,7 +54,7 @@ function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: Ope
     { name: 'direccion', label: 'Dirección', autoComplete: 'street-address', value: datos.direccion ?? '', optional: true, max: 150 },
   ]
 
-  return <Formulario titulo={organizacion ? 'Datos de contacto institucional' : 'Datos de contacto'} campos={campos}
+  return <Formulario titulo={tr(organizacion ? 'Datos de contacto institucional' : 'Datos de contacto')} campos={campos}
     accion="Guardar cambios" cancelar={cancelar} exito="Datos de contacto guardados."
     submitDisabled={!categorias.datos?.length || !provincias.datos?.length || !municipio || !municipios.datos?.length}
     enviar={async (formulario) => {
@@ -67,12 +69,12 @@ function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: Ope
       actualizar()
     }}>
     <div className="grid grid-cols-1 min-w-0 gap-4 sm:grid-cols-2">
-      <SelectField label="Provincia" required placeholder="Selecciona una provincia" value={provincia}
-        options={provincias.datos?.map((p) => ({ value: p.provincia_cod, label: p.nombre })) ?? []}
+      <SelectField label={tr("Provincia")} required placeholder={tr("Selecciona una provincia")} value={provincia}
+        options={provincias.datos?.map((p) => ({ value: p.provincia_cod, label: p.nombre, traducir: false })) ?? []}
         onChange={(e) => { setProvincia(e.target.value); setMunicipio('') }} />
-      <SelectField label="Municipio" required placeholder={provincia ? 'Selecciona un municipio' : 'Elige primero una provincia'}
+      <SelectField label={tr("Municipio")} required placeholder={tr(provincia ? 'Selecciona un municipio' : 'Elige primero una provincia')}
         disabled={!provincia || !municipios.datos} value={municipio}
-        options={municipios.datos?.map((m) => ({ value: m.municipio_cod, label: m.nombre })) ?? []}
+        options={municipios.datos?.map((m) => ({ value: m.municipio_cod, label: m.nombre, traducir: false })) ?? []}
         onChange={(e) => setMunicipio(e.target.value)} />
     </div>
     {categorias.datos === undefined && <Estado consulta={categorias} />}
@@ -99,9 +101,9 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
     return nuevo
   })
 
-  return <section aria-label="Preferencias de la cuenta" className="grid grid-cols-1 gap-4">
+  return <section aria-label={tr("Preferencias de la cuenta")} className="grid grid-cols-1 gap-4">
     <Estado consulta={config} vacio={config.datos && parametros.length === 0 ? 'Sin parámetros disponibles.' : undefined} />
-    {parametros.length > 0 && <Formulario titulo="Preferencias de la cuenta" campos={[]} accion="Guardar preferencias"
+    {parametros.length > 0 && <Formulario titulo={tr("Preferencias de la cuenta")} campos={[]} accion="Guardar preferencias"
       submitDisabled={!Object.keys(borrador).length || config.error} exito="Preferencias guardadas."
       cancelar={Object.keys(borrador).length ? () => setBorrador({}) : undefined}
       enviar={async () => {
@@ -115,16 +117,16 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
         actualizar()
       }}>
       {grupos.filter((grupo) => grupo.items.length).map((grupo) => <section key={grupo.titulo} className="grid grid-cols-1 gap-4 rounded-md border border-line-soft bg-bg p-4">
-        <h4 className="flex items-center gap-2 font-semibold text-ink wrap-anywhere"><grupo.icono size={19} aria-hidden className="text-navy" />{grupo.titulo}</h4>
+        <h4 className="flex items-center gap-2 font-semibold text-ink wrap-anywhere"><grupo.icono size={19} aria-hidden className="text-navy" />{tr(grupo.titulo)}</h4>
         {grupo.items.map((p) => {
           const etiqueta = etiquetasParametros[p.nombre] ?? p.nombre.replaceAll('_', ' ')
           const valor = valorVisible(p)
           const restablecer = p.es_propio || (borrador[p.nombre] !== undefined && borrador[p.nombre] !== null)
           return <div key={p.nombre} className="grid grid-cols-1 gap-2 border-b border-line-soft pb-3 last:border-b-0 last:pb-0">
             {p.tipo_dato === 'booleano' ? <>
-              <Switch label={etiqueta} checked={valor === 'true'} onChange={(activo) => cambiar(p, String(activo))} />
+              <Switch label={tr(etiqueta)} checked={valor === 'true'} onChange={(activo) => cambiar(p, String(activo))} />
               {p.descripcion && <p className="text-sm text-ink-2 wrap-anywhere">{p.descripcion}</p>}
-            </> : <TextField label={etiqueta} hint={p.descripcion ?? undefined} value={valor}
+            </> : <TextField label={tr(etiqueta)} hint={p.descripcion ?? undefined} value={valor}
               type={p.tipo_dato === 'texto' ? (p.nombre.endsWith('_telefono') ? 'tel' : 'text') : 'number'}
               inputMode={p.tipo_dato === 'entero' ? 'numeric' : p.tipo_dato === 'decimal' ? 'decimal' : undefined}
               min={p.tipo_dato === 'entero' ? 1 : p.tipo_dato === 'decimal' ? 0 : undefined}
@@ -132,7 +134,7 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
               step={p.tipo_dato === 'entero' ? 1 : p.tipo_dato === 'decimal' ? 0.0001 : undefined}
               required={p.tipo_dato !== 'texto'} maxLength={p.tipo_dato === 'texto' ? 120 : undefined}
               onChange={(e) => cambiar(p, e.target.value)} />}
-            {restablecer && borrador[p.nombre] !== null && <Button variant="ghost" className="justify-self-start" onClick={() => cambiar(p, p.es_propio ? null : p.valor)}>Usar valor general</Button>}
+            {restablecer && borrador[p.nombre] !== null && <Button variant="ghost" className="justify-self-start" onClick={() => cambiar(p, p.es_propio ? null : p.valor)}><Texto>{"Usar valor general"}</Texto></Button>}
           </div>
         })}
       </section>)}
@@ -148,15 +150,15 @@ function Cuidadores({ base, token, cuenta }: OperacionProps) {
   const tipos = useDatos<{ tipo_cuidado_id: number; nombre: string }[]>(id ? '/catalogos/tipos-cuidado' : null, token)
   const candidatos = lista.datos?.data ?? []
   return <section aria-labelledby="perfiles-cuidado" className="grid grid-cols-1 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:p-5">
-    <h3 id="perfiles-cuidado" className="text-lg font-semibold text-ink">Perfiles globales de cuidadores</h3>
-    <p className="text-sm text-ink-2 wrap-anywhere">El perfil se comparte entre las cuentas donde participa la persona.</p>
+    <h3 id="perfiles-cuidado" className="text-lg font-semibold text-ink"><Texto>{"Perfiles globales de cuidadores"}</Texto></h3>
+    <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"El perfil se comparte entre las cuentas donde participa la persona."}</Texto></p>
     <Estado consulta={lista} vacio={lista.datos?.data.length === 0 ? 'Cuando un cuidador acepte su invitación, podrás editar su perfil aquí.' : undefined} />
-    {candidatos.length > 0 && <SelectField label="Cuidador" value={id} onChange={(e) => setId(e.target.value)}
-      options={[{ value: '', label: 'Selecciona un cuidador' }, ...candidatos.map((c) => ({ value: c.membresia_id, label: c.nombre }))]} />}
+    {candidatos.length > 0 && <SelectField label={tr("Cuidador")} value={id} onChange={(e) => setId(e.target.value)}
+      options={[{ value: '', label: 'Selecciona un cuidador' }, ...candidatos.map((c) => ({ value: c.membresia_id, label: c.nombre, traducir: false }))]} />}
     {lista.datos && <Paginador pagina={lista.pagina} total={lista.datos.meta.totalPages} cambiar={(n) => { setId(''); lista.cambiar(n) }} />}
     {id && <Estado consulta={perfil} />}
     {id && <Estado consulta={tipos} vacio={tipos.datos?.length === 0 ? 'Sin tipos de cuidado disponibles.' : undefined} />}
-    {id && perfil.datos !== undefined && tipos.datos && tipos.datos.length > 0 && <Formulario key={id} titulo="Editar perfil global" accion="Guardar perfil" exito="Perfil del cuidador guardado." campos={[
+    {id && perfil.datos !== undefined && tipos.datos && tipos.datos.length > 0 && <Formulario key={id} titulo={tr("Editar perfil global")} accion="Guardar perfil" exito="Perfil del cuidador guardado." campos={[
       { name: 'tipo', label: 'Tipo de cuidado', options: tipos.datos.map((t) => ({ value: String(t.tipo_cuidado_id), label: t.nombre })),
         value: perfil.datos ? String(perfil.datos.tipo_cuidado_id) : '' },
       { name: 'independiente', label: 'Modalidad', options: [
@@ -179,14 +181,14 @@ function Transferir({ base, token, cuenta, actualizar, cerrar }: OperacionProps 
   const candidatos = usePagina<Candidato>(`${base}/candidatos/titularidad`, token)
   return <section className="grid grid-cols-1 gap-3">
     <Estado consulta={candidatos} vacio={candidatos.datos?.data.length === 0 ? 'No hay otro gestor activo elegible para recibir la titularidad.' : undefined} />
-    {!!candidatos.datos?.data.length && <Formulario key={candidatos.pagina} titulo="Transferir titularidad" accion="Transferir cuenta" cancelar={cerrar} campos={[
-      { name: 'membresia', label: 'Nuevo titular', options: candidatos.datos.data.map((m) => ({ value: m.membresia_id, label: m.nombre })) },
-    ]} enviar={async (datos) => {
+    {!!candidatos.datos?.data.length && <Formulario key={candidatos.pagina} titulo={tr("Transferir titularidad")} accion="Transferir cuenta" cancelar={cerrar} campos={[
+      { name: 'membresia', label: 'Nuevo titular', options: candidatos.datos.data.map((m) => ({ value: m.membresia_id, label: m.nombre, traducir: false })) },
+    ]} exito="Titularidad transferida. Los permisos se actualizarán con la cuenta." enviar={async (datos) => {
       await transferirTitularidad(token, cuenta.cuenta_id, campo(datos, 'membresia'))
       actualizar()
     }}>
-      <p className="text-sm text-ink-2 wrap-anywhere">Si hay una suscripción de Stripe, termina su renovación al finalizar el período pagado. La nueva persona titular podrá contratar su propio plan.</p>
-      <Checkbox label="Confirmo que la persona seleccionada será titular de esta cuenta." required />
+      <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Si hay una suscripción de Stripe, termina su renovación al finalizar el período pagado. La nueva persona titular podrá contratar su propio plan."}</Texto></p>
+      <Checkbox label={tr("Confirmo que la persona seleccionada será titular de esta cuenta.")} required />
     </Formulario>}
     {candidatos.datos && <Paginador pagina={candidatos.pagina} total={candidatos.datos.meta.totalPages} cambiar={candidatos.cambiar} />}
   </section>
@@ -196,20 +198,20 @@ function Transferir({ base, token, cuenta, actualizar, cerrar }: OperacionProps 
 function Dato({ icono, etiqueta, valor }: { icono: NombreIcono; etiqueta: string; valor: string }) {
   return <div className="flex min-h-14 items-center gap-3 py-3">
     <span className="grid size-10 flex-none place-items-center rounded-md bg-bg text-muted" aria-hidden><Icono nombre={icono} /></span>
-    <div className="min-w-0"><dt className="text-ayuda text-muted">{etiqueta}</dt><dd className="text-cuerpo font-semibold text-ink wrap-anywhere">{valor}</dd></div>
+    <div className="min-w-0"><dt className="text-ayuda text-muted">{tr(etiqueta)}</dt><dd className="text-cuerpo font-semibold text-ink wrap-anywhere">{valor}</dd></div>
   </div>
 }
 
 function ListaDatos({ datos, cuenta }: { datos: CuentaDetalle; cuenta: OperacionProps['cuenta'] }) {
   const organizacion = cuenta.tipo === 'organizacion'
   return <dl className="divide-y divide-surface-2 rounded-2xl bg-surface px-4 shadow-1">
-    <Dato icono="category" etiqueta="Categoría" valor={datos.categoria.nombre} />
-    <Dato icono="location_on" etiqueta="Municipio" valor={`${datos.municipio.nombre}, ${datos.municipio.provincia}`} />
-    {datos.direccion && <Dato icono="location_on" etiqueta="Dirección" valor={datos.direccion} />}
-    {datos.telefono && <Dato icono="call" etiqueta={organizacion ? 'Teléfono institucional' : 'Teléfono'} valor={datos.telefono} />}
-    {datos.correo && <Dato icono="mail" etiqueta={organizacion ? 'Correo institucional' : 'Correo'} valor={datos.correo} />}
-    <Dato icono="badge" etiqueta="Tu rol" valor={cuenta.es_titular ? `${ROL_TEXTO[cuenta.rol]} · titular` : ROL_TEXTO[cuenta.rol]} />
-    <Dato icono="calendar_month" etiqueta="Fecha de creación" valor={fechaCorta(datos.fecha_creacion)} />
+    <Dato icono="category" etiqueta={tr("Categoría")} valor={tr(datos.categoria.nombre)} />
+    <Dato icono="location_on" etiqueta={tr("Municipio")} valor={`${datos.municipio.nombre}, ${datos.municipio.provincia}`} />
+    {datos.direccion && <Dato icono="location_on" etiqueta={tr("Dirección")} valor={datos.direccion} />}
+    {datos.telefono && <Dato icono="call" etiqueta={tr(organizacion ? 'Teléfono institucional' : 'Teléfono')} valor={datos.telefono} />}
+    {datos.correo && <Dato icono="mail" etiqueta={tr(organizacion ? 'Correo institucional' : 'Correo')} valor={datos.correo} />}
+    <Dato icono="badge" etiqueta={tr("Tu rol")} valor={`${tr(ROL_TEXTO[cuenta.rol])}${cuenta.es_titular ? tr(' · Titular') : ''}`} />
+    <Dato icono="calendar_month" etiqueta={tr("Fecha de creación")} valor={fechaCorta(datos.fecha_creacion)} />
   </dl>
 }
 
@@ -238,33 +240,33 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
         <span className="grid size-16 flex-none place-items-center rounded-2xl bg-blue-100 text-navy" aria-hidden><Icono nombre={organizacion ? 'add_business' : 'family_home'} tamano={32} /></span>
         <div className="min-w-0">
           <p className="text-seccion text-ink wrap-anywhere">{datos.nombre}</p>
-          <p className="text-ayuda text-muted wrap-anywhere">{TIPO_TEXTO[cuenta.tipo]} · {datos.categoria.nombre}</p>
+          <p className="text-ayuda text-muted wrap-anywhere">{tr(TIPO_TEXTO[cuenta.tipo])} · {tr(datos.categoria.nombre)}</p>
         </div>
       </div>
       <section className="grid grid-cols-1 gap-3" aria-labelledby="datos-cuenta">
-        <h2 id="datos-cuenta" className="text-seccion text-ink">{organizacion ? 'Datos de la organización' : 'Datos de la cuenta'}</h2>
+        <h2 id="datos-cuenta" className="text-seccion text-ink">{tr(organizacion ? 'Datos de la organización' : 'Datos de la cuenta')}</h2>
         <ListaDatos datos={datos} cuenta={cuenta} />
-        {!editando && <Button variant="outline" onClick={() => setEditando(true)}>Editar datos</Button>}
+        {!editando && <Button variant="outline" onClick={() => setEditando(true)}><Texto>{"Editar datos"}</Texto></Button>}
       </section>
       {editando && <DatosContacto {...props} datos={datos} actualizar={refrescar} cancelar={() => setEditando(false)} />}
     </>}
     <Configuracion {...props} actualizar={refrescar} />
     {cuenta.es_titular && cuenta.permisos.includes('usuarios:gestionar') && <section className="grid grid-cols-1 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:p-5" aria-labelledby="titularidad">
-      <h2 id="titularidad" className="text-lg font-semibold text-ink">Titularidad</h2>
-      <p className="text-sm text-ink-2 wrap-anywhere">Puedes entregar la titularidad a otro gestor activo de esta cuenta.</p>
-      {transferir ? <Transferir {...props} actualizar={refrescar} cerrar={() => setTransferir(false)} /> : <Button variant="outline" className="justify-self-start" onClick={() => setTransferir(true)}>Transferir titularidad</Button>}
+      <h2 id="titularidad" className="text-lg font-semibold text-ink"><Texto>{"Titularidad"}</Texto></h2>
+      <p className="text-sm text-ink-2 wrap-anywhere"><Texto>{"Puedes entregar la titularidad a otro gestor activo de esta cuenta."}</Texto></p>
+      {transferir ? <Transferir {...props} actualizar={refrescar} cerrar={() => setTransferir(false)} /> : <Button variant="outline" className="justify-self-start" onClick={() => setTransferir(true)}><Texto>{"Transferir titularidad"}</Texto></Button>}
     </section>}
     {perfiles && <Cuidadores {...props} />}
   </section>
 
-  return <section className="grid grid-cols-1 gap-4" aria-label="Datos y gestión de cuenta">
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Datos y gestión de cuenta")}>
     <Estado consulta={detalle} />
     {datos && <section className="grid grid-cols-1 gap-3" aria-labelledby="datos-cuenta">
-      <h2 id="datos-cuenta" className="text-seccion text-ink">Datos de la cuenta</h2>
+      <h2 id="datos-cuenta" className="text-seccion text-ink"><Texto>{"Datos de la cuenta"}</Texto></h2>
       <ListaDatos datos={datos} cuenta={cuenta} />
       {configurar && vista === 'resumen' && <ButtonLink to={`${raiz}/configuracion`} variant="outline" className="max-w-full justify-self-start py-2">
         <span className="flex items-center gap-2 text-left">
-          <span>{organizacion ? 'Configurar organización' : 'Configurar cuenta'}</span>
+          <span>{tr(organizacion ? 'Configurar organización' : 'Configurar cuenta')}</span>
           <Icono nombre="chevron_right" tamano={20} className="shrink-0" />
         </span>
       </ButtonLink>}

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * OnboardingInicial.tsx — Guía de bienvenida de 3 o 4 pasos que se muestra la primera vez que una persona
  * entra con un rol: explica para qué sirve la app según su rol y el tipo de cuenta (Familia u Organización).
@@ -14,7 +16,7 @@
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowLeft, ArrowRight, BellRing, ClipboardList, Gift, HeartHandshake, Lock, PartyPopper, Pill, Siren, Users, WifiOff, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BellRing, ClipboardList, Gift, HeartHandshake, Lock, PartyPopper, Pill, Siren, Users, WifiOff, type LucideIcon } from '@/components/icons'
 import { Button, StepBar } from '@/components/ui'
 import { useSession } from '@/domain/auth'
 import { diasRestantesPrueba, enPruebaVigente, tipoDeCuenta } from '@/domain/planes'
@@ -106,10 +108,9 @@ export function GuiaDialogo({ guia, onTerminar }: { guia: GuiaInicial; onTermina
         className="flex max-h-[92dvh] w-full flex-col gap-5 overflow-y-auto rounded-t-lg bg-bg px-5 pb-[max(20px,calc(var(--safe-bottom)+16px))] pt-6 shadow-2 outline-none animate-up motion-reduce:animate-none md:max-w-[520px] md:rounded-lg md:p-8 md:animate-pop"
       >
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-semibold text-muted">{guia.contexto}</p>
+          <p className="text-sm font-semibold text-muted">{tr(guia.contexto)}</p>
           <StepBar step={indice + 1} total={total} />
-          <p className="text-sm font-semibold text-muted" aria-hidden>
-            Paso {indice + 1} de {total}
+          <p className="text-sm font-semibold text-muted" aria-hidden><Texto>{"Paso "}</Texto>{tr(indice + 1)}<Texto>{" de "}</Texto>{tr(total)}
           </p>
         </div>
 
@@ -119,10 +120,10 @@ export function GuiaDialogo({ guia, onTerminar }: { guia: GuiaInicial; onTermina
             <Icono size={40} strokeWidth={1.8} />
           </span>
           <h2 id={titulo} className="text-balance text-2xl font-bold leading-tight text-navy">
-            {paso.titulo}
+            {tr(paso.titulo)}
           </h2>
           <p id={texto} className="text-pretty text-base leading-relaxed text-ink-2">
-            {paso.texto}
+            {tr(paso.texto)}
           </p>
         </div>
 
@@ -132,20 +133,15 @@ export function GuiaDialogo({ guia, onTerminar }: { guia: GuiaInicial; onTermina
             {ultimo ? (
               'Empezar'
             ) : (
-              <span className="inline-flex items-center gap-2">
-                Siguiente <ArrowRight size={20} aria-hidden />
+              <span className="inline-flex items-center gap-2"><Texto>{"Siguiente "}</Texto><ArrowRight size={20} aria-hidden />
               </span>
             )}
           </Button>
           {indice > 0 && (
-            <Button variant="outline" fullWidth onClick={() => setIndice((i) => i - 1)} icon={<ArrowLeft size={20} aria-hidden />}>
-              Anterior
-            </Button>
+            <Button variant="outline" fullWidth onClick={() => setIndice((i) => i - 1)} icon={<ArrowLeft size={20} aria-hidden />}><Texto>{"Anterior"}</Texto></Button>
           )}
           {!ultimo && (
-            <Button variant="ghost" fullWidth onClick={terminar}>
-              Saltar
-            </Button>
+            <Button variant="ghost" fullWidth onClick={terminar}><Texto>{"Saltar"}</Texto></Button>
           )}
         </div>
       </div>

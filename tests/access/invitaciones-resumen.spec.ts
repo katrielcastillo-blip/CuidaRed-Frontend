@@ -4,8 +4,8 @@
  * Módulo: pruebas · access-real.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { expect, test } from '@playwright/test'
-import { cuentaActiva, invitacionPendiente, iniciarSesionEnMiCuenta, PERMISOS_CAMPO, simular, suscripcionDePrueba } from './ayudas-fase2'
+import { expect, test, type Page } from '@playwright/test'
+import { cuentaActiva, invitacionPendiente, iniciarSesion, iniciarSesionEnMiCuenta, PERMISOS_CAMPO, simular, suscripcionDePrueba } from './ayudas-fase2'
 
 const CORREO = 'laura@example.test'
 
@@ -14,14 +14,19 @@ const cuentasConInvitacion = () => [
   invitacionPendiente({ cuenta_id: 'org-luz', nombre: 'Fundación Luz', rol: 'coordinador', membresia_id: '41' }),
 ]
 
+async function abrirInvitacionDelPerfil(page: Page) {
+  await iniciarSesion(page, CORREO)
+  await page.goto('/cuenta')
+  await expect(page.getByRole('dialog', { name: 'Invitación a una cuenta', exact: true })).toBeVisible()
+}
+
 test('aceptar una invitación refresca el listado independiente de cuentas', async ({ page }) => {
   const sim = await simular(page, { cuentas: cuentasConInvitacion() })
-  await iniciarSesionEnMiCuenta(page, CORREO)
-
+  await abrirInvitacionDelPerfil(page)
   const invitaciones = page.getByTestId('invitaciones-pendientes')
-  await expect(invitaciones).toContainText('Te invitaron a Fundación Luz como Coordinador')
+  await expect(invitaciones).toContainText('Te invitaron a Fundación Luz con el rol de Coordinador')
   // La invitación no es una cuenta activa: aún no aparece en la lista ni da permisos.
-  await expect(page.getByTestId('cuentas-conectadas').getByRole('button')).toHaveCount(1)
+  await expect(page.getByTestId('cuentas-conectadas').locator('button')).toHaveCount(1)
 
   const consultasAntes = sim.llamadas('GET', '/cuentas').length
   await invitaciones.getByRole('button', { name: 'Aceptar' }).click()
@@ -37,7 +42,7 @@ test('aceptar una invitación refresca el listado independiente de cuentas', asy
 
 test('rechazar una invitación pendiente: POST de rechazo y la invitación desaparece', async ({ page }) => {
   const sim = await simular(page, { cuentas: cuentasConInvitacion() })
-  await iniciarSesionEnMiCuenta(page, CORREO)
+  await abrirInvitacionDelPerfil(page)
   await page.getByTestId('invitaciones-pendientes').getByRole('button', { name: 'Rechazar' }).click()
 
   await expect(page.getByText('Rechazaste la invitación a Fundación Luz.')).toBeVisible()
@@ -49,15 +54,15 @@ test('rechazar una invitación pendiente: POST de rechazo y la invitación desap
 
 test('si el cupo del plan cambió, aceptar muestra el motivo y la invitación sigue disponible', async ({ page }) => {
   const sim = await simular(page, { cuentas: cuentasConInvitacion(), errorAlAceptar: { estado: 409, codigo: 'PLAN_LIMIT_REACHED' } })
-  await iniciarSesionEnMiCuenta(page, CORREO)
+  await abrirInvitacionDelPerfil(page)
   const invitaciones = page.getByTestId('invitaciones-pendientes')
   await invitaciones.getByRole('button', { name: 'Aceptar' }).click()
 
   await expect(invitaciones.getByRole('alert')).toContainText('Se alcanzó el límite de personas del plan de la cuenta.')
   await expect(page.locator('body')).not.toContainText('mensaje_privado')
-  await expect(invitaciones).toContainText('Te invitaron a Fundación Luz como Coordinador')
+  await expect(invitaciones).toContainText('Te invitaron a Fundación Luz con el rol de Coordinador')
   await expect(invitaciones.getByRole('button', { name: 'Aceptar' })).toBeEnabled()
-  await expect(page.getByTestId('cuentas-conectadas').getByRole('button')).toHaveCount(1)
+  await expect(page.getByTestId('cuentas-conectadas').locator('button')).toHaveCount(1)
 
   // Cuando el cupo se libera, el mismo botón la acepta.
   sim.opciones.errorAlAceptar = undefined

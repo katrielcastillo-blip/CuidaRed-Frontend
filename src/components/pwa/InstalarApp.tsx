@@ -1,3 +1,4 @@
+import { Texto } from '@/i18n/Texto'
 /*
  * InstalarApp.tsx — Instalación de CuidaRed como app (PWA): hook `useInstalarApp()` y botón «Instalar CuidaRed».
  * Módulo: PWA (RNF-5 · instalable en Android e iOS).
@@ -15,7 +16,7 @@
  *   const { estado, instalar } = useInstalarApp()   // estado: 'instalable' | 'ios' | 'instalada' | 'no-disponible'
  */
 import { useCallback, useId, useState, useSyncExternalStore } from 'react'
-import { Download, Share, Smartphone, SquarePlus } from 'lucide-react'
+import { Download, Share, Smartphone, SquarePlus } from '@/components/icons'
 import { avisar } from '@/domain/avisos'
 import { Button, Card } from '@/components/ui'
 import { cn } from '@/lib/cn'
@@ -137,44 +138,34 @@ export function InstalarApp({ className }: { className?: string }) {
       <div className="flex items-start gap-3">
         <Smartphone size={28} className="text-navy flex-none mt-0.5" aria-hidden />
         <div className="flex-1 min-w-0">
-          <h2 id={titulo} className="font-bold text-lg leading-tight">
-            Instala CuidaRed en tu dispositivo
-          </h2>
-          <p className="text-sm text-ink-2">Ábrela desde la pantalla de inicio, como cualquier app, y úsala también sin conexión.</p>
+          <h2 id={titulo} className="font-bold text-lg leading-tight"><Texto>{"Instala CuidaRed en tu dispositivo"}</Texto></h2>
+          <p className="text-sm text-ink-2"><Texto>{"Ábrela desde la pantalla de inicio, como cualquier app, y úsala también sin conexión."}</Texto></p>
         </div>
       </div>
 
       {estado === 'instalable' ? (
-        <Button fullWidth icon={<Download size={20} aria-hidden />} loading={instalando} onClick={() => void alPulsar()}>
-          Instalar CuidaRed
-        </Button>
+        <Button fullWidth icon={<Download size={20} aria-hidden />} loading={instalando} onClick={() => void alPulsar()}><Texto>{"Instalar CuidaRed"}</Texto></Button>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="font-semibold">En iPhone y iPad: Compartir → Agregar a inicio</p>
+          <p className="font-semibold"><Texto>{"En iPhone y iPad: Compartir → Agregar a inicio"}</Texto></p>
           <ol className="flex flex-col gap-2 text-sm text-ink-2">
             <li className="flex items-center gap-3 min-h-12">
               <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
                 1
               </span>
-              <span className="flex-1">
-                Toca el botón <strong>Compartir</strong> <Share size={16} className="inline align-text-bottom" aria-hidden /> de Safari (barra inferior o superior).
-              </span>
+              <span className="flex-1"><Texto>{"Toca el botón "}</Texto><strong><Texto>{"Compartir"}</Texto></strong> <Share size={16} className="inline align-text-bottom" aria-hidden /><Texto>{" de Safari (barra inferior o superior)."}</Texto></span>
             </li>
             <li className="flex items-center gap-3 min-h-12">
               <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
                 2
               </span>
-              <span className="flex-1">
-                Elige <strong>Agregar a inicio</strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden />. Si no lo ves, desliza hacia arriba la lista de opciones.
-              </span>
+              <span className="flex-1"><Texto>{"Elige "}</Texto><strong><Texto>{"Agregar a inicio"}</Texto></strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden /><Texto>{". Si no lo ves, desliza hacia arriba la lista de opciones."}</Texto></span>
             </li>
             <li className="flex items-center gap-3 min-h-12">
               <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
                 3
               </span>
-              <span className="flex-1">
-                Confirma con <strong>Agregar</strong>. CuidaRed aparecerá en tu pantalla de inicio.
-              </span>
+              <span className="flex-1"><Texto>{"Confirma con "}</Texto><strong><Texto>{"Agregar"}</Texto></strong><Texto>{". CuidaRed aparecerá en tu pantalla de inicio."}</Texto></span>
             </li>
           </ol>
         </div>

@@ -1,3 +1,4 @@
+import { localeActual } from '@/i18n/preferencias'
 /*
  * exportarPdf.ts — Exporta el reporte a PDF (jsPDF + jspdf-autotable): título, cuenta, filtros, fecha de
  * generación, indicadores, imagen y tabla de cada gráfico y detalle. jsPDF se carga con import() solo al exportar.
@@ -60,8 +61,9 @@ export async function exportarPdf(ctx: ContextoExportacion, nombreArchivo: strin
   }
 
   /* Encabezado */
-  doc.setFillColor(...NAVY).rect(0, 0, ANCHO_PAGINA, 26, 'F')
-  doc.setTextColor(255, 255, 255).setFont('helvetica', 'bold').setFontSize(17)
+  doc.setFillColor(...FILA_ALTERNA).rect(0, 0, ANCHO_PAGINA, 26, 'F')
+  doc.setDrawColor(...NAVY).setLineWidth(0.6).line(0, 26, ANCHO_PAGINA, 26)
+  doc.setTextColor(...NAVY).setFont('helvetica', 'bold').setFontSize(17)
   if (logo) {
     const escala = Math.min(52 / logo.naturalWidth, 12 / logo.naturalHeight)
     doc.addImage(logo, 'PNG', MARGEN, 3, logo.naturalWidth * escala, logo.naturalHeight * escala)
@@ -103,7 +105,7 @@ export async function exportarPdf(ctx: ContextoExportacion, nombreArchivo: strin
       subtitulo('Indicadores')
       tabla(
         [{ etiqueta: 'Indicador' }, { etiqueta: 'Valor', tipo: 'numero' }, { etiqueta: 'Nota' }],
-        r.kpis.map((k) => [k.etiqueta, typeof k.valor === 'number' ? k.valor.toLocaleString('es-DO') : k.valor, k.nota ?? '']),
+        r.kpis.map((k) => [k.etiqueta, typeof k.valor === 'number' ? k.valor.toLocaleString(localeActual()) : k.valor, k.nota ?? '']),
       )
     }
 

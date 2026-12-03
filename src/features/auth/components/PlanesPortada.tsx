@@ -1,5 +1,7 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /* PlanesPortada.tsx — Comparación de opciones de cuidado. Módulo auth. © 2026 Equipo CuidaRed – INTEC. */
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check } from '@/components/icons'
 import { Link } from 'react-router-dom'
 
 // Resumen público del catálogo de referencia de CuidaRed.
@@ -51,10 +53,10 @@ export function PlanesPortada() {
         <section key={id} aria-labelledby={id}
           className="grid gap-4 border-t border-line-soft pt-5 sm:grid-cols-2 sm:pt-6 lg:grid-cols-[minmax(0,0.68fr)_repeat(2,minmax(0,1fr))] lg:gap-5">
           <header className="sm:col-span-2 lg:col-span-1 lg:row-span-4 lg:pr-2">
-            <h3 id={id} className="text-xl font-bold text-navy">{titulo}</h3>
+            <h3 id={id} className="text-xl font-bold text-navy">{tr(titulo)}</h3>
             <p className="mt-2 max-w-[38ch] text-sm leading-relaxed text-ink-2">{descripcion}</p>
             <Link to={registro} className="mt-1 inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-navy underline decoration-blue/50 underline-offset-4 hover:decoration-current">
-              {accion} <ArrowRight size={16} className="shrink-0" aria-hidden />
+              {tr(accion)} <ArrowRight size={16} className="shrink-0" aria-hidden />
             </Link>
           </header>
           {planes.map(({ nombre, enfoque, personas, equipo, incluye, funciones }, i) => (
@@ -62,23 +64,23 @@ export function PlanesPortada() {
               <div className={i === 0 ? 'bg-blue-100 px-5 py-4 sm:px-6' : 'bg-teal-100 px-5 py-4 sm:px-6'}>
                 <h4 className="text-balance text-lg font-bold leading-snug text-navy">{nombre}</h4>
               </div>
-              <p className="px-5 pt-4 text-sm leading-relaxed text-ink-2 sm:px-6">{enfoque}</p>
+              <p className="px-5 pt-4 text-sm leading-relaxed text-ink-2 sm:px-6">{tr(enfoque)}</p>
               <dl className="mx-5 my-4 grid grid-cols-2 gap-3 border-y border-line-soft py-3 text-sm sm:mx-6">
                 <div>
-                  <dt className="text-ink-2">Personas mayores</dt>
-                  <dd className="mt-1 font-bold text-navy">{personas}</dd>
+                  <dt className="text-ink-2"><Texto>{"Personas mayores"}</Texto></dt>
+                  <dd className="mt-1 font-bold text-navy">{tr(personas)}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-2">{limiteEquipo}</dt>
-                  <dd className="mt-1 font-bold text-navy">{equipo}</dd>
+                  <dt className="text-ink-2">{tr(limiteEquipo)}</dt>
+                  <dd className="mt-1 font-bold text-navy">{tr(equipo)}</dd>
                 </div>
               </dl>
               <div className="px-5 pb-5 sm:px-6">
-                <p className="text-sm font-bold text-navy">{incluye}</p>
+                <p className="text-sm font-bold text-navy">{tr(incluye)}</p>
                 <ul className="mt-3 space-y-2 text-sm leading-normal text-ink-2">
                   {funciones.map((funcion) => (
                     <li key={funcion} className="flex items-start gap-2">
-                      <Check size={16} className="mt-0.5 shrink-0 text-navy" aria-hidden /> {funcion}
+                      <Check size={16} className="mt-0.5 shrink-0 text-navy" aria-hidden /> {tr(funcion)}
                     </li>
                   ))}
                 </ul>

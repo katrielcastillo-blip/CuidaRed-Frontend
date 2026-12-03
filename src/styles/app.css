@@ -10,13 +10,29 @@
 @import './tokens.css';
 @config '../../tailwind.config.ts';
 
+/* Panel nativo de consulta: no modifica el marco de navegación ni el resto de la ayuda. */
+.asistente-cuidared {
+  position: fixed;
+  inset: auto 12px calc(12px + var(--safe-bottom, 0px)) auto;
+  margin: 0;
+  width: min(440px, calc(100% - 24px));
+  height: min(740px, calc(100dvh - 24px - var(--safe-bottom, 0px)));
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border-radius: 20px;
+}
+@media (min-width: 768px) {
+  .asistente-cuidared { right: 24px; bottom: 24px; height: min(740px, calc(100dvh - 48px)); }
+}
+
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   html, body, #root { min-height: 100%; }
   body {
     font-family: var(--font);
     font-size: var(--fs-md);
-    line-height: 1.4;
+    line-height: 1.5;
     color: var(--c-text);
     background: var(--c-bg);
     -webkit-font-smoothing: antialiased;
@@ -26,9 +42,11 @@
   h1 { font-size: var(--fs-2xl); font-weight: 700; }
   h2 { font-size: var(--fs-xl); font-weight: 700; }
   h3 { font-size: var(--fs-lg); font-weight: 600; }
+  h1, h2, h3, h4 { font-family: var(--font-heading); }
+  button, label { font-family: var(--font-heading); }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--c-blue); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--c-primary); outline-offset: 2px; }
   ::placeholder { color: var(--c-muted); opacity: 1; }
   [hidden] { display: none !important; }
 }
@@ -67,6 +85,24 @@
 
 /* Componentes repetidos que no tienen equivalente directo en una sola utilidad de Tailwind. */
 @layer components {
+  /* La altura disponible distribuye el acceso sin estirar los controles. */
+  .acceso-login { --espacio-acceso: clamp(12px, calc((100dvh - 560px) / 10), 24px); }
+  /* La ligadura es decorativa: no contamina el texto copiado ni los nombres accesibles. */
+  .cr-symbol::before { content: attr(data-icon); }
+  .cr-symbol {
+    font-family: 'Material Symbols Outlined'; font-weight: 400; font-style: normal;
+    font-size: 1.5rem; line-height: 1; letter-spacing: normal; text-transform: none;
+    display: inline-block; flex-shrink: 0; width: 1em; height: 1em; overflow: hidden;
+    white-space: nowrap; word-wrap: normal; direction: ltr; vertical-align: middle;
+    font-feature-settings: 'liga'; font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    -webkit-font-smoothing: antialiased;
+  }
+  .cr-symbol[data-filled='true'] { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .cabecera-pwa { container: cabecera-pwa / inline-size; }
+  @container cabecera-pwa (max-width: 20em) {
+    .cabecera-pwa-fila { flex-wrap: wrap; padding-bottom: 12px; }
+    .cabecera-pwa-titulo { flex-basis: 100%; }
+  }
   .section-title { font-size: var(--fs-xl); font-weight: 700; color: var(--c-text); }
   /* Rejilla que pasa de 1 columna (móvil) a N columnas (tablet/escritorio) */
   .grid-auto { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
@@ -96,4 +132,55 @@
 
 @media print {
   .no-print { display: none !important; }
+}
+
+.modal-invitacion {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom));
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-invitacion::backdrop { background: rgb(12 59 110 / 48%); }
+
+@layer utilities {
+  [data-tema='oscuro'] .text-navy,
+  [data-tema='oscuro'] .text-navy-700 { color: var(--c-heading); }
+  [data-tema='oscuro'] .text-blue-principal,
+  [data-tema='oscuro'] .text-primary,
+  [data-tema='oscuro'] .text-blue { color: var(--c-link); }
+  [data-tema='oscuro'] .text-danger,
+  [data-tema='oscuro'] .text-danger-700,
+  [data-tema='oscuro'] .text-riesgo-alto { color: var(--c-danger-text); }
+  [data-tema='oscuro'] .text-warning,
+  [data-tema='oscuro'] .text-riesgo-medio { color: var(--c-warning-text); }
+  [data-tema='oscuro'] .text-teal,
+  [data-tema='oscuro'] .text-success,
+  [data-tema='oscuro'] .text-green,
+  [data-tema='oscuro'] .text-riesgo-bajo { color: var(--c-success-text); }
+  [data-tema='oscuro'] .text-info { color: var(--c-link); }
+  [data-tema='oscuro'] .text-blue-100 { color: #dcecff; }
+  [data-tema='oscuro'] .bg-white { background-color: var(--c-surface); }
+  [data-tema='oscuro'] .marca-adaptable { background-color: #fff; padding: 8px 10px; border-radius: 12px; }
+  [data-tema='oscuro'] .bg-grad-splash,
+  [data-tema='oscuro'] .bg-grad-success { background-image: linear-gradient(180deg, #172536, #0c3b6e); }
+  [data-tema='oscuro'] .bg-grad-auth { background-image: linear-gradient(180deg, #0c3b6e, #0b6b58); }
+  [data-tema='oscuro'] .shadow-1 { box-shadow: var(--shadow-1); }
+  [data-tema='oscuro'] .shadow-2 { box-shadow: var(--shadow-2); }
+  [data-tema='oscuro'] .border-blue-principal,
+  [data-tema='oscuro'] .border-navy,
+  [data-tema='oscuro'] .border-blue { border-color: #8cbdf4; }
+  [data-tema='oscuro'] .border-danger { border-color: var(--c-danger-text); }
+  [data-tema='oscuro'] .border-teal { border-color: var(--c-success-text); }
+  [data-tema='oscuro'] [class~='hover:text-navy']:hover,
+  [data-tema='oscuro'] [class~='hover:text-blue-principal']:hover { color: var(--c-link); }
+  [data-tema='oscuro'] [class~='hover:bg-blue-200']:hover { background-color: var(--c-blue-100); }
+  [data-tema='oscuro'] :focus-visible { outline-color: #8cbdf4; }
+  [data-tema='oscuro'] .select-arrow {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23b4c4d7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
 }

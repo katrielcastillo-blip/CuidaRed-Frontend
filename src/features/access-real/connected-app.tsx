@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * connected-app.tsx — Rutas del acceso conectado (Supabase Auth + API Express), sin datos del simulador.
  * Módulo: access-real (ID01 · ID02: contexto de cuenta y rol activo CR-175, autorregistro, invitaciones y miembros).
@@ -8,7 +10,7 @@
  * (autorregistro del titular).
  */
 import { useEffect, useState } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Privacidad, Terminos } from '../auth/pages/Legal'
 import { GuiasPublicas } from '../auth/pages/GuiasPublicas'
 import { ApiError, api, configuration as validarConfiguracion, logout, obtenerSuscripcionPush, recuperarSesionDelNavegador, type BrowserSession, type CuentaMe, type CurrentUser } from './client'
@@ -21,13 +23,15 @@ import { RegistroCuenta } from './registro-cuenta'
 import { InvitacionesPendientes, ResumenCuenta } from './resumen-cuenta'
 import { AuthScreen } from '../auth/components/AuthScreen'
 import { PortadaConectada, SeguimientoVisita, SolicitudVisitaPublica } from './visitas-publicas'
-import { Button, ButtonLink } from '@/components/ui'
+import { Button, ButtonLink, Icono, ToastProvider } from '@/components/ui'
 import { PantallaEspera } from '@/components/ui/PantallaEspera'
 import { Portal } from './operacion/portal'
 import { useColaOperaciones } from './operacion/cola-operaciones'
 
 function AccessRoutes() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, state } = useLocation()
+  const navigate = useNavigate()
+  const mostrarPortada = (state as { mostrarPortada?: unknown } | null)?.mostrarPortada === true
   const enlaceAvisos = (/^\/operacion\/[1-9][0-9]{0,18}\/alertas$/.test(pathname) && search === '?bandeja=avisos')
     || /^\/operacion\/[1-9][0-9]{0,18}\/notificaciones$/.test(pathname)
   const retornoStripe = /^\/operacion\/[1-9][0-9]{0,18}\/suscripcion$/.test(pathname) && /^\?checkout=(retorno|cancelado)$/.test(search)
@@ -54,6 +58,7 @@ function AccessRoutes() {
     error?: true
   }>()
   const [invitaciones, setInvitaciones] = useState<{ usuarioId: string; datos?: CuentaMe[]; error?: true }>()
+  const [invitacionesCerradas, setInvitacionesCerradas] = useState<{ usuarioId: string; ids: string[] }>()
   const [activaRemota, setActivaRemota] = useState<{ usuarioId: string; id: string; cuenta: CuentaMe }>()
   const perfilListo = !!session && !!user && user.identity.id === session.user.id
   const cola = useColaOperaciones(perfilListo ? session?.user.id : undefined, perfilListo ? session?.access_token : undefined)
@@ -216,8 +221,8 @@ function AccessRoutes() {
   if (loading) return <PantallaEspera />
   if (configuration.error)
     return (
-      <AuthScreen title="Acceso a CuidaRed">
-        <p role="alert">{configuration.error}</p>
+      <AuthScreen title={tr("Acceso a CuidaRed")}>
+        <p role="alert">{tr(configuration.error)}</p>
       </AuthScreen>
     )
 
@@ -245,15 +250,17 @@ function AccessRoutes() {
     <PanelCuentas cuentas={cuentas} activa={cuentaActiva} onCambiar={elegirCuenta} pagina={pagina}
       totalPaginas={datosCuentas.resultado.meta.totalPages} onPagina={setPagina} />
   ) : (
-    <section aria-label="Mis cuentas" className="mt-5">
-      {datosCuentas?.error ? <p role="status">No se pudieron consultar tus cuentas.</p> : <p role="status">Consultando tus cuentas…</p>}
-      {datosCuentas?.error && <Button variant="outline" onClick={refrescarCuentas}>Reintentar cuentas</Button>}
+    <section aria-label={tr("Mis cuentas")} className="mt-5">
+      {datosCuentas?.error ? <p role="status"><Texto>{"No se pudieron consultar tus cuentas."}</Texto></p> : <p role="status"><Texto>{"Consultando tus cuentas…"}</Texto></p>}
+      {datosCuentas?.error && <Button variant="outline" onClick={refrescarCuentas}><Texto>{"Reintentar cuentas"}</Texto></Button>}
     </section>
   )
   const panelInvitaciones = session && perfilListo ? (
     <>
-      <InvitacionesPendientes key={`invitaciones:${user.identity.id}`} pendientes={datosInvitaciones?.datos ?? []} token={session.access_token} onResuelta={refrescarCuentas} />
-      {datosInvitaciones?.error && <p className="text-sm text-muted">No se pudieron consultar las invitaciones.</p>}
+      <InvitacionesPendientes key={`invitaciones:${user.identity.id}`} pendientes={datosInvitaciones?.datos ?? []} token={session.access_token} onResuelta={refrescarCuentas}
+        cerradas={invitacionesCerradas?.usuarioId === user.identity.id ? invitacionesCerradas.ids : []}
+        onCerrar={ids => setInvitacionesCerradas({ usuarioId: user.identity.id, ids })} />
+      {datosInvitaciones?.error && <p className="text-sm text-muted"><Texto>{"No se pudieron consultar las invitaciones."}</Texto></p>}
     </>
   ) : null
 
@@ -261,16 +268,16 @@ function AccessRoutes() {
     perfilListo && cuentaActiva ? (
       <Navigate to={`/operacion/${encodeURIComponent(cuentaActiva.cuenta_id)}/cuenta`} replace />
     ) : (
-      <AuthScreen title="Inicio">
-        {error && <p role="alert">{error}</p>}
-        {!perfilListo && !error && <p role="status">Comprobando perfil…</p>}
+      <AuthScreen title={tr("Inicio")} back={() => navigate('/', { state: { mostrarPortada: true } })} backLabel="Volver a la portada">
+        {error && <p role="alert">{tr(error)}</p>}
+        {!perfilListo && !error && <p role="status"><Texto>{"Comprobando perfil…"}</Texto></p>}
         {perfilListo && <>
-          {panelInvitaciones}
-          {listaCuentas}
-          <ButtonLink to="/cuenta" variant="outline" className="mt-5">Mi cuenta</ButtonLink>
+          {tr(panelInvitaciones)}
+          {tr(listaCuentas)}
+          <ButtonLink to="/cuenta" variant="outline" size="sm" fullWidth icon={<Icono nombre="person" tamano={20} />} className="mt-3"><Texto>{"Mi cuenta"}</Texto></ButtonLink>
         </>}
-        {error && <Button onClick={refrescar}>Reintentar</Button>}
-        <Button variant="ghost" className="mt-3" onClick={() => void logout(session)}>Cerrar sesión</Button>
+        {error && <Button onClick={refrescar}><Texto>{"Reintentar"}</Texto></Button>}
+        <Button variant="ghost" fullWidth icon={<Icono nombre="logout" tamano={20} />} className="mt-3" onClick={() => void logout(session)}><Texto>{"Cerrar sesión"}</Texto></Button>
       </AuthScreen>
     )
   ) : <AccessForm notice={error} onSession={abrirSesion} />
@@ -281,7 +288,7 @@ function AccessRoutes() {
       usuario={perfilListo ? user : undefined}
       cuenta={cuentaActiva}
       cargando={!perfilListo && !error}
-      error={error}
+      error={tr(error)}
       alReintentar={refrescar}
       alGuardado={() => setRevision((value) => value + 1)}
       alCerrarSesion={() => void logout(session)}
@@ -297,8 +304,8 @@ function AccessRoutes() {
     perfilListo ? (
       <PantallaMiembros token={session.access_token} cuenta={cuentaActiva} usuarioId={user.identity.id} />
     ) : (
-      <AuthScreen title="Miembros" back="/cuenta">
-        {error ? <p role="alert">{error}</p> : <p role="status">Comprobando perfil…</p>}
+      <AuthScreen title={tr("Miembros")} back="/cuenta">
+        {error ? <p role="alert">{tr(error)}</p> : <p role="status"><Texto>{"Comprobando perfil…"}</Texto></p>}
       </AuthScreen>
     )
   ) : (
@@ -315,17 +322,17 @@ function AccessRoutes() {
       <Route path="/cuenta/miembros" element={miembros} />
       <Route path="/operacion/:cuentaId/:seccion" element={perfilListo && session ? (
         <Portal key={session.user.id} token={session.access_token} usuarioId={session.user.id} cola={cola}
-          nombreUsuario={user ? `${user.profile.nombres} ${user.profile.apellidos}` : ''} />
+          nombreUsuario={user ? `${user.profile.nombres} ${user.profile.apellidos}` : ''} invitaciones={panelInvitaciones} />
       ) : (enlaceAvisos || retornoStripe) && !session ? <AccessForm notice={error} onSession={abrirSesion} /> : account} />
-      <Route path="/" element={session ? <Navigate to="/inicio" replace /> : <PortadaConectada />} />
-      <Route path="/crear-cuenta" element={<RegistroCuenta key="crear" titulo="Crear una cuenta" session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />} />
+      <Route path="/" element={session && !mostrarPortada ? <Navigate to="/inicio" replace /> : <PortadaConectada />} />
+      <Route path="/crear-cuenta" element={<RegistroCuenta key="crear" titulo={tr("Crear una cuenta")} session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />} />
       <Route
         path="/registro-familia"
-        element={<RegistroCuenta key="familia" titulo="Crear cuenta familiar" tipoInicial="familia" session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />}
+        element={<RegistroCuenta key="familia" titulo={tr("Crear cuenta familiar")} tipoInicial="familia" session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />}
       />
       <Route
         path="/registro-organizacion"
-        element={<RegistroCuenta key="organizacion" titulo="Registrar organización" tipoInicial="organizacion" session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />}
+        element={<RegistroCuenta key="organizacion" titulo={tr("Registrar organización")} tipoInicial="organizacion" session={session} onSession={abrirSesion} onCreada={alCrearCuenta} />}
       />
       <Route path="/solicitud-visita" element={<SeguimientoVisita />} />
       <Route path="/solicitar-visita" element={<SolicitudVisitaPublica />} />
@@ -339,8 +346,8 @@ function AccessRoutes() {
 
 export default function ConnectedApp() {
   return (
-    <BrowserRouter>
+    <ToastProvider><BrowserRouter>
       <AccessRoutes />
-    </BrowserRouter>
+    </BrowserRouter></ToastProvider>
   )
 }

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Auditoria.tsx — Registro de auditoría de la organización (solo lectura): fecha y hora, usuario y rol,
  * operación, entidad y registro afectado, resultado y detalle. Filtros, paginación y exportación CSV.
@@ -6,7 +8,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Download, Lock, SlidersHorizontal } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, Lock, SlidersHorizontal } from '@/components/icons'
 import { Button, EmptyState, SearchInput, SelectField, TextField, useToast } from '@/components/ui'
 import { auditarExportacion } from '@/domain/api'
 import { useUser } from '@/domain/auth'
@@ -129,26 +131,24 @@ export default function Auditoria() {
   }
 
   return (
-    <Page title="Registro de auditoría" back={`${base}/mas`} wide>
+    <Page title={tr("Registro de auditoría")} back={`${base}/mas`} wide>
       <header className="flex flex-col gap-1">
-        <h2 className="text-2xl font-bold">Registro de auditoría</h2>
-        <p className="text-muted">Quién realizó cada operación, cuándo, sobre qué registro y con qué resultado.</p>
+        <h2 className="text-2xl font-bold"><Texto>{"Registro de auditoría"}</Texto></h2>
+        <p className="text-muted"><Texto>{"Quién realizó cada operación, cuándo, sobre qué registro y con qué resultado."}</Texto></p>
       </header>
 
       <div className="flex items-start gap-3 p-4 rounded-md border border-navy bg-blue-100 text-ink" role="note">
         <Lock size={20} className="flex-none mt-0.5 text-navy" aria-hidden />
         <p className="text-sm leading-relaxed">
-          <strong>Registro de solo lectura: las entradas no pueden modificarse ni eliminarse.</strong> No se guardan contraseñas ni información clínica. Solo el
-          administrador puede consultarlo.
-        </p>
+          <strong><Texto>{"Registro de solo lectura: las entradas no pueden modificarse ni eliminarse."}</Texto></strong><Texto>{" No se guardan contraseñas ni información clínica. Solo el administrador puede consultarlo."}</Texto></p>
       </div>
 
       {/* Barra: búsqueda, filtros, exportar */}
       <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
         <SearchInput
           className="md:flex-[1_1_320px] md:max-w-[480px]"
-          placeholder="Buscar usuario, operación, registro o detalle..."
-          aria-label="Buscar en el registro de auditoría"
+          placeholder={tr("Buscar usuario, operación, registro o detalle...")}
+          aria-label={tr("Buscar en el registro de auditoría")}
           value={q}
           onChange={(e) => {
             setQ(e.target.value)
@@ -164,27 +164,24 @@ export default function Auditoria() {
             aria-expanded={verFiltros}
             aria-controls="filtros-auditoria"
             onClick={() => setVerFiltros((v) => !v)}
-          >
-            Filtros{activos ? ` (${activos})` : ''}
+          ><Texto>{"Filtros"}</Texto>{tr(activos ? ` (${activos})` : '')}
           </Button>
-          <Button size="sm" className="flex-1" icon={<Download size={18} aria-hidden />} disabled={filtradas.length === 0} onClick={exportar}>
-            Exportar CSV
-          </Button>
+          <Button size="sm" className="flex-1" icon={<Download size={18} aria-hidden />} disabled={filtradas.length === 0} onClick={exportar}><Texto>{"Exportar CSV"}</Texto></Button>
         </div>
       </div>
 
       <section
         id="filtros-auditoria"
-        aria-label="Filtros"
+        aria-label={tr("Filtros")}
         className={cn(verFiltros ? 'grid' : 'hidden', 'md:grid gap-4 p-4 rounded-md bg-surface shadow-1 sm:grid-cols-2 lg:grid-cols-3')}
       >
-        <TextField label="Desde" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={(e) => set('desde', e.target.value)} />
-        <TextField label="Hasta" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={(e) => set('hasta', e.target.value)} />
-        <SelectField label="Usuario" value={filtros.usuario} options={opcionesUsuario} onChange={(e) => set('usuario', e.target.value)} />
-        <SelectField label="Operación" value={filtros.operacion} options={opcionesOperacion} onChange={(e) => set('operacion', e.target.value)} />
-        <SelectField label="Entidad" value={filtros.entidad} options={opcionesEntidad} onChange={(e) => set('entidad', e.target.value)} />
+        <TextField label={tr("Desde")} type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={(e) => set('desde', e.target.value)} />
+        <TextField label={tr("Hasta")} type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={(e) => set('hasta', e.target.value)} />
+        <SelectField label={tr("Usuario")} value={filtros.usuario} options={opcionesUsuario} onChange={(e) => set('usuario', e.target.value)} />
+        <SelectField label={tr("Operación")} value={filtros.operacion} options={opcionesOperacion} onChange={(e) => set('operacion', e.target.value)} />
+        <SelectField label={tr("Entidad")} value={filtros.entidad} options={opcionesEntidad} onChange={(e) => set('entidad', e.target.value)} />
         <SelectField
-          label="Resultado"
+          label={tr("Resultado")}
           value={filtros.resultado}
           options={opcionesResultado}
           help="Éxito: la operación se completó. Fallo: no se completó (p. ej. contraseña incorrecta). Denegado: el rol no tenía permiso. Conflicto: dos versiones del mismo registro se resolvieron al sincronizar."
@@ -192,28 +189,24 @@ export default function Auditoria() {
         />
         {(activos > 0 || q) && (
           <div className="sm:col-span-2 lg:col-span-3 flex justify-end">
-            <Button variant="ghost" onClick={limpiar}>
-              Limpiar filtros
-            </Button>
+            <Button variant="ghost" onClick={limpiar}><Texto>{"Limpiar filtros"}</Texto></Button>
           </div>
         )}
       </section>
 
       <p className="-mt-2 text-sm text-muted" aria-live="polite">
-        {filtradas.length} {filtradas.length === 1 ? 'entrada' : 'entradas'}
-        {filtradas.length !== filas.length ? ` de ${filas.length}` : ''}
-        {filtradas.length > 0 && ` · mostrando ${(pag - 1) * POR_PAGINA + 1}–${Math.min(pag * POR_PAGINA, filtradas.length)}`}
+        {tr(filtradas.length)} {tr(filtradas.length === 1 ? 'entrada' : 'entradas')}
+        {tr(filtradas.length !== filas.length ? ` de ${filas.length}` : '')}
+        {tr(filtradas.length > 0 && ` · mostrando ${(pag - 1) * POR_PAGINA + 1}–${Math.min(pag * POR_PAGINA, filtradas.length)}`)}
       </p>
 
       {filtradas.length === 0 ? (
         <EmptyState
-          title="Sin entradas"
+          title={tr("Sin entradas")}
           text={filas.length === 0 ? 'Aún no hay operaciones registradas.' : 'Ninguna entrada coincide con los filtros.'}
           action={
             filas.length > 0 && (
-              <Button variant="light" size="sm" onClick={limpiar}>
-                Limpiar filtros
-              </Button>
+              <Button variant="light" size="sm" onClick={limpiar}><Texto>{"Limpiar filtros"}</Texto></Button>
             )
           }
         />
@@ -224,23 +217,23 @@ export default function Auditoria() {
             {visibles.map(({ e, operacion, rol, registro }) => (
               <li key={e.id} className="flex flex-col gap-2 p-4 rounded-md bg-surface shadow-1">
                 <div className="flex items-start justify-between gap-3">
-                  <strong className="text-base text-ink">{operacion}</strong>
+                  <strong className="text-base text-ink">{tr(operacion)}</strong>
                   <ResultadoBadge resultado={e.resultado} className="flex-none mt-0.5" />
                 </div>
                 <time dateTime={e.fecha} className="text-sm text-muted">
-                  {fechaHora(e.fecha)}
+                  {tr(fechaHora(e.fecha))}
                 </time>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-muted">Usuario</dt>
+                  <dt className="text-muted"><Texto>{"Usuario"}</Texto></dt>
                   <dd className="text-ink wrap-anywhere">
-                    {e.usuarioNombre} <span className="text-muted">· {rol}</span>
+                    {tr(e.usuarioNombre)} <span className="text-muted">· {tr(rol)}</span>
                   </dd>
-                  <dt className="text-muted">{ENTIDAD_TEXTO[e.entidad]}</dt>
-                  <dd className="text-ink wrap-anywhere">{registro}</dd>
+                  <dt className="text-muted">{tr(ENTIDAD_TEXTO[e.entidad])}</dt>
+                  <dd className="text-ink wrap-anywhere">{tr(registro)}</dd>
                   {e.detalle && (
                     <>
-                      <dt className="text-muted">Detalle</dt>
-                      <dd className="text-ink-2 wrap-anywhere">{e.detalle}</dd>
+                      <dt className="text-muted"><Texto>{"Detalle"}</Texto></dt>
+                      <dd className="text-ink-2 wrap-anywhere">{tr(e.detalle)}</dd>
                     </>
                   )}
                 </dl>
@@ -251,7 +244,7 @@ export default function Auditoria() {
           {/* Escritorio: tabla */}
           <div className="hidden lg:block rounded-md bg-surface shadow-1 overflow-hidden">
             <table className="w-full border-collapse text-sm table-fixed">
-              <caption className="sr-only">Registro de auditoría, página {pag} de {totalPaginas}</caption>
+              <caption className="sr-only"><Texto>{"Registro de auditoría, página "}</Texto>{tr(pag)}<Texto>{" de "}</Texto>{tr(totalPaginas)}</caption>
               <colgroup>
                 <col className="w-[12%]" />
                 <col className="w-[18%]" />
@@ -262,12 +255,12 @@ export default function Auditoria() {
               </colgroup>
               <thead>
                 <tr className="bg-navy text-white text-left">
-                  <th scope="col" className="px-3 py-3 font-semibold">Fecha y hora</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Usuario</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Operación</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Registro afectado</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Resultado</th>
-                  <th scope="col" className="px-3 py-3 font-semibold">Detalle</th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Fecha y hora"}</Texto></th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Usuario"}</Texto></th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Operación"}</Texto></th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Registro afectado"}</Texto></th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Resultado"}</Texto></th>
+                  <th scope="col" className="px-3 py-3 font-semibold"><Texto>{"Detalle"}</Texto></th>
                 </tr>
               </thead>
               <tbody>
@@ -275,23 +268,23 @@ export default function Auditoria() {
                   <tr key={e.id} className="border-t border-line-soft align-top even:bg-bg">
                     <td className="px-3 py-2.5 text-ink-2">
                       <time dateTime={e.fecha} className="flex flex-col">
-                        <span className="text-ink">{fechaCorta(e.fecha)}</span>
-                        <span className="text-xs">{hora12(e.fecha)}</span>
+                        <span className="text-ink">{tr(fechaCorta(e.fecha))}</span>
+                        <span className="text-xs">{tr(hora12(e.fecha))}</span>
                       </time>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className="block font-semibold text-ink wrap-anywhere">{e.usuarioNombre}</span>
-                      <span className="block text-xs text-muted">{rol}</span>
+                      <span className="block font-semibold text-ink wrap-anywhere">{tr(e.usuarioNombre)}</span>
+                      <span className="block text-xs text-muted">{tr(rol)}</span>
                     </td>
-                    <td className="px-3 py-2.5 text-ink">{operacion}</td>
+                    <td className="px-3 py-2.5 text-ink">{tr(operacion)}</td>
                     <td className="px-3 py-2.5">
-                      <span className="block text-xs text-muted">{ENTIDAD_TEXTO[e.entidad]}</span>
-                      <span className="block text-ink wrap-anywhere">{registro}</span>
+                      <span className="block text-xs text-muted">{tr(ENTIDAD_TEXTO[e.entidad])}</span>
+                      <span className="block text-ink wrap-anywhere">{tr(registro)}</span>
                     </td>
                     <td className="px-3 py-2.5">
                       <ResultadoBadge resultado={e.resultado} />
                     </td>
-                    <td className="px-3 py-2.5 text-ink-2 wrap-anywhere">{e.detalle ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-ink-2 wrap-anywhere">{tr(e.detalle ?? '—')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -299,15 +292,11 @@ export default function Auditoria() {
           </div>
 
           {totalPaginas > 1 && (
-            <nav className="flex items-center justify-between gap-3" aria-label="Paginación">
-              <Button variant="outline" className="border-navy!" size="sm" icon={<ChevronLeft size={18} aria-hidden />} disabled={pag <= 1} onClick={() => setPagina(pag - 1)}>
-                Anterior
-              </Button>
-              <span className="text-sm font-semibold text-ink-2" aria-current="page">
-                Página {pag} de {totalPaginas}
+            <nav className="flex items-center justify-between gap-3" aria-label={tr("Paginación")}>
+              <Button variant="outline" className="border-navy!" size="sm" icon={<ChevronLeft size={18} aria-hidden />} disabled={pag <= 1} onClick={() => setPagina(pag - 1)}><Texto>{"Anterior"}</Texto></Button>
+              <span className="text-sm font-semibold text-ink-2" aria-current="page"><Texto>{"Página "}</Texto>{tr(pag)}<Texto>{" de "}</Texto>{tr(totalPaginas)}
               </span>
-              <Button variant="outline" className="border-navy!" size="sm" disabled={pag >= totalPaginas} onClick={() => setPagina(pag + 1)}>
-                Siguiente <ChevronRight size={18} aria-hidden className="inline -mr-1" />
+              <Button variant="outline" className="border-navy!" size="sm" disabled={pag >= totalPaginas} onClick={() => setPagina(pag + 1)}><Texto>{"Siguiente "}</Texto><ChevronRight size={18} aria-hidden className="inline -mr-1" />
               </Button>
             </nav>
           )}

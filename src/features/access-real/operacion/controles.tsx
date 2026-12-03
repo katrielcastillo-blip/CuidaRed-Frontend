@@ -1,7 +1,11 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * controles.tsx — Formularios, consultas y paginación de los módulos conectados.
  * © 2026 Equipo CuidaRed – INTEC.
  */
+import { avisar } from '@/domain/avisos'
+import { formatCedula } from '@/features/auth/lib/validar'
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type HTMLInputTypeAttribute, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Aviso, Button, Checkbox, Icono, SelectField, TextField, TextareaField, type NombreIcono } from '@/components/ui'
 import { cn } from '@/lib/cn'
@@ -50,28 +54,29 @@ export function usePagina<T>(ruta: string | null, token: string, revision = 0, f
 
 export function Estado({ consulta, vacio }: { consulta: { datos?: unknown; error?: true; sinConexion?: boolean; reintentar: () => void }; vacio?: string }) {
   if (consulta.sinConexion && consulta.datos === undefined) {
-    return <Aviso tipo="advertencia" icono="wifi_off" role="status">Sin conexión. Los datos se consultarán cuando vuelva Internet.</Aviso>
+    return <Aviso tipo="advertencia" icono="wifi_off" role="status"><Texto>{"Sin conexión. Los datos se consultarán cuando vuelva Internet."}</Texto></Aviso>
   }
   if (consulta.error) {
     return <div className="flex flex-col items-start gap-3">
-      <Aviso tipo="error" className="w-full">No se pudo consultar. Comprueba tu acceso o conexión.</Aviso>
-      <Button variant="outline" size="sm" onClick={consulta.reintentar}>Reintentar</Button>
+      <Aviso tipo="error" className="w-full"><Texto>{"No se pudo consultar. Comprueba tu acceso o conexión."}</Texto></Aviso>
+      <Button variant="outline" size="sm" onClick={consulta.reintentar}><Texto>{"Reintentar"}</Texto></Button>
     </div>
   }
-  if (consulta.datos === undefined) return <p role="status" className="py-2 text-ayuda text-muted">Consultando…</p>
-  return vacio ? <p role="status" className="rounded-md border border-surface-2 bg-surface p-5 text-center text-cuerpo text-ink-2 wrap-anywhere">{vacio}</p> : null
+  if (consulta.datos === undefined) return <p role="status" className="py-2 text-ayuda text-muted"><Texto>{"Consultando…"}</Texto></p>
+  return vacio ? <p role="status" className="rounded-md border border-surface-2 bg-surface p-5 text-center text-cuerpo text-ink-2 wrap-anywhere">{tr(vacio)}</p> : null
 }
 
 export function Paginador({ pagina, total, cambiar }: { pagina: number; total: number; cambiar: (n: number) => void }) {
   if (pagina === 1 && total <= 1) return null
-  return <nav aria-label="Páginas del listado" className="flex flex-wrap items-center justify-center gap-3">
-    <Button variant="outline" disabled={pagina <= 1} onClick={() => cambiar(pagina - 1)}>Anterior</Button>
-    <span aria-live="polite" className="text-sm text-ink-2">Página {pagina} de {Math.max(total, pagina)}</span>
-    <Button variant="outline" disabled={pagina >= total} onClick={() => cambiar(pagina + 1)}>Siguiente</Button>
+  return <nav aria-label={tr("Páginas del listado")} className="flex flex-wrap items-center justify-center gap-3">
+    <Button variant="outline" disabled={pagina <= 1} onClick={() => cambiar(pagina - 1)}><Texto>{"Anterior"}</Texto></Button>
+    <span aria-live="polite" className="text-sm text-ink-2"><Texto>{"Página "}</Texto>{tr(pagina)}<Texto>{" de "}</Texto>{tr(Math.max(total, pagina))}</span>
+    <Button variant="outline" disabled={pagina >= total} onClick={() => cambiar(pagina + 1)}><Texto>{"Siguiente"}</Texto></Button>
   </nav>
 }
 
 export interface Campo {
+  formato?: 'cedula'
   name: string
   label: string
   type?: HTMLInputTypeAttribute | 'textarea'
@@ -95,9 +100,9 @@ export interface Campo {
 }
 
 export type VarianteRadio = 'lista' | 'fila' | 'pildoras'
-export interface OpcionRadio { value: string; label: string; icono?: NombreIcono; claseIcono?: string }
+export interface OpcionRadio { value: string; label: string; traducir?: boolean; icono?: NombreIcono; claseIcono?: string }
 
-const OBLIGATORIO = <><span aria-hidden> *</span><span className="sr-only"> (obligatorio)</span></>
+const OBLIGATORIO = <><span aria-hidden> *</span><span className="sr-only"><Texto>{" (obligatorio)"}</Texto></span></>
 
 /**
  * Elección única en tarjetas (Figma «Opción»): radios nativos (con `name`, así que viajan en el `FormData`), tarjeta de
@@ -119,7 +124,7 @@ export function OpcionesRadio({ name, label, options, variante = 'lista', value,
   const id = useId()
   const columnas = options.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'
   return <fieldset disabled={disabled} className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={hint ? `${id}-hint` : undefined}>
-    <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{label}{required && OBLIGATORIO}</legend>
+    <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{tr(label)}{tr(required && OBLIGATORIO)}</legend>
     <div className={cn(variante === 'lista' && 'grid grid-cols-1 gap-2', variante === 'fila' && `grid ${columnas} gap-2`, variante === 'pildoras' && 'flex flex-wrap gap-2')}>
       {options.map((opcion) => <label key={opcion.value} className={cn(
         'relative flex min-h-12 cursor-pointer items-center gap-3 border-2 text-cuerpo text-ink transition',
@@ -138,29 +143,44 @@ export function OpcionesRadio({ name, label, options, variante = 'lista', value,
         </>}
         {variante !== 'lista' && <Icono nombre="check" tamano={20} className="hidden flex-none text-blue-principal peer-checked:block" />}
         {opcion.icono && <Icono nombre={opcion.icono} tamano={18} className={cn('flex-none', opcion.claseIcono)} />}
-        <span className="min-w-0 wrap-anywhere">{opcion.label}</span>
+        <span className="min-w-0 wrap-anywhere">{opcion.traducir === false ? opcion.label : tr(opcion.label)}</span>
       </label>)}
     </div>
-    {hint && <p id={`${id}-hint`} className="text-ayuda text-muted">{hint}</p>}
+    {hint && <p id={`${id}-hint`} className="text-ayuda text-muted">{tr(hint)}</p>}
   </fieldset>
 }
 
-function CampoFormulario({ name, label, type, options, value, optional, checked, disabled, hint, placeholder, max, min, maxNumber, step, inputMode, autoComplete, tarjetas }: Campo) {
+function CampoCedula({ value: inicial, ...props }: Campo) {
+  const [value, setValue] = useState(() => formatCedula(inicial ?? ''))
+  return <TextField name={props.name} label={tr(props.label)} hint={tr(props.hint)} required={!props.optional} disabled={props.disabled}
+    inputMode="numeric" autoComplete="off" value={value} onChange={(event) => setValue(formatCedula(event.target.value))}
+    onPaste={(event) => {
+      event.preventDefault()
+      const input = event.currentTarget
+      const start = input.selectionStart ?? 0
+      const end = input.selectionEnd ?? value.length
+      setValue(formatCedula(value.slice(0, start) + event.clipboardData.getData('text') + value.slice(end)))
+    }}
+    maxLength={13} minLength={13} pattern="[0-9]{3}-[0-9]{7}-[0-9]" placeholder="000-0000000-0" />
+}
+
+function CampoFormulario({ name, label, type, options, value, optional, checked, disabled, hint, placeholder, max, min, maxNumber, step, inputMode, autoComplete, tarjetas, formato }: Campo) {
   const compartido = { name, label, hint, disabled, required: !optional }
+  if (formato === 'cedula') return <CampoCedula name={name} label={tr(label)} hint={tr(hint)} value={value} optional={optional} disabled={disabled} />
   const minLength = typeof min === 'number' && (type === undefined || type === 'text' || type === 'textarea') ? min : undefined
   if (options && tarjetas) return <OpcionesRadio {...compartido} options={options} variante={tarjetas} defaultValue={value} />
   if (options) {
     return <SelectField {...compartido} defaultValue={value ?? ''}
       options={optional ? [{ value: '', label: placeholder ?? 'Sin seleccionar' }, ...options] : options}
-      placeholder={optional ? undefined : placeholder ?? 'Selecciona una opción'} />
+      placeholder={tr(optional ? undefined : placeholder ?? 'Selecciona una opción')} />
   }
   if (type === 'checkbox') return <Checkbox {...compartido} defaultChecked={checked} value={value ?? 'true'} />
-  if (type === 'textarea') return <TextareaField {...compartido} defaultValue={value} minLength={minLength} maxLength={max} placeholder={placeholder} />
+  if (type === 'textarea') return <TextareaField {...compartido} defaultValue={value} minLength={minLength} maxLength={max} placeholder={tr(placeholder)} />
   return <TextField {...compartido} type={type ?? 'text'} defaultValue={value} minLength={minLength} maxLength={max}
-    min={min} max={maxNumber} step={step} inputMode={inputMode} autoComplete={autoComplete} placeholder={placeholder} />
+    min={min} max={maxNumber} step={step} inputMode={inputMode} autoComplete={autoComplete} placeholder={tr(placeholder)} />
 }
 
-export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar', disabled, submitDisabled, cancelar, cancelLabel = 'Cancelar', exito = 'Cambios guardados.', variante = 'tarjeta', contexto, peligro }: {
+export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar', disabled, submitDisabled, cancelar, cancelLabel = 'Cancelar', exito = 'Cambios guardados.', variante = 'tarjeta', contexto, peligro, tamanoAccion = 'md' }: {
   titulo: string
   campos: Campo[]
   children?: ReactNode
@@ -177,6 +197,7 @@ export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar
   contexto?: ReactNode
   /** El botón de enviar usa el estilo de peligro (retirar un consentimiento). */
   peligro?: boolean
+  tamanoAccion?: 'md' | 'sm'
 }) {
   const id = useId()
   const [mensaje, setMensaje] = useState<{ error: boolean; texto: string }>()
@@ -191,10 +212,10 @@ export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar
     setMensaje(undefined)
     try {
       await enviar(new FormData(event.currentTarget))
-      if (exito) setMensaje({ error: false, texto: exito })
+      if (exito) avisar(exito)
     } catch (issue) {
-      setMensaje({ error: true, texto: issue instanceof ApiError ? mensajeDeError(issue) :
-        issue instanceof Error ? issue.message : 'No se pudo completar la operación.' })
+      const texto = issue instanceof ApiError ? mensajeDeError(issue) : issue instanceof Error ? issue.message : 'No se pudo completar la operación.'
+      setMensaje({ error: true, texto })
     } finally {
       ocupado.current = false
       setGuardando(false)
@@ -203,19 +224,19 @@ export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar
   return <form aria-labelledby={id} aria-busy={guardando} onSubmit={guardar}
     className={pagina ? 'flex w-full max-w-form flex-col gap-5' : 'flex flex-col gap-4 rounded-md border border-line-soft bg-surface p-4 sm:p-5'}>
     {/* En `pagina` el título ya está en la barra secundaria: aquí queda solo como encabezado accesible. */}
-    <h3 id={id} className={pagina ? 'sr-only' : 'break-words text-tarjeta text-ink'}>{titulo}</h3>
+    <h3 id={id} className={pagina ? 'sr-only' : 'break-words text-tarjeta text-ink'}>{tr(titulo)}</h3>
     {pagina && contexto && <p className="text-seccion text-ink wrap-anywhere">{contexto}</p>}
     {(campos.length > 0 || children) && <fieldset disabled={guardando || disabled}
       className={pagina ? 'm-0 grid min-w-0 grid-cols-2 gap-x-3 gap-y-5 border-0 p-0' : 'grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2'}>
       {campos.map((dato) => pagina
         ? <div key={dato.name} className={cn('min-w-0', dato.ancho === 'mitad' ? 'col-span-1' : 'col-span-2')}><CampoFormulario {...dato} /></div>
         : <CampoFormulario key={dato.name} {...dato} />)}
-      {children && <div className={cn('grid min-w-0', pagina ? 'col-span-2 gap-5' : 'gap-4 sm:col-span-2')}>{children}</div>}
+      {children && <div className={cn('grid min-w-0', pagina ? 'col-span-2 gap-5' : 'gap-4 sm:col-span-2')}>{tr(children)}</div>}
     </fieldset>}
-    {mensaje && <Aviso tipo={mensaje.error ? 'error' : 'exito'}>{mensaje.texto}</Aviso>}
+    {mensaje && <Aviso tipo={mensaje.error ? 'error' : 'exito'}>{tr(mensaje.texto)}</Aviso>}
     <div className={cn('flex flex-col gap-3', !pagina && 'sm:flex-row')}>
-      <Button type="submit" variant={peligro ? 'danger-soft' : 'primary'} fullWidth={pagina || undefined} disabled={disabled || submitDisabled} loading={guardando}>{accion}</Button>
-      {cancelar && <Button variant="outline" fullWidth={pagina || undefined} onClick={cancelar} disabled={guardando}>{cancelLabel}</Button>}
+      <Button type="submit" size={tamanoAccion} variant={peligro ? 'danger-soft' : 'primary'} fullWidth={pagina || undefined} disabled={disabled || submitDisabled} loading={guardando}>{tr(accion)}</Button>
+      {cancelar && <Button size={tamanoAccion} variant="outline" fullWidth={pagina || undefined} onClick={cancelar} disabled={guardando}>{tr(cancelLabel)}</Button>}
     </div>
   </form>
 }
