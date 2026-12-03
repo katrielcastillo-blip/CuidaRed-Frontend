@@ -10,6 +10,22 @@
 @import './tokens.css';
 @config '../../tailwind.config.ts';
 
+/* Panel nativo de consulta: no modifica el marco de navegación ni el resto de la ayuda. */
+.asistente-cuidared {
+  position: fixed;
+  inset: auto 12px calc(12px + var(--safe-bottom, 0px)) auto;
+  margin: 0;
+  width: min(440px, calc(100% - 24px));
+  height: min(740px, calc(100dvh - 24px - var(--safe-bottom, 0px)));
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  border-radius: 20px;
+}
+@media (min-width: 768px) {
+  .asistente-cuidared { right: 24px; bottom: 24px; height: min(740px, calc(100dvh - 48px)); }
+}
+
 @layer base {
   html { -webkit-text-size-adjust: 100%; }
   html, body, #root { min-height: 100%; }

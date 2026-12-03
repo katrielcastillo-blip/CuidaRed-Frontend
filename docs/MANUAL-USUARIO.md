@@ -391,3 +391,17 @@ En **Agenda**, el resumen corresponde a los pendientes de toda la cuenta. El sel
 **Leer el tablero.** Las columnas agrupan los registros de la página actual por estado y respetan los filtros. Abre el detalle para hacer cambios. Si existen varias páginas, usa **Anterior / Siguiente** para consultar los demás registros. El calendario también indica cuántos eventos del período están en la página actual.
 
 El detalle del cuidado se abre en un diálogo que puedes cerrar con su icono o con Escape; conserva la vista y los filtros. Solo puedes registrar un cuidado cuando llega su hora y el servidor autoriza esa acción. Guardar constancias, resolver alertas, completar tareas y subir imágenes requieren conexión. La captura de campo de visitas conserva su funcionamiento sin conexión y su sincronización existente.
+
+## 13. Asistente operativo en Ayuda
+
+1. Inicia sesión y selecciona la cuenta que deseas consultar. Abre el icono flotante de **Ayuda** y pulsa **Asistente operativo**. Las demás opciones de ayuda siguen disponibles.
+2. Elige una consulta rápida o escribe una pregunta, por ejemplo **Mis tareas pendientes**, **Necesidades pendientes** o **Visitas programadas hoy**. Las sugerencias dependen de tu rol y permisos en esa cuenta; las cuentas Familia conservan la exclusión de Visitas.
+3. Escribe como en una conversación. El asistente responde a saludos y permite continuar el último tema, por ejemplo **¿Y cuál debería revisar primero?**. Si necesita identificar a una persona, lo pregunta dentro del chat: pulsa **Elegir a esta persona** en la opción correcta. Si la lista está completa y el nombre es único, también puedes escribirlo. Para cambiar el alcance, escribe **otra persona** o **todas las alertas**; **Nueva conversación** también descarta la persona seleccionada.
+4. Tus mensajes aparecen a la derecha; CuidaRed responde a la izquierda, junto a su logo. Las alertas con prioridad registrada se destacan entre los resultados presentados. **Ver tarea**, **Ver alerta** o los enlaces al módulo te permiten continuar el seguimiento desde las pantallas existentes. Las muestras indican cuántos registros se presentan y el total; abre el módulo para ver todos. Puedes desplegar **Ideas para preguntar** cuando necesites más consultas rápidas.
+5. El icono de cerrar minimiza el panel y conserva el intercambio en esa vista. **Nueva conversación** borra ese historial. Al recargar, cerrar sesión o cambiar de cuenta se descarta la conversación; no se guarda en el dispositivo ni se comparte con otro usuario.
+
+El asistente **solo consulta**: no elimina usuarios, crea registros, resuelve alertas ni completa tareas. No emite diagnósticos ni prescripciones médicas. Las indicaciones se consultan tal como están registradas y deben confirmarse con el profesional responsable si hay dudas.
+
+**Modo privado:** Gemini recibe únicamente categorías generales, nunca el mensaje original, nombres, expedientes o imágenes. Los datos operativos se consultan dentro de CuidaRed con tus permisos. Las fotos de indicaciones se adjuntan desde el expediente, no desde el chat. Para revisar información actual necesitas Internet; el chat no encola preguntas sin conexión. Si falla la consulta, el texto queda disponible para reintentar. La aplicación también ofrece el panel en English y respeta el modo oscuro.
+
+La configuración del servidor está documentada en [Asistente operativo](../../CuidaRed-Backend/docs/ASISTENTE-OPERATIVO.md).

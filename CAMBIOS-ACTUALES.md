@@ -1,5 +1,19 @@
 # Cambios actuales
 
+## 03/12/2026 — Asistente con interacción de conversación
+
+- Mensajes propios a la derecha y respuestas a la izquierda con el logo CuidaRed, escritura libre, indicador de respuesta y consultas rápidas desplegables. Se retiran el selector permanente de contexto y el texto técnico de Gemini del panel.
+- El adulto se solicita dentro de la conversación solo cuando hace falta; la selección explícita inicia la consulta, se recuerda durante el intercambio y se puede cambiar escribiendo otra persona o toda la cuenta. Las prioridades registradas se destacan con texto y color. No se conceden permisos nuevos.
+- Cabecera compacta, controles táctiles de 48 px y desplazamiento que conserva la pregunta ante respuestas extensas. Se mantienen minimizar, foco, navegación, errores recuperables, español/English y modo oscuro. Las consultas POST del asistente no emiten el evento de cambio de datos de cuenta.
+- Validación: 10 escenarios del chat en navegador móvil/escritorio y 14 regresiones de Ayuda aprobados; 222 pruebas de componentes, compilación y caché PWA correctas. Se actualizan dos pruebas antiguas de Ayuda que aún esperaban English y oscuro deshabilitados; 14 variantes móviles de esa suite se omiten por su configuración existente. Se revisan capturas a 320/360 px y escritorio. Manuales actualizados con el flujo vigente.
+
+## 02/12/2026 — Asistente operativo integrado en Ayuda Flotante
+
+- Nueva opción Asistente operativo dentro de la ayuda existente, conservando sus seis enlaces. Panel con marca oficial, aviso médico obligatorio, consultas rápidas por rol/permisos del servidor, filtro de adulto y tarjetas/enlaces a los módulos autorizados.
+- Minimizar/reabrir conserva el historial efímero de esa vista; Nueva conversación lo borra. Cuenta, usuario, rol o permisos distintos desmontan el historial. No se guardan mensajes en localStorage, IndexedDB o la caché PWA; no se encolan preguntas offline.
+- Modo privado confirmado: Gemini solo recibe temas generales; las respuestas con datos se construyen en el backend con las consultas autorizadas. No se habilita subida de imágenes médicas al chat; se mantienen las evidencias en los expedientes existentes.
+- Diseño móvil/escritorio con panel nativo, foco contenido, Escape, retorno del foco, controles táctiles, prevención de doble envío, reintento sin perder texto y soporte de English/oscuro. La clave queda exclusivamente en Backend; el cliente solo utiliza la API autenticada.
+
 ## 30/11/2026 — Legibilidad del tablero de necesidades y publicación
 
 - Las tarjetas del tablero colocan la acción debajo del contenido en todos los anchos; el bloque de texto utiliza el espacio disponible sin competir con el botón. El listado conserva su composición horizontal cuando corresponde. No se alteran filtros, estados ni acciones de seguimiento.

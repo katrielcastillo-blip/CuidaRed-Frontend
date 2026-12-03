@@ -9,14 +9,16 @@ import { tr } from '@/i18n/traducir'
 import type { ReactNode } from 'react'
 import { AyudaFlotante } from './ayuda'
 import { BarraSecundaria, EnlaceVolver } from './barras'
+import type { ContextoAsistente } from './asistente-modelo'
 
 export type DestinoVolver = { destino: string; historial?: boolean; accion?: () => void }
 
-export function PaginaSecundaria({ titulo, volver, raizAyuda, children }: {
+export function PaginaSecundaria({ titulo, volver, raizAyuda, children, asistente }: {
   titulo: string
   volver: DestinoVolver
   /** `/operacion/:cuenta`: con ella se muestra la ayuda flotante. */
   raizAyuda?: string
+  asistente?: ContextoAsistente
   children: ReactNode
 }) {
   return <div className="min-h-dvh bg-bg">
@@ -31,6 +33,6 @@ export function PaginaSecundaria({ titulo, volver, raizAyuda, children }: {
     <main id="contenido-secundario" className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 pb-[calc(var(--safe-bottom)+96px)] sm:py-6">
       {tr(children)}
     </main>
-    {raizAyuda && <AyudaFlotante raiz={raizAyuda} sinBarraInferior />}
+    {raizAyuda && <AyudaFlotante key={`${raizAyuda}:${asistente?.cuenta.rol}:${asistente?.cuenta.permisos.join('|')}`} raiz={raizAyuda} asistente={asistente} sinBarraInferior />}
   </div>
 }

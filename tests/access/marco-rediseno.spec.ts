@@ -259,28 +259,34 @@ test.describe('ayuda flotante', () => {
     await expect(page).toHaveURL(`${ruta}/soporte`)
   })
 
-  test('Idioma: solo Español está seleccionado y los demás dicen Próximamente', async ({ page }) => {
+  test('Idioma: Español y English permiten cambiar, recordar y recuperar la selección', async ({ page }) => {
     await abrir(page, 'idioma')
     const lista = page.getByRole('list', { name: 'Idiomas' })
     await expect(lista.getByRole('listitem').filter({ hasText: 'Español' })).toContainText('seleccionado')
-    const otros = lista.getByRole('listitem').filter({ hasNotText: 'Español' })
-    await expect(otros).not.toHaveCount(0)
-    for (const item of await otros.all()) {
-      await expect(item).toContainText('Próximamente')
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
-    }
+    await lista.getByRole('button', { name: /^English/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('heading', { name: 'Change language', exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^English/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: /^Español/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es-DO')
+    await expect(page.getByRole('heading', { name: 'Cambiar idioma', exact: true })).toBeVisible()
   })
 
-  test('Modo claro u oscuro: Claro seleccionado; Oscuro y Según el sistema dicen Próximamente', async ({ page }) => {
+  test('Modo claro u oscuro: las tres opciones se aplican y recuerdan', async ({ page }) => {
     await abrir(page, 'tema')
     const lista = page.getByRole('list', { name: 'Modo de color' })
     await expect(lista.getByRole('listitem')).toHaveCount(3)
-    await expect(lista.getByRole('listitem').filter({ hasText: 'Claro' })).toContainText('seleccionado')
-    for (const nombre of ['Oscuro', 'Según el sistema']) {
-      const item = lista.getByRole('listitem').filter({ hasText: nombre })
-      await expect(item).toContainText('Próximamente')
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
-    }
+    await expect(lista.getByRole('button', { name: /^Claro/ })).toHaveAttribute('aria-pressed', 'true')
+    await lista.getByRole('button', { name: /^Oscuro/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^Oscuro/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByRole('button', { name: /^Según el sistema/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    await page.getByRole('button', { name: /^Claro/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')
   })
 
   test('Accesibilidad: Tamaño del texto cambia el font-size de <html>, se recuerda y no va en la URL', async ({ page }) => {

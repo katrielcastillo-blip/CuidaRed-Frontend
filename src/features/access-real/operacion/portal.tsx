@@ -127,7 +127,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
     masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(true)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
     {tr(barraInferior)}
-    <AyudaFlotante raiz={raiz} />
+    <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} />
     <HojaMas abierta={masAbierto} cerrar={cerrarMas} raiz={raiz} modulos={adicionales.length ? adicionales : visible.filter((modulo) => modulo.id !== 'cuenta')}
       conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(false)}
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
@@ -172,7 +172,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
         </div>}
       </main>
     </div>
-    {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante raiz={raiz} sinBarraInferior />}
+    {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} sinBarraInferior />}
     {tr(complementos)}
   </div></ContextoPantallaSecundaria>
 }

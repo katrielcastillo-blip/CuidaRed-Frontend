@@ -204,7 +204,7 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
   // En la vista principal «Volver» regresa a la pantalla desde la que se llegó (Inicio, Más…).
   const volver = vista === 'ver' ? { destino: raiz ? `${raiz}/cuenta` : '/inicio', historial: true } : { destino: '/cuenta', accion: () => volverAVer() }
 
-  return <PaginaSecundaria titulo={tr(TITULOS[vista])} volver={volver} raizAyuda={raiz}>
+  return <PaginaSecundaria titulo={tr(TITULOS[vista])} volver={volver} raizAyuda={raiz} asistente={cuenta ? { cuenta, token } : undefined}>
     {error && <Aviso tipo="error">{tr(error)}</Aviso>}
     {cargando && !error && <p role="status" className="text-ayuda text-muted"><Texto>{"Comprobando perfil…"}</Texto></p>}
     {error && <Button variant="outline" onClick={alReintentar}><Texto>{"Reintentar"}</Texto></Button>}

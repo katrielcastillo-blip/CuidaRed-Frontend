@@ -100,7 +100,7 @@ export async function apiResponse(path: string, token: string | undefined, metho
                 : 'No se pudo conectar con CuidaRed. Intenta de nuevo.')
     throw new ApiError(res.status, message, code)
   }
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase())) avisarCambioCuenta(path)
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && !/^\/cuentas\/[^/]+\/asistente\/consulta$/.test(path)) avisarCambioCuenta(path)
   return res
 }
 
