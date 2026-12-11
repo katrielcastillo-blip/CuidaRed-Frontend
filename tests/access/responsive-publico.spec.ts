@@ -395,13 +395,13 @@ test.describe('con sesión y cuentas activas', () => {
     })
     await recorrer(page, 'miembros', '/cuenta/miembros', {
       listo: (p) => p.getByRole('heading', { name: 'Miembros', exact: true }),
-      acciones: (p) => [p.getByRole('button', { name: 'Agregar miembros', exact: true })],
+      acciones: (p) => [p.getByRole('button', { name: 'Agregar miembro', exact: true })],
     })
     await recorrer(page, 'miembros-invitar', '/cuenta/miembros', {
       listo: (p) => p.getByRole('heading', { name: 'Miembros', exact: true }),
       preparar: async (p) => {
-        await p.getByRole('button', { name: 'Agregar miembros', exact: true }).click()
-        await expect(p.getByLabel(/^Correo electrónico de la persona/)).toBeVisible()
+        await p.getByRole('button', { name: 'Agregar miembro', exact: true }).click()
+        await expect(p.getByLabel(/^Correo electrónico/)).toBeVisible()
       },
     })
     await recorrer(page, 'miembros-filtros', '/cuenta/miembros', {
@@ -412,8 +412,9 @@ test.describe('con sesión y cuentas activas', () => {
     await recorrer(page, 'miembros-accion', '/cuenta/miembros', {
       listo: (p) => p.getByRole('heading', { name: 'Miembros', exact: true }),
       preparar: async (p) => {
-        await p.getByRole('button', { name: /^Ver más de María/ }).click()
-        await p.getByRole('button', { name: 'Desactivar miembro', exact: true }).click()
+        await p.getByTestId('lista-miembros').getByRole('button', { name: /^María/ }).click()
+        await p.getByRole('button', { name: 'Más acciones', exact: true }).click()
+        await p.getByRole('dialog', { name: 'Más acciones' }).getByRole('button', { name: 'Desactivar miembro', exact: true }).click()
       },
       dialogo: true,
     }, [320, 390, 768, 1280, ...HORIZONTALES])

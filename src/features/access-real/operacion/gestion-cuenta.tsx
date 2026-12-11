@@ -2,9 +2,9 @@
  * gestion-cuenta.tsx — Datos, configuración, titularidad y perfiles de cuidador conectados.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useState } from 'react'
-import { Bell, Building2, SlidersHorizontal } from 'lucide-react'
-import { Button, ButtonLink, Checkbox, Icono, SelectField, Switch, TextField, type NombreIcono } from '@/components/ui'
+import { useEffect, useId, useState } from 'react'
+import { Aviso, Button, ButtonLink, Checkbox, FilaLista, Icono, SelectField, TextField, type NombreIcono } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { fechaCorta } from '@/domain/dates'
 import { api } from '../client'
 import type { CategoriaCuenta, Municipio, Provincia } from '../api/catalogos'
@@ -12,6 +12,9 @@ import type { DetalleCuenta } from '../api/cuentas'
 import { guardarCuidador, transferirTitularidad, type PerfilCuidador } from '../api/miembros'
 import { ROL_TEXTO, TIPO_TEXTO } from '../cuentas-datos'
 import { campo, Estado, Formulario, idRuta, Paginador, useDatos, usePagina, type Campo } from './controles'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
+import { CATALOGOS } from './organizacion-catalogos'
+import { DetalleCatalogo, ListaCatalogos, RolesPermisos } from './organizacion-equipo'
 import type { Candidato, OperacionProps } from './visitas'
 
 type CuentaDetalle = DetalleCuenta['cuenta']
@@ -25,17 +28,25 @@ type Parametro = {
 }
 
 const etiquetasParametros: Record<string, string> = {
-  dias_sin_visita_alerta: 'Días sin visita para generar alerta',
+  dias_sin_visita_alerta: 'Días sin visita para alerta',
   dias_escalar_necesidad: 'Días para escalar una necesidad',
-  notificar_casos_prioritarios: 'Notificar casos prioritarios',
-  notificar_nuevos_voluntarios: 'Avisar cuando se incorporen voluntarios',
+  notificar_casos_prioritarios: 'Notificar alertas',
+  notificar_nuevos_voluntarios: 'Notificar nuevos voluntarios',
   contacto_institucional_nombre: 'Persona de contacto',
   contacto_institucional_telefono: 'Teléfono de la persona de contacto',
 }
 
-function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: OperacionProps & {
+const TARJETA = 'rounded-2xl bg-surface shadow-1'
+
+/** Pantalla secundaria de Configuración: la principal es `undefined`; «catalogo:<id>» es el detalle de una lista de referencia. */
+type Pantalla = 'editar' | 'roles' | 'catalogos' | `catalogo:${string}`
+
+/* ───────────── Editar datos (Figma «Editar datos de la organización») ───────────── */
+
+function DatosContacto({ base, token, cuenta, datos, actualizar, guardado, cancelar }: OperacionProps & {
   datos: CuentaDetalle
   actualizar: () => void
+  guardado: () => void
   cancelar: () => void
 }) {
   const [provincia, setProvincia] = useState(datos.municipio.provincia_cod)
@@ -46,14 +57,12 @@ function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: Ope
   const organizacion = cuenta.tipo === 'organizacion'
   const campos: Campo[] = [
     { name: 'nombre', label: organizacion ? 'Nombre de la organización' : 'Nombre de la cuenta', value: datos.nombre, min: 2, max: 120, autoComplete: 'organization' },
+    { name: 'tipo', label: 'Tipo de cuenta', value: TIPO_TEXTO[cuenta.tipo], disabled: true, hint: 'No se puede cambiar: define los roles y los planes de la cuenta.' },
     { name: 'categoria', label: 'Categoría', value: String(datos.categoria.categoria_cuenta_id), options: categorias.datos?.map((c) => ({ value: String(c.categoria_cuenta_id), label: c.nombre })) ?? [], disabled: !categorias.datos },
-    { name: 'telefono', label: organizacion ? 'Teléfono institucional' : 'Teléfono de contacto', type: 'tel', inputMode: 'tel', autoComplete: 'tel', value: datos.telefono ?? '', optional: true, max: 20 },
-    { name: 'correo', label: organizacion ? 'Correo institucional' : 'Correo de contacto', type: 'email', inputMode: 'email', autoComplete: 'email', value: datos.correo ?? '', optional: true, max: 254 },
-    { name: 'direccion', label: 'Dirección', autoComplete: 'street-address', value: datos.direccion ?? '', optional: true, max: 150 },
   ]
 
-  return <Formulario titulo={organizacion ? 'Datos de contacto institucional' : 'Datos de contacto'} campos={campos}
-    accion="Guardar cambios" cancelar={cancelar} exito="Datos de contacto guardados."
+  return <Formulario variante="pagina" titulo={organizacion ? 'Datos de contacto institucional' : 'Datos de contacto'} campos={campos}
+    accion="Guardar cambios" cancelar={cancelar} exito=""
     submitDisabled={!categorias.datos?.length || !provincias.datos?.length || !municipio || !municipios.datos?.length}
     enviar={async (formulario) => {
       await api(base, token, 'PATCH', {
@@ -65,8 +74,9 @@ function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: Ope
         correo: campo(formulario, 'correo') || null,
       })
       actualizar()
+      guardado()
     }}>
-    <div className="grid grid-cols-1 min-w-0 gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-2 min-w-0 gap-x-3 gap-y-5">
       <SelectField label="Provincia" required placeholder="Selecciona una provincia" value={provincia}
         options={provincias.datos?.map((p) => ({ value: p.provincia_cod, label: p.nombre })) ?? []}
         onChange={(e) => { setProvincia(e.target.value); setMunicipio('') }} />
@@ -75,22 +85,56 @@ function DatosContacto({ base, token, cuenta, datos, actualizar, cancelar }: Ope
         options={municipios.datos?.map((m) => ({ value: m.municipio_cod, label: m.nombre })) ?? []}
         onChange={(e) => setMunicipio(e.target.value)} />
     </div>
+    <TextField name="direccion" label="Dirección" autoComplete="street-address" defaultValue={datos.direccion ?? ''} maxLength={150} />
+    <TextField name="telefono" label={organizacion ? 'Teléfono institucional' : 'Teléfono de contacto'} type="tel" inputMode="tel" autoComplete="tel"
+      defaultValue={datos.telefono ?? ''} maxLength={20} />
+    <TextField name="correo" label={organizacion ? 'Correo institucional' : 'Correo de contacto'} type="email" inputMode="email" autoComplete="email"
+      defaultValue={datos.correo ?? ''} maxLength={254} />
     {categorias.datos === undefined && <Estado consulta={categorias} />}
     {provincias.datos === undefined && <Estado consulta={provincias} />}
     {provincia && municipios.datos === undefined && <Estado consulta={municipios} />}
   </Formulario>
 }
 
+/* ───────────── Parámetros (Figma «Configurar organización» → Parámetros) ───────────── */
+
+/** Interruptor de la fila de un parámetro: «Sí» o «No» al lado, nombre y descripción de la fila como nombre accesible. */
+function Interruptor({ activo, alCambiar, etiquetadoPor, descritoPor }: { activo: boolean; alCambiar: (activo: boolean) => void; etiquetadoPor: string; descritoPor?: string }) {
+  return <div className="flex flex-none items-center gap-2">
+    <span aria-hidden className={cn('text-ayuda font-semibold', activo ? 'text-blue-principal' : 'text-muted')}>{activo ? 'Sí' : 'No'}</span>
+    <button type="button" role="switch" aria-checked={activo} aria-labelledby={etiquetadoPor} aria-describedby={descritoPor}
+      className="grid min-h-12 min-w-12 flex-none place-items-center" onClick={() => alCambiar(!activo)}>
+      <span className={cn('relative block h-7 w-12 rounded-[14px] transition-colors', activo ? 'bg-navy' : 'bg-line-soft')}>
+        <span className={cn('absolute left-[3px] top-[3px] size-[22px] rounded-full bg-white shadow transition-transform', activo && 'translate-x-5')} />
+      </span>
+    </button>
+  </div>
+}
+
+/** Cifra con − y +, para los umbrales en días. El campo numérico sigue siendo editable y mide 48 px como los botones (objetivo táctil). */
+function Paso({ id, etiqueta, valor, min, max, alCambiar, descritoPor }: {
+  id: string; etiqueta: string; valor: string; min: number; max: number; alCambiar: (valor: string) => void; descritoPor?: string
+}) {
+  const actual = Number(valor)
+  const mover = (delta: number) => alCambiar(String(Math.min(max, Math.max(min, (Number.isFinite(actual) ? actual : min) + delta))))
+  const boton = 'grid size-12 flex-none place-items-center rounded-md bg-bg text-navy transition hover:bg-blue-100 disabled:opacity-55'
+  return <div className="flex flex-none items-center gap-1">
+    <button type="button" className={boton} aria-label={`Disminuir: ${etiqueta}`} disabled={Number.isFinite(actual) && actual <= min} onClick={() => mover(-1)}><Icono nombre="remove" /></button>
+    <input id={id} type="number" inputMode="numeric" min={min} max={max} step={1} required value={valor} aria-describedby={descritoPor}
+      className="h-12 w-12 min-w-0 rounded-md bg-transparent text-center text-tarjeta font-semibold text-ink [appearance:textfield] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-blue/25 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      onChange={(e) => alCambiar(e.target.value)} />
+    <button type="button" className={boton} aria-label={`Aumentar: ${etiqueta}`} disabled={Number.isFinite(actual) && actual >= max} onClick={() => mover(1)}><Icono nombre="add" /></button>
+  </div>
+}
+
 function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps, 'base' | 'token' | 'cuenta'> & { actualizar: () => void }) {
   const [revision, setRevision] = useState(0)
   const [borrador, setBorrador] = useState<Record<string, string | null>>({})
   const config = useDatos<Parametro[]>(`${base}/configuracion`, token, revision)
+  const prefijo = useId()
   const parametros = (config.datos ?? []).filter((p) => cuenta.tipo === 'organizacion' || p.nombre !== 'dias_sin_visita_alerta')
-  const grupos = [
-    { titulo: 'Umbrales de alerta', icono: SlidersHorizontal, items: parametros.filter((p) => p.tipo_dato === 'entero' || p.tipo_dato === 'decimal') },
-    { titulo: 'Notificaciones', icono: Bell, items: parametros.filter((p) => p.tipo_dato === 'booleano') },
-    { titulo: 'Contacto adicional', icono: Building2, items: parametros.filter((p) => p.tipo_dato === 'texto') },
-  ]
+  const principales = parametros.filter((p) => p.tipo_dato !== 'texto').sort((a, b) => Number(a.tipo_dato === 'booleano') - Number(b.tipo_dato === 'booleano'))
+  const contacto = parametros.filter((p) => p.tipo_dato === 'texto')
   const valorVisible = (p: Parametro) => borrador[p.nombre] === null ? p.valor_general : borrador[p.nombre] ?? p.valor
   const cambiar = (p: Parametro, valor: string | null) => setBorrador((actual) => {
     const nuevo = { ...actual }
@@ -98,10 +142,15 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
     else nuevo[p.nombre] = valor
     return nuevo
   })
+  const restablecer = (p: Parametro) => {
+    const hay = p.es_propio || (borrador[p.nombre] !== undefined && borrador[p.nombre] !== null)
+    return hay && borrador[p.nombre] !== null && <Button variant="ghost" className="justify-self-start" onClick={() => cambiar(p, p.es_propio ? null : p.valor)}>Usar valor general</Button>
+  }
 
-  return <section aria-label="Preferencias de la cuenta" className="grid grid-cols-1 gap-4">
+  return <section aria-labelledby="parametros-cuenta" className="grid grid-cols-1 gap-3">
+    <h2 id="parametros-cuenta" className="text-seccion text-ink">Parámetros</h2>
     <Estado consulta={config} vacio={config.datos && parametros.length === 0 ? 'Sin parámetros disponibles.' : undefined} />
-    {parametros.length > 0 && <Formulario titulo="Preferencias de la cuenta" campos={[]} accion="Guardar preferencias"
+    {parametros.length > 0 && <Formulario variante="pagina" titulo="Preferencias de la cuenta" campos={[]} accion="Guardar preferencias"
       submitDisabled={!Object.keys(borrador).length || (config.error && config.datos === undefined)} exito="Preferencias guardadas."
       cancelar={Object.keys(borrador).length ? () => setBorrador({}) : undefined}
       enviar={async () => {
@@ -114,31 +163,45 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
         setRevision((n) => n + 1)
         actualizar()
       }}>
-      {grupos.filter((grupo) => grupo.items.length).map((grupo) => <section key={grupo.titulo} className="grid grid-cols-1 gap-4 rounded-md border border-line-soft bg-bg p-4">
-        <h4 className="flex items-center gap-2 font-semibold text-ink wrap-anywhere"><grupo.icono size={19} aria-hidden className="text-navy" />{grupo.titulo}</h4>
-        {grupo.items.map((p) => {
+      {principales.length > 0 && <ul className={cn(TARJETA, 'divide-y divide-surface-2 px-4')}>
+        {principales.map((p) => {
           const etiqueta = etiquetasParametros[p.nombre] ?? p.nombre.replaceAll('_', ' ')
           const valor = valorVisible(p)
-          const restablecer = p.es_propio || (borrador[p.nombre] !== undefined && borrador[p.nombre] !== null)
-          return <div key={p.nombre} className="grid grid-cols-1 gap-2 border-b border-line-soft pb-3 last:border-b-0 last:pb-0">
-            {p.tipo_dato === 'booleano' ? <>
-              <Switch label={etiqueta} checked={valor === 'true'} onChange={(activo) => cambiar(p, String(activo))} />
-              {p.descripcion && <p className="text-sm text-ink-2 wrap-anywhere">{p.descripcion}</p>}
-            </> : <TextField label={etiqueta} hint={p.descripcion ?? undefined} value={valor}
-              type={p.tipo_dato === 'texto' ? (p.nombre.endsWith('_telefono') ? 'tel' : 'text') : 'number'}
-              inputMode={p.tipo_dato === 'entero' ? 'numeric' : p.tipo_dato === 'decimal' ? 'decimal' : undefined}
-              min={p.tipo_dato === 'entero' ? 1 : p.tipo_dato === 'decimal' ? 0 : undefined}
-              max={p.tipo_dato === 'entero' ? 90 : p.tipo_dato === 'decimal' ? 100000 : undefined}
-              step={p.tipo_dato === 'entero' ? 1 : p.tipo_dato === 'decimal' ? 0.0001 : undefined}
-              required={p.tipo_dato !== 'texto'} maxLength={p.tipo_dato === 'texto' ? 120 : undefined}
-              onChange={(e) => cambiar(p, e.target.value)} />}
-            {restablecer && borrador[p.nombre] !== null && <Button variant="ghost" className="justify-self-start" onClick={() => cambiar(p, p.es_propio ? null : p.valor)}>Usar valor general</Button>}
-          </div>
+          const id = `${prefijo}-${p.nombre}`
+          const descripcion = p.descripcion ? `${id}-d` : undefined
+          return <li key={p.nombre} className="grid grid-cols-1 gap-1 py-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                {p.tipo_dato === 'booleano'
+                  ? <span id={`${id}-t`} className="block text-cuerpo font-semibold text-ink wrap-anywhere">{etiqueta}</span>
+                  : <label htmlFor={id} className="block text-cuerpo font-semibold text-ink wrap-anywhere">{etiqueta}</label>}
+                {p.descripcion && <p id={descripcion} className="text-ayuda text-muted wrap-anywhere">{p.descripcion}</p>}
+              </div>
+              {p.tipo_dato === 'booleano' && <Interruptor activo={valor === 'true'} alCambiar={(activo) => cambiar(p, String(activo))} etiquetadoPor={`${id}-t`} descritoPor={descripcion} />}
+              {p.tipo_dato === 'entero' && <Paso id={id} etiqueta={etiqueta} valor={valor} min={1} max={90} alCambiar={(nuevo) => cambiar(p, nuevo)} descritoPor={descripcion} />}
+              {p.tipo_dato === 'decimal' && <input id={id} type="number" inputMode="decimal" min={0} max={100000} step={0.0001} required value={valor} aria-describedby={descripcion}
+                className="min-h-12 w-28 flex-none rounded-md border border-line bg-surface px-3 text-right text-cuerpo font-semibold text-ink focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-blue/25"
+                onChange={(e) => cambiar(p, e.target.value)} />}
+            </div>
+            {restablecer(p)}
+          </li>
         })}
-      </section>)}
+      </ul>}
+      {contacto.length > 0 && <section aria-labelledby={`${prefijo}-contacto`} className="grid grid-cols-1 gap-3">
+        <h3 id={`${prefijo}-contacto`} className="text-seccion text-ink">Contacto adicional</h3>
+        <div className={cn(TARJETA, 'grid grid-cols-1 gap-4 p-4')}>
+          {contacto.map((p) => <div key={p.nombre} className="grid grid-cols-1 gap-2">
+            <TextField label={etiquetasParametros[p.nombre] ?? p.nombre.replaceAll('_', ' ')} hint={p.descripcion ?? undefined} value={valorVisible(p)}
+              type={p.nombre.endsWith('_telefono') ? 'tel' : 'text'} maxLength={120} onChange={(e) => cambiar(p, e.target.value)} />
+            {restablecer(p)}
+          </div>)}
+        </div>
+      </section>}
     </Formulario>}
   </section>
 }
+
+/* ───────────── Cuidadores y titularidad ───────────── */
 
 function Cuidadores({ base, token, cuenta }: OperacionProps) {
   const [id, setId] = useState('')
@@ -147,9 +210,9 @@ function Cuidadores({ base, token, cuenta }: OperacionProps) {
   const perfil = useDatos<PerfilCuidador | null>(id ? `${base}/miembros/${idRuta(id)}/cuidador` : null, token, revision)
   const tipos = useDatos<{ tipo_cuidado_id: number; nombre: string }[]>(id ? '/catalogos/tipos-cuidado' : null, token)
   const candidatos = lista.datos?.data ?? []
-  return <section aria-labelledby="perfiles-cuidado" className="grid grid-cols-1 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:p-5">
-    <h3 id="perfiles-cuidado" className="text-lg font-semibold text-ink">Perfiles globales de cuidadores</h3>
-    <p className="text-sm text-ink-2 wrap-anywhere">El perfil se comparte entre las cuentas donde participa la persona.</p>
+  return <section aria-labelledby="perfiles-cuidado" className={cn(TARJETA, 'grid grid-cols-1 gap-3 p-4 sm:p-5')}>
+    <h3 id="perfiles-cuidado" className="text-seccion text-ink">Perfiles globales de cuidadores</h3>
+    <p className="text-ayuda text-muted wrap-anywhere">El perfil se comparte entre las cuentas donde participa la persona.</p>
     <Estado consulta={lista} vacio={lista.datos?.data.length === 0 ? 'Cuando un cuidador acepte su invitación, podrás editar su perfil aquí.' : undefined} />
     {candidatos.length > 0 && <SelectField label="Cuidador" value={id} onChange={(e) => setId(e.target.value)}
       options={[{ value: '', label: 'Selecciona un cuidador' }, ...candidatos.map((c) => ({ value: c.membresia_id, label: c.nombre }))]} />}
@@ -192,6 +255,8 @@ function Transferir({ base, token, cuenta, actualizar, cerrar }: OperacionProps 
   </section>
 }
 
+/* ───────────── Datos de la cuenta ───────────── */
+
 /** Fila de datos de la cuenta (Figma «Datos de la cuenta»): ícono en baldosa gris, etiqueta y valor. */
 function Dato({ icono, etiqueta, valor }: { icono: NombreIcono; etiqueta: string; valor: string }) {
   return <div className="flex min-h-14 items-center gap-3 py-3">
@@ -200,12 +265,18 @@ function Dato({ icono, etiqueta, valor }: { icono: NombreIcono; etiqueta: string
   </div>
 }
 
-function ListaDatos({ datos, cuenta }: { datos: CuentaDetalle; cuenta: OperacionProps['cuenta'] }) {
+/** `ubicacion` (Configuración de una organización): municipio y dirección en una sola fila «Ubicación», como el Figma. */
+function ListaDatos({ datos, cuenta, ubicacion }: { datos: CuentaDetalle; cuenta: OperacionProps['cuenta']; ubicacion?: boolean }) {
   const organizacion = cuenta.tipo === 'organizacion'
-  return <dl className="divide-y divide-surface-2 rounded-2xl bg-surface px-4 shadow-1">
-    <Dato icono="category" etiqueta="Categoría" valor={datos.categoria.nombre} />
-    <Dato icono="location_on" etiqueta="Municipio" valor={`${datos.municipio.nombre}, ${datos.municipio.provincia}`} />
-    {datos.direccion && <Dato icono="location_on" etiqueta="Dirección" valor={datos.direccion} />}
+  const lugar = `${datos.municipio.nombre}, ${datos.municipio.provincia}`
+  return <dl className={cn(TARJETA, 'divide-y divide-surface-2 px-4')}>
+    {ubicacion
+      ? <Dato icono="location_on" etiqueta="Ubicación" valor={datos.direccion ? `${lugar} · ${datos.direccion}` : lugar} />
+      : <>
+        <Dato icono="category" etiqueta="Categoría" valor={datos.categoria.nombre} />
+        <Dato icono="location_on" etiqueta="Municipio" valor={lugar} />
+        {datos.direccion && <Dato icono="location_on" etiqueta="Dirección" valor={datos.direccion} />}
+      </>}
     {datos.telefono && <Dato icono="call" etiqueta={organizacion ? 'Teléfono institucional' : 'Teléfono'} valor={datos.telefono} />}
     {datos.correo && <Dato icono="mail" etiqueta={organizacion ? 'Correo institucional' : 'Correo'} valor={datos.correo} />}
     <Dato icono="badge" etiqueta="Tu rol" valor={cuenta.es_titular ? `${ROL_TEXTO[cuenta.rol]} · titular` : ROL_TEXTO[cuenta.rol]} />
@@ -215,7 +286,8 @@ function ListaDatos({ datos, cuenta }: { datos: CuentaDetalle; cuenta: Operacion
 
 /**
  * Datos, configuración y perfiles de cuidador de la cuenta. Tres vistas:
- * - `configuracion` (Figma «Configurar organización»): datos con «Editar datos», parámetros, titularidad y perfiles de cuidador.
+ * - `configuracion` (Figma «Configurar organización»): datos con «Editar datos», parámetros, equipo (roles y catálogos),
+ *   titularidad y perfiles de cuidador. Editar datos, Roles y permisos y Catálogos son pantallas secundarias.
  * - `datos` («Datos de cuenta»): datos y perfiles de cuidador, para quien no puede configurar la cuenta.
  * - `resumen` (Inicio de los roles sin panel de gestión): datos, acceso a Configuración y perfiles de cuidador.
  */
@@ -223,7 +295,8 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
   const { cuenta, token, base, actualizar, vista = 'resumen' } = props
   const [revision, setRevision] = useState(0)
   const [transferir, setTransferir] = useState(false)
-  const [editando, setEditando] = useState(false)
+  const [pantalla, setPantalla] = useState<Pantalla>()
+  const [guardado, setGuardado] = useState(false)
   const detalle = useDatos<DetalleCuenta>(base, token, revision)
   const configurar = cuenta.acceso_operativo === true && cuenta.permisos.includes('organizacion:configurar')
   const perfiles = cuenta.acceso_operativo === true && cuenta.permisos.includes('cuidadores:gestionar')
@@ -231,7 +304,28 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
   const organizacion = cuenta.tipo === 'organizacion'
   const raiz = `/operacion/${idRuta(cuenta.cuenta_id)}`
   const refrescar = () => { setRevision((n) => n + 1); actualizar() }
-  if (vista === 'configuracion' && configurar) return <section className="grid grid-cols-1 gap-4">
+  const enConfiguracion = vista === 'configuracion' && configurar
+  const idCatalogo = pantalla?.startsWith('catalogo:') ? pantalla.slice('catalogo:'.length) : undefined
+  const titulos = {
+    editar: organizacion ? 'Editar datos de la organización' : 'Editar datos de la cuenta',
+    roles: 'Roles y permisos',
+    catalogos: 'Catálogos',
+  }
+  usePantallaSecundaria(enConfiguracion ? {
+    titulo: idCatalogo ? CATALOGOS.find((catalogo) => catalogo.id === idCatalogo)?.titulo ?? 'Catálogo'
+      : pantalla ? titulos[pantalla as keyof typeof titulos] : organizacion ? 'Organización' : 'Configurar cuenta',
+    volver: !pantalla ? `${raiz}/cuenta` : idCatalogo ? () => setPantalla('catalogos') : () => setPantalla(undefined),
+  } : null)
+  useEffect(() => { window.scrollTo(0, 0) }, [pantalla])
+
+  if (enConfiguracion && pantalla === 'editar' && datos) {
+    return <DatosContacto {...props} datos={datos} actualizar={refrescar} guardado={() => { setGuardado(true); setPantalla(undefined) }} cancelar={() => setPantalla(undefined)} />
+  }
+  if (enConfiguracion && pantalla === 'roles') return <RolesPermisos token={token} cuenta={cuenta} />
+  if (enConfiguracion && pantalla === 'catalogos') return <ListaCatalogos token={token} abrir={(id) => setPantalla(`catalogo:${id}`)} />
+  if (enConfiguracion && idCatalogo) return <DetalleCatalogo id={idCatalogo} token={token} />
+
+  if (enConfiguracion) return <section className="grid grid-cols-1 gap-5">
     <Estado consulta={detalle} />
     {datos && <>
       <div className="flex items-center gap-4">
@@ -241,17 +335,24 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
           <p className="text-ayuda text-muted wrap-anywhere">{TIPO_TEXTO[cuenta.tipo]} · {datos.categoria.nombre}</p>
         </div>
       </div>
+      {guardado && <Aviso tipo="exito">Datos de contacto guardados.</Aviso>}
       <section className="grid grid-cols-1 gap-3" aria-labelledby="datos-cuenta">
         <h2 id="datos-cuenta" className="text-seccion text-ink">{organizacion ? 'Datos de la organización' : 'Datos de la cuenta'}</h2>
-        <ListaDatos datos={datos} cuenta={cuenta} />
-        {!editando && <Button variant="outline" onClick={() => setEditando(true)}>Editar datos</Button>}
+        <ListaDatos datos={datos} cuenta={cuenta} ubicacion />
+        <Button variant="outline" onClick={() => { setGuardado(false); setPantalla('editar') }}>Editar datos</Button>
       </section>
-      {editando && <DatosContacto {...props} datos={datos} actualizar={refrescar} cancelar={() => setEditando(false)} />}
     </>}
     <Configuracion {...props} actualizar={refrescar} />
-    {cuenta.es_titular && cuenta.permisos.includes('usuarios:gestionar') && <section className="grid grid-cols-1 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:p-5" aria-labelledby="titularidad">
-      <h2 id="titularidad" className="text-lg font-semibold text-ink">Titularidad</h2>
-      <p className="text-sm text-ink-2 wrap-anywhere">Puedes entregar la titularidad a otro gestor activo de esta cuenta.</p>
+    <section aria-labelledby="equipo-cuenta" className="grid grid-cols-1 gap-3">
+      <h2 id="equipo-cuenta" className="text-seccion text-ink">Equipo</h2>
+      <ul className={cn(TARJETA, 'divide-y divide-surface-2 px-4')}>
+        <li><FilaLista icono="badge" titulo="Roles y permisos" descripcion="Qué puede hacer cada rol." onClick={() => setPantalla('roles')} /></li>
+        <li><FilaLista icono="format_list_numbered" titulo="Catálogos" descripcion="Listas de referencia (solo lectura)." onClick={() => setPantalla('catalogos')} /></li>
+      </ul>
+    </section>
+    {cuenta.es_titular && cuenta.permisos.includes('usuarios:gestionar') && <section className={cn(TARJETA, 'grid grid-cols-1 gap-3 p-4 sm:p-5')} aria-labelledby="titularidad">
+      <h2 id="titularidad" className="text-seccion text-ink">Titularidad</h2>
+      <p className="text-ayuda text-muted wrap-anywhere">Puedes entregar la titularidad a otro gestor activo de esta cuenta.</p>
       {transferir ? <Transferir {...props} actualizar={refrescar} cerrar={() => setTransferir(false)} /> : <Button variant="outline" className="justify-self-start" onClick={() => setTransferir(true)}>Transferir titularidad</Button>}
     </section>}
     {perfiles && <Cuidadores {...props} />}

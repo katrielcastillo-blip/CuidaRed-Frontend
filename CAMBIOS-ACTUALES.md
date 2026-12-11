@@ -1,5 +1,14 @@
 # Cambios actuales
 
+## 11/12/2026 — Rediseño de Figma, fase 3 (módulos restantes)
+
+- Miembros, Alertas, Visitas, Necesidades, Agenda, Reportes (con Auditoría y Resumen de casos) y Organización y plan siguen el diseño de Natasha en Figma, con la misma funcionalidad, permisos y trabajo sin conexión. El Inicio del rol familiar ya coincidía.
+- Nuevas pantallas: Roles y permisos y Catálogos (solo lectura) en Organización; el asistente de nueva tarea en Agenda y la vista «Por validar».
+- Cambios de comportamiento: Agenda muestra «Atrasadas» y una tira con la semana; Necesidades abre por prioridad; Alertas abre en la lista y «Casos prioritarios» es una pestaña; las filas de chips pasan a otra línea en pantallas estrechas.
+- Se corrigió una tarea que podía aparecer duplicada en «Atrasadas» y se ajustaron objetivos táctiles y desbordes a 320 px.
+- Diferencias con el Figma por falta de soporte del backend: editar datos de un miembro, asignar adultos al invitar, necesidades de la organización y pago por transferencia o efectivo.
+- Pasaron la comprobación de tipos, el lint (0 errores), 244 pruebas de componentes, la compilación y la suite de acceso completa (546 pasan, 0 fallan).
+
 ## 11/12/2026 — Revisión completa, correcciones y 30 casos de uso nuevos
 
 - Revisión del modo conectado por áreas (API y contrato con el backend, acceso, marco, módulos, PWA y pruebas): 37 fallos confirmados, 36 corregidos y 1 corregido en parte. Detalle en `docs/pruebas/revision-2026-12-11/INFORME-FALLOS-CORREGIDOS.md`.

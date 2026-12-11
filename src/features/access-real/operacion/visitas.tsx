@@ -1,23 +1,27 @@
 /*
  * Visitas conectadas: programación, registro autorizado e historial · RF-02, RF-10.
+ * Figma «Visitas»: lista, detalle (programada y completada), registrar, programar, reprogramar y cancelar.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useState } from 'react'
-import { ArrowLeft, CalendarDays, CalendarPlus, CircleUserRound, Frown, Meh, Smile, WifiOff, X } from 'lucide-react'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Aviso, Badge, Button, Card, Checkbox, CheckboxGroup, IconTile, Segmented, SelectField, TextareaField, TextField, type Tone } from '@/components/ui'
+import { Aviso, Avatar, Button, Chip, Icono, SelectField, Sheet, TextareaField, TextField, type NombreIcono } from '@/components/ui'
 import { ASPECTOS_VISITA } from '@/domain/catalogos'
 import { fechaCorta, hhmmA12 } from '@/domain/dates'
 import { fechasDeSerie, MAX_OCURRENCIAS, type Repeticion } from '@/domain/recurrencia'
 import { DIAS_SEMANA } from '@/features/agenda/lib/fechas'
 import type { CollectionQuery } from '@/lib/api-contract'
-import { api, type CuentaMe, type RolCuenta } from '../client'
-import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina, type Campo } from './controles'
+import { cn } from '@/lib/cn'
+import { api, ApiError, type CuentaMe, type RolCuenta } from '../client'
+import { mensajeDeError } from '../errores'
+import { campo, Estado, Formulario, idRuta, OpcionesRadio, Paginador, useConexionReal, useDatos, usePagina } from './controles'
 import { altaSinDuplicar, esFalloDeConexion, type ColaOperaciones } from './cola-operaciones'
+import { FilaDato, Panel, PestanasPerfil, TituloBloque } from './expediente-ui'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 import { Evidencias } from './visitas-evidencias'
 import { CalendarioVisitas, VentanaVisita } from './calendario-visitas'
 import { SolicitudesExternas } from './solicitudes-externas'
-import { fechaDominicana, horasRealizacion, inicioRecordado, instanteActual, leerVentana, olvidarInicio, recordarInicio } from './visitas-fechas'
+import { cuando, fechaConDia, fechaDominicana, horasRealizacion, inicioRecordado, instanteActual, leerVentana, olvidarInicio, partesHora, recordarInicio } from './visitas-fechas'
 import { avisoPerfilCuidador, responsablesVisita } from './visitas-responsables'
 
 export interface AdultoNombre { envejeciente_id: string; nombres: string; apellidos: string }
@@ -56,50 +60,107 @@ type Vista = 'hoy' | 'proximas' | 'historial'
 const VISTAS: Array<{ value: Vista; label: string }> = [
   { value: 'hoy', label: 'Hoy' }, { value: 'proximas', label: 'Próximas' }, { value: 'historial', label: 'Historial' },
 ]
-const ESTADOS: Record<Visita['estado'], { texto: string; tono: Tone }> = {
-  programada: { texto: 'Programada', tono: 'info' },
-  en_curso: { texto: 'En curso', tono: 'warning' },
-  completada: { texto: 'Completada', tono: 'success' },
-  cancelada: { texto: 'Cancelada', tono: 'danger' },
+/** Estado de la visita: texto, punto de color (siempre junto al texto) y colores de la ficha de hora. */
+type EstadoVisual = { texto: string; punto: string; ficha: string }
+const ESTADOS: Record<Visita['estado'] | 'pendiente', EstadoVisual> = {
+  programada: { texto: 'Programada', punto: 'bg-blue-principal', ficha: 'bg-blue-100 text-navy' },
+  en_curso: { texto: 'En curso', punto: 'bg-warning', ficha: 'bg-warning-100 text-warning-700' },
+  completada: { texto: 'Completada', punto: 'bg-success-700', ficha: 'bg-teal-100 text-success-700' },
+  cancelada: { texto: 'Cancelada', punto: 'bg-danger', ficha: 'bg-danger-100 text-danger' },
+  pendiente: { texto: 'Pendiente de autorización', punto: 'bg-warning', ficha: 'bg-warning-100 text-warning-700' },
 }
-const RESULTADOS = [
-  { value: 'estable', label: 'Estable', Icono: Smile },
-  { value: 'requiere_atencion', label: 'Requiere atención', Icono: Meh },
-  { value: 'situacion_critica', label: 'Situación crítica', Icono: Frown },
+const estadoVisual = (visita: Visita, enCurso = false) =>
+  visita.estado === 'programada' && visita.pendiente_autorizacion ? ESTADOS.pendiente : ESTADOS[enCurso ? 'en_curso' : visita.estado]
+
+const RESULTADOS: Array<{ value: string; label: string; icono: NombreIcono; color: string; marcado: string; ficha: string }> = [
+  { value: 'estable', label: 'Estable', icono: 'sentiment_satisfied', color: 'text-success-700', marcado: 'has-[:checked]:border-teal has-[:checked]:bg-teal-100', ficha: 'bg-teal-100' },
+  { value: 'requiere_atencion', label: 'Requiere atención', icono: 'sentiment_neutral', color: 'text-warning-700', marcado: 'has-[:checked]:border-warning has-[:checked]:bg-warning-100', ficha: 'bg-warning-100' },
+  { value: 'situacion_critica', label: 'Situación crítica', icono: 'sentiment_dissatisfied', color: 'text-danger', marcado: 'has-[:checked]:border-danger has-[:checked]:bg-danger-100', ficha: 'bg-danger-100' },
 ]
 const permite = (cuenta: CuentaMe, permiso: string) => cuenta.permisos.includes(permiso)
 const nombre = (persona: { nombres?: string; apellidos?: string }) => [persona.nombres, persona.apellidos].filter(Boolean).join(' ')
 const hora = (valor: string | null | undefined) => valor ? hhmmA12(valor) : 'Sin hora'
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const aspectosVisita = [...ASPECTOS_VISITA, { value: 'caidas', label: 'Caídas' }]
 const fechaEfectiva = new Intl.DateTimeFormat('es-DO', { timeZone: 'America/Santo_Domingo', dateStyle: 'medium', timeStyle: 'short' })
+const OBLIGATORIO = <><span aria-hidden> *</span><span className="sr-only"> (obligatorio)</span></>
+const LEYENDA = 'mb-2 text-cuerpo font-semibold text-ink wrap-anywhere'
 
 type Opcion = { id: string; etiqueta: string }
 type PaginaOpciones = Pick<ReturnType<typeof usePagina>, 'pagina' | 'cambiar'> & { total: number }
 
-function SeleccionMultiple({ titulo, opciones, seleccionadas, maximo, pagina, cambiar }: {
-  titulo: string; opciones: Opcion[]; seleccionadas: Opcion[]; maximo: number; pagina?: PaginaOpciones
-  cambiar: (opciones: Opcion[]) => void
+/** Punto de color + texto del estado (el estado nunca depende solo del color). */
+function PuntoEstado({ estado }: { estado: EstadoVisual }) {
+  return <span className="inline-flex items-center gap-1.5 text-ink"><span aria-hidden className={cn('size-2 flex-none rounded-full', estado.punto)} /><span>{estado.texto}</span></span>
+}
+
+/**
+ * Elección de varias personas con fichas (Figma «Adultos de la visita»): las elegidas aparecen como fichas con «×» y
+ * «Añadir» abre una hoja con la lista, que conserva la paginación y el máximo permitido.
+ */
+function SeleccionMultiple({ titulo, tituloHoja, opciones, seleccionadas, maximo, pagina, cambiar, estado, vacio }: {
+  titulo: string; tituloHoja: string; opciones: Opcion[]; seleccionadas: Opcion[]; maximo: number; pagina?: PaginaOpciones
+  cambiar: (opciones: Opcion[]) => void; estado: ReactNode; vacio?: ReactNode
 }) {
+  const [abierta, setAbierta] = useState(false)
+  const lleno = seleccionadas.length >= maximo
   return (
-    <fieldset className="grid grid-cols-1 min-w-0 gap-2 rounded-sm border border-line-soft bg-bg p-3">
-      <legend className="px-1 text-sm font-semibold">{titulo} ({seleccionadas.length}/{maximo})</legend>
-      {!!seleccionadas.length && <ul aria-label={`${titulo} seleccionados`} className="flex flex-wrap gap-1.5">
+    <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0">
+      <legend className={LEYENDA}>{titulo}{OBLIGATORIO}</legend>
+      <ul aria-label={`${titulo} elegidos`} className="flex flex-wrap gap-2">
         {seleccionadas.map((opcion) => <li key={opcion.id} className="min-w-0 max-w-full">
-          <button type="button" aria-label={`Quitar ${opcion.etiqueta}`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-pill bg-blue-100 px-3 text-left text-sm font-semibold text-navy hover:brightness-95"
+          <button type="button" aria-label={`Quitar ${opcion.etiqueta}`} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-pill bg-blue-100 px-4 text-left text-cuerpo font-semibold text-navy hover:brightness-95"
             onClick={() => cambiar(seleccionadas.filter((seleccionada) => seleccionada.id !== opcion.id))}>
-            <span className="wrap-anywhere">{opcion.etiqueta}</span><X size={16} className="shrink-0" aria-hidden />
+            <span className="wrap-anywhere">{opcion.etiqueta}</span><Icono nombre="close" tamano={20} className="flex-none" />
           </button>
         </li>)}
-      </ul>}
-      {opciones.map((opcion) => {
-        const marcada = seleccionadas.some((seleccionada) => seleccionada.id === opcion.id)
-        return <Checkbox key={opcion.id} label={opcion.etiqueta} className="wrap-anywhere" checked={marcada}
-          disabled={!marcada && seleccionadas.length >= maximo}
-          onChange={() => cambiar(marcada ? seleccionadas.filter((seleccionada) => seleccionada.id !== opcion.id) : [...seleccionadas, opcion])} />
-      })}
-      {pagina && <Paginador pagina={pagina.pagina} total={pagina.total} cambiar={pagina.cambiar} />}
+        {!lleno && <li>
+          <button type="button" onClick={() => setAbierta(true)} aria-haspopup="dialog"
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-pill border border-surface-2 bg-surface px-4 text-cuerpo font-semibold text-blue-principal hover:bg-blue-100/50">
+            <Icono nombre="add" tamano={22} className="flex-none" /> Añadir<span className="sr-only">: {titulo.toLowerCase()}</span>
+          </button>
+        </li>}
+      </ul>
+      <p className="text-ayuda text-muted">{seleccionadas.length} de {maximo} elegidos.</p>
+      <Sheet open={abierta} onClose={() => setAbierta(false)} title={tituloHoja} footer={<Button fullWidth onClick={() => setAbierta(false)}>Listo</Button>}>
+        {estado}
+        {vacio}
+        <div className="grid grid-cols-1 gap-2">
+          {opciones.map((opcion) => {
+            const marcada = seleccionadas.some((seleccionada) => seleccionada.id === opcion.id)
+            const bloqueada = !marcada && lleno
+            return <label key={opcion.id} className={cn('relative flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-surface-2 bg-surface px-3 py-2 text-cuerpo text-ink',
+              'has-[:checked]:border-blue-principal has-[:checked]:bg-blue-100 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55')}>
+              <input type="checkbox" className="absolute inset-0 m-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed" checked={marcada} disabled={bloqueada}
+                onChange={() => cambiar(marcada ? seleccionadas.filter((seleccionada) => seleccionada.id !== opcion.id) : [...seleccionadas, opcion])} />
+              <Icono nombre={marcada ? 'check_box' : 'check_box_outline_blank'} tamano={28} className={cn('flex-none', marcada ? 'text-blue-principal' : 'text-muted')} />
+              <span className="min-w-0 wrap-anywhere">{opcion.etiqueta}</span>
+            </label>
+          })}
+        </div>
+        {pagina && <Paginador pagina={pagina.pagina} total={pagina.total} cambiar={pagina.cambiar} />}
+      </Sheet>
     </fieldset>
   )
+}
+
+/** Días de la semana como círculos (Figma): casillas nativas con el nombre completo para los lectores de pantalla. */
+function DiasDeLaSemana({ dias, cambiar }: { dias: string[]; cambiar: (dias: string[]) => void }) {
+  return <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0">
+    <legend className={LEYENDA}>Días de la semana</legend>
+    <div className="grid grid-cols-7 gap-1">
+      {DIAS_SEMANA.map((dia) => {
+        const valor = String(dia.value)
+        const marcado = dias.includes(valor)
+        return <label key={valor} className={cn('relative grid h-11 w-full max-w-11 cursor-pointer select-none place-items-center justify-self-center rounded-full border text-cuerpo font-semibold',
+          'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue', marcado ? 'border-navy bg-navy text-white' : 'border-surface-2 bg-surface text-ink')}>
+          <input type="checkbox" className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" aria-label={dia.largo} checked={marcado}
+            onChange={() => cambiar(marcado ? dias.filter((actual) => actual !== valor) : [...dias, valor])} />
+          <span aria-hidden>{dia.largo.charAt(0)}</span>
+        </label>
+      })}
+    </div>
+  </fieldset>
 }
 
 function Programar({ base, token, cuenta, listo, volver }: Pick<OperacionProps, 'base' | 'token' | 'cuenta'> & { listo: (visita: Visita, cantidad?: number) => void; volver: () => void }) {
@@ -112,15 +173,11 @@ function Programar({ base, token, cuenta, listo, volver }: Pick<OperacionProps, 
   const [dias, setDias] = useState<string[]>([])
   const recurrentes = cuenta.funcionalidades?.includes('visitas_recurrentes')
   const enLinea = useConexionReal()
-  const campos: Campo[] = [
-    { name: 'razon', label: 'Motivo de la visita', min: 3, max: 120 },
-    { name: 'notas', label: 'Notas (opcional)', type: 'textarea', optional: true, max: 300 },
-  ]
   const prepararPagina = (consulta: typeof adultos | typeof personas) =>
     consulta.datos && { pagina: consulta.pagina, total: consulta.datos.meta.totalPages, cambiar: consulta.cambiar }
 
-  return <Formulario titulo="Programar visita" campos={campos} accion={frecuencia === 'ninguna' ? 'Guardar visita pendiente' : 'Programar serie'} cancelar={volver} disabled={!enLinea}
-    submitDisabled={!seleccionAdultos.length || !seleccionPersonas.length}
+  return <Formulario variante="pagina" titulo="Programar visita" campos={[]} accion={frecuencia === 'ninguna' ? 'Guardar visita pendiente' : 'Programar serie'} cancelar={volver} disabled={!enLinea}
+    submitDisabled={!seleccionAdultos.length || !seleccionPersonas.length} exito=""
     enviar={async (datos) => {
       if (!seleccionAdultos.length || !seleccionPersonas.length) throw new Error('Selecciona al menos un adulto y una persona visitante.')
       const { fecha, hora, hora_fin_programada } = leerVentana(datos)
@@ -148,136 +205,223 @@ function Programar({ base, token, cuenta, listo, volver }: Pick<OperacionProps, 
       if (!primera) throw new Error('No se recibió la serie programada.')
       listo(primera, serie.visitas.length)
     }}>
+    <TextField label="Motivo de la visita" name="razon" required minLength={3} maxLength={120} placeholder="Ej.: Chequeo semanal" />
     <VentanaVisita base={base} token={token} />
+    <SeleccionMultiple titulo="Adultos de la visita" tituloHoja="Añadir adultos" opciones={adultos.datos?.data.map((adulto) => ({ id: adulto.envejeciente_id, etiqueta: nombre(adulto) })) ?? []}
+      seleccionadas={seleccionAdultos} maximo={4} pagina={prepararPagina(adultos)} cambiar={setAdultos}
+      estado={<Estado consulta={adultos} vacio={adultos.datos?.data.length === 0 ? 'Sin adultos activos disponibles.' : undefined} />} />
+    <div className="grid grid-cols-1 gap-2">
+      <SeleccionMultiple titulo="Cuidadores o voluntarios responsables" tituloHoja="Añadir responsables" opciones={disponibles.map((persona) => ({ id: persona.usuario_id, etiqueta: persona.nombre }))}
+        seleccionadas={seleccionPersonas} maximo={3} pagina={prepararPagina(personas)} cambiar={setPersonas}
+        estado={<Estado consulta={personas} vacio={personas.datos && !disponibles.length ? 'No hay responsables disponibles en esta página.' : undefined} />} />
+      {faltanPerfiles && <p className="text-ayuda text-muted wrap-anywhere">{avisoPerfilCuidador}</p>}
+    </div>
     {recurrentes && <>
-      <SelectField label="Repetición" value={frecuencia} onChange={(event) => setFrecuencia(event.target.value as Repeticion)}
+      <OpcionesRadio name="repeticion" label="Repetición" variante="fila" value={frecuencia} onChange={(valor) => setFrecuencia(valor as Repeticion)}
         options={[{ value: 'ninguna', label: 'No se repite' }, { value: 'diaria', label: 'Diaria' }, { value: 'semanal', label: 'Semanal' }]} />
+      {frecuencia === 'semanal' && <DiasDeLaSemana dias={dias} cambiar={setDias} />}
       {frecuencia !== 'ninguna' && <TextField label="Se repite hasta" type="date" name="hasta" min={fechaDominicana()} required
         hint={`Máximo ${MAX_OCURRENCIAS} visitas.`} />}
-      {frecuencia === 'semanal' && <CheckboxGroup label="Días de la semana"
-        options={DIAS_SEMANA.map((dia) => ({ value: String(dia.value), label: dia.largo }))} value={dias} onChange={setDias} />}
     </>}
-    <div className="grid grid-cols-1 gap-2">
-      <Estado consulta={adultos} vacio={adultos.datos?.data.length === 0 ? 'Sin adultos activos disponibles.' : undefined} />
-      <SeleccionMultiple titulo="Adultos de la visita" opciones={adultos.datos?.data.map((adulto) => ({ id: adulto.envejeciente_id, etiqueta: nombre(adulto) })) ?? []}
-        seleccionadas={seleccionAdultos} maximo={4} pagina={prepararPagina(adultos)} cambiar={setAdultos} />
-    </div>
-    <div className="grid grid-cols-1 gap-2">
-      <Estado consulta={personas} vacio={personas.datos && !disponibles.length ? 'No hay responsables disponibles en esta página.' : undefined} />
-      {faltanPerfiles && <p className="text-sm text-ink-2 wrap-anywhere">{avisoPerfilCuidador}</p>}
-      <SeleccionMultiple titulo="Cuidadores o voluntarios responsables" opciones={disponibles.map((persona) => ({ id: persona.usuario_id, etiqueta: persona.nombre }))}
-        seleccionadas={seleccionPersonas} maximo={3} pagina={prepararPagina(personas)} cambiar={setPersonas} />
-    </div>
-    <p className="text-sm text-muted md:col-span-2 wrap-anywhere">La visita aparecerá en el calendario. El equipo asignado podrá iniciarla después de la autorización.</p>
+    <TextareaField label="Notas (opcional)" name="notas" maxLength={300} placeholder="Algo que el responsable deba saber" />
+    <p className="text-ayuda text-muted wrap-anywhere">La visita aparecerá en el calendario. El equipo asignado podrá iniciarla después de la autorización.</p>
   </Formulario>
 }
 
-function RegistroVisita({ visita, voluntario, enviar, volver, deshabilitado }: {
-  visita: Visita; voluntario: boolean; enviar: (datos: object) => Promise<void>; volver: () => void; deshabilitado: boolean
+/** Una visita con nombre y momento: encabezado de las pantallas de reprogramar, cancelar y registrar. */
+function ContextoVisita({ visita }: { visita: Visita }) {
+  const personas = visita.adultos.map(nombre).filter(Boolean).join(', ')
+  return <header className="grid max-w-form grid-cols-1 gap-1.5">
+    <h2 className="text-seccion font-bold text-ink wrap-anywhere">{visita.razon}</h2>
+    <p className="text-ayuda text-muted wrap-anywhere">{personas && <span className="text-ink">{personas}</span>}{personas && ' · '}{cuando(visita.fecha, visita.hora_programada)}</p>
+  </header>
+}
+
+/** Fichas de varias opciones en dos columnas (Figma «Aspectos verificados»). */
+function AspectosVerificados({ valor, cambiar }: { valor: string[]; cambiar: (valor: string[]) => void }) {
+  return <fieldset className="m-0 grid min-w-0 grid-cols-1 gap-2 border-0 p-0">
+    <legend className={LEYENDA}>Aspectos verificados (opcional)</legend>
+    <div className="grid grid-cols-2 gap-2">
+      {aspectosVisita.map((aspecto) => {
+        const marcado = valor.includes(aspecto.value)
+        return <label key={aspecto.value} className={cn('relative flex min-h-14 min-w-0 cursor-pointer select-none items-center gap-2 rounded-xl border-2 px-2.5 py-2 text-ayuda leading-tight text-ink',
+          'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue', marcado ? 'border-blue-principal bg-blue-100 font-semibold' : 'border-surface-2 bg-surface')}>
+          <input type="checkbox" className="absolute inset-0 m-0 size-full cursor-pointer opacity-0" checked={marcado} onChange={() => cambiar(marcado ? valor.filter((actual) => actual !== aspecto.value) : [...valor, aspecto.value])} />
+          <Icono nombre={marcado ? 'check_box' : 'check_box_outline_blank'} tamano={24} className={cn('flex-none', marcado ? 'text-blue-principal' : 'text-muted')} />
+          <span className="min-w-0 wrap-anywhere">{aspecto.label}</span>
+        </label>
+      })}
+    </div>
+  </fieldset>
+}
+
+/**
+ * Registro de la realización (Figma «Registrar visita»): estado de cada adulto, observación, aspectos verificados y la
+ * evidencia (`evidencias`). Los botones van fuera del `<form>` (atributo `form`) para que la carga de evidencias, que
+ * tiene su propio formulario, pueda quedar entre los aspectos y el botón de registrar.
+ */
+function RegistroVisita({ visita, voluntario, enviar, volver, deshabilitado, evidencias }: {
+  visita: Visita; voluntario: boolean; enviar: (datos: object) => Promise<void>; volver: () => void; deshabilitado: boolean; evidencias: ReactNode
 }) {
   const [checklist, setChecklist] = useState<string[]>([])
-  return <Formulario titulo="Registrar realización" campos={[]} accion="Registrar visita" cancelar={volver} disabled={deshabilitado}
-    enviar={async (datos) => {
-      if (visita.tipo_visita === 'institucional') {
-        await enviar({ detalles: [], observacion_general: campo(datos, 'observacion_general') })
-        return
-      }
-      const detalles = visita.adultos.map((adulto) => ({
-        envejeciente_id: adulto.envejeciente_id,
-        ...(!voluntario ? { estado_general: campo(datos, `estado-${adulto.envejeciente_id}`) } : {}),
-        observacion: campo(datos, `observacion-${adulto.envejeciente_id}`),
-      }))
-      if (detalles.some((detalle) => detalle.observacion.length < 3)) throw new Error('Escribe una observación de al menos 3 caracteres por adulto.')
-      await enviar({ detalles, ...(checklist.length ? { checklist } : {}) })
-    }}>
-    <div className="grid grid-cols-1 gap-4 md:col-span-2">
-      {visita.tipo_visita === 'institucional' && <TextareaField label="Informe de la visita institucional" name="observacion_general"
-        required minLength={3} maxLength={1000} rows={4} placeholder="Registra la actividad realizada, la participación y el aporte recibido." />}
-      {visita.adultos.map((adulto) => <section key={adulto.envejeciente_id} className="grid grid-cols-1 gap-4">
-        <div className="flex items-center gap-3">
-          <IconTile size={56}><CircleUserRound size={32} aria-hidden /></IconTile>
-          <h4 className="text-xl font-bold wrap-anywhere">{nombre(adulto)}</h4>
-        </div>
-        {!voluntario && <fieldset className="min-w-0">
-          <legend className="mb-2 font-semibold wrap-anywhere">Estado en la visita de {nombre(adulto)}</legend>
-          <div className="grid grid-cols-3 gap-2">
-            {RESULTADOS.map(({ value, label, Icono }) => <label key={value} className="flex min-h-[76px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-sm border border-blue bg-bg p-1.5 text-center text-xs font-semibold leading-tight has-checked:border-navy has-checked:bg-navy has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue sm:text-sm">
-              <input type="radio" className="sr-only" name={`estado-${adulto.envejeciente_id}`} value={value} required />
-              <Icono size={22} aria-hidden /> <span>{label}</span>
-            </label>)}
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+  const ocupado = useRef(false)
+  const id = useId()
+  const institucional = visita.tipo_visita === 'institucional'
+  const registrar = async (datos: FormData) => {
+    if (institucional) {
+      await enviar({ detalles: [], observacion_general: campo(datos, 'observacion_general') })
+      return
+    }
+    const detalles = visita.adultos.map((adulto) => ({
+      envejeciente_id: adulto.envejeciente_id,
+      ...(!voluntario ? { estado_general: campo(datos, `estado-${adulto.envejeciente_id}`) } : {}),
+      observacion: campo(datos, `observacion-${adulto.envejeciente_id}`),
+    }))
+    if (detalles.some((detalle) => detalle.observacion.length < 3)) throw new Error('Escribe una observación de al menos 3 caracteres por adulto.')
+    await enviar({ detalles, ...(checklist.length ? { checklist } : {}) })
+  }
+  const guardar = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (ocupado.current || deshabilitado) return
+    ocupado.current = true
+    setGuardando(true)
+    setError('')
+    try {
+      await registrar(new FormData(event.currentTarget))
+    } catch (issue) {
+      setError(issue instanceof ApiError ? mensajeDeError(issue) : issue instanceof Error ? issue.message : 'No se pudo completar la operación.')
+    } finally {
+      ocupado.current = false
+      setGuardando(false)
+    }
+  }
+  return <div className="grid w-full max-w-form grid-cols-1 gap-5">
+    <form id={id} aria-label="Registrar realización" aria-busy={guardando} onSubmit={guardar}>
+      <fieldset disabled={guardando || deshabilitado} className="m-0 grid min-w-0 grid-cols-1 gap-5 border-0 p-0">
+        {institucional && <TextareaField label="Informe de la visita institucional" name="observacion_general"
+          required minLength={3} maxLength={1000} rows={4} placeholder="Registra la actividad realizada, la participación y el aporte recibido." />}
+        {visita.adultos.map((adulto) => <section key={adulto.envejeciente_id} aria-label={`Registro de ${nombre(adulto)}`} className="grid grid-cols-1 gap-5">
+          <div className="flex items-center gap-3">
+            <Avatar nombre={nombre(adulto)} size={48} />
+            <div className="min-w-0">
+              <h3 className="text-seccion font-bold text-ink wrap-anywhere">{nombre(adulto)}</h3>
+              <p className="text-ayuda text-muted wrap-anywhere">{visita.razon} · {cuando(visita.fecha, visita.hora_programada)}</p>
+            </div>
           </div>
-        </fieldset>}
-        <div className="rounded-sm bg-blue-100 p-3 wrap-anywhere">
+          {!voluntario && <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className={LEYENDA}>¿Cómo encontraste a {nombre(adulto)}?{OBLIGATORIO}</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {RESULTADOS.map(({ value, label, icono, color, marcado }) => <label key={value} className={cn(
+                'relative flex min-h-[84px] min-w-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-surface-2 bg-surface p-2 text-center text-ayuda leading-tight text-ink',
+                'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue', marcado)}>
+                <input type="radio" className="peer absolute inset-0 m-0 size-full cursor-pointer opacity-0" name={`estado-${adulto.envejeciente_id}`} value={value} required />
+                <Icono nombre="check_circle" tamano={16} className="absolute right-1 top-1 hidden text-blue-principal peer-checked:block" />
+                <Icono nombre={icono} tamano={28} className={color} /> <span>{label}</span>
+              </label>)}
+            </div>
+          </fieldset>}
           <TextareaField label={`Observación de ${nombre(adulto)}`} name={`observacion-${adulto.envejeciente_id}`}
-            required minLength={3} maxLength={1000} rows={4} placeholder="Describe lo observado durante la visita" />
-        </div>
-      </section>)}
-      {visita.tipo_visita !== 'institucional' && <CheckboxGroup label="Aspectos verificados (opcional)" options={aspectosVisita} value={checklist} onChange={setChecklist} />}
+            required minLength={3} maxLength={1000} rows={4} placeholder="Describe lo que observaste durante la visita" />
+        </section>)}
+        {!institucional && <AspectosVerificados valor={checklist} cambiar={setChecklist} />}
+      </fieldset>
+    </form>
+    {evidencias}
+    {error && <Aviso tipo="error">{error}</Aviso>}
+    <div className="flex flex-col gap-3">
+      <Button type="submit" form={id} fullWidth loading={guardando} disabled={deshabilitado}>Registrar visita</Button>
+      <Button variant="outline" fullWidth onClick={volver} disabled={guardando}>Cancelar</Button>
     </div>
-  </Formulario>
+  </div>
 }
 
-function TarjetaVisita({ visita, abrir }: { visita: Visita; abrir: () => void }) {
-  const titular = visita.adultos[0]
-  const estado = visita.estado === 'programada' && visita.pendiente_autorizacion ? { texto: 'Pendiente de autorización', tono: 'warning' as const } : ESTADOS[visita.estado]
-  return <Card className="grid h-full grid-cols-1 content-start gap-3 bg-bg">
-    <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-      <IconTile><CalendarDays size={24} aria-hidden /></IconTile>
-      <div className="min-w-40 flex-1">
-        <h3 className="font-bold wrap-anywhere">{titular ? nombre(titular) : visita.razon}</h3>
-        <p className="text-sm font-semibold wrap-anywhere">{hora(visita.hora_programada)} · {fechaCorta(visita.fecha)}</p>
-        {titular && <p className="text-sm text-muted wrap-anywhere">{visita.razon}</p>}
-        {visita.adultos.length > 1 && <p className="text-sm text-muted wrap-anywhere">+{visita.adultos.length - 1} en la visita</p>}
-      </div>
-      <Badge tone={estado.tono}>{estado.texto}</Badge>
-    </div>
-    <Button variant="light" size="sm" fullWidth aria-label={`Ver más: ${visita.razon}${titular ? ` · ${nombre(titular)}` : ''}`} onClick={abrir}>Ver más</Button>
-  </Card>
+/** Fila de la lista (Figma «Lista»): ficha de hora con el color del estado, motivo, personas y estado. */
+function FilaVisita({ visita, abrir }: { visita: Visita; abrir: () => void }) {
+  const estado = estadoVisual(visita)
+  const adulto = visita.adultos[0]
+  const responsable = visita.participantes[0]
+  const adultos = adulto ? `${nombre(adulto)}${visita.adultos.length > 1 ? ` +${visita.adultos.length - 1}` : ''}` : visita.entidad_visitante ?? ''
+  const responsables = responsable ? `${nombre(responsable)}${visita.participantes.length > 1 ? ` +${visita.participantes.length - 1}` : ''}` : ''
+  const partes = visita.hora_programada ? partesHora(visita.hora_programada) : undefined
+  return <button type="button" onClick={abrir} className="flex h-full min-h-[96px] w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-blue-100/40 md:rounded-2xl">
+    <span aria-hidden className={cn('flex size-[60px] flex-none flex-col items-center justify-center rounded-xl text-center leading-tight', estado.ficha)}>
+      {partes ? <><span className="text-tarjeta">{partes.hora}</span><span className="text-ayuda">{partes.meridiano}</span></> : <span className="text-ayuda">Sin hora</span>}
+    </span>
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-tarjeta text-ink wrap-anywhere">{visita.razon}</span>
+      {(adultos || responsables) && <span className="text-ayuda text-muted wrap-anywhere">{[adultos, responsables].filter(Boolean).join(' · ')}</span>}
+      <span className="text-ayuda"><PuntoEstado estado={estado} /></span>
+    </span>
+    <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
+  </button>
 }
 
-function ResumenVisitas({ hoy, proximas, total }: { hoy?: number; proximas?: number; total?: number }) {
-  return <dl className="grid grid-cols-2 gap-2" aria-label="Resumen de visitas">
-    <div className="col-span-2 flex items-end justify-between gap-2 rounded-sm border border-line bg-teal-100 px-4 py-3">
-      <div>
-        <dt className="text-sm font-semibold sm:text-base">Visitas programadas para hoy</dt>
-        <dd className="text-4xl font-bold leading-tight wrap-anywhere">{hoy ?? '—'}</dd>
-      </div>
-      <CalendarDays className="shrink-0 text-success-700" size={28} aria-hidden />
-    </div>
-    <div className="rounded-sm border border-line bg-teal-100 px-4 py-3">
-      <dt className="text-sm font-semibold">Visitas próximas</dt><dd className="text-3xl font-bold wrap-anywhere">{proximas ?? '—'}</dd>
-    </div>
-    <div className="rounded-sm border border-line bg-teal-100 px-4 py-3">
-      <dt className="text-sm font-semibold">Total de visitas</dt><dd className="text-3xl font-bold wrap-anywhere">{total ?? '—'}</dd>
-    </div>
-  </dl>
-}
+const Nota = ({ titulo, children }: { titulo: string; children: ReactNode }) => <section className="rounded-2xl border border-surface-2 bg-surface p-4">
+  <p className="text-ayuda text-muted">{titulo}</p>
+  <p className="mt-1 text-cuerpo whitespace-pre-line text-ink wrap-anywhere">{children}</p>
+</section>
 
 function DatosVisita({ visita, enCurso }: { visita: Visita; enCurso: boolean }) {
-  const estado = visita.estado === 'programada' && visita.pendiente_autorizacion ? { texto: 'Pendiente de autorización', tono: 'warning' as const } : ESTADOS[enCurso ? 'en_curso' : visita.estado]
-  const quienes = visita.participantes.map(nombre).filter(Boolean).join(', ')
-  return <Card className="grid grid-cols-1 gap-3 bg-bg">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-xl font-bold wrap-anywhere">{visita.razon}</h3>
-      <Badge tone={estado.tono}>{estado.texto}</Badge>
+  const estado = estadoVisual(visita, enCurso)
+  const quienes = visita.participantes.map(nombre).filter(Boolean)
+  return <>
+    <header className="grid grid-cols-1 gap-1.5">
+      <h2 className="text-seccion font-bold text-ink wrap-anywhere">{visita.razon}</h2>
+      <p className="flex flex-wrap items-center gap-x-1.5 text-ayuda text-muted"><PuntoEstado estado={estado} /><span aria-hidden>·</span><span>{cuando(visita.fecha, visita.hora_programada)}</span></p>
+    </header>
+    <Panel>
+      {visita.adultos.map((adulto) => <FilaDato key={adulto.envejeciente_id} icono="elderly" etiqueta="Adulto mayor" valor={nombre(adulto)} />)}
+      {quienes.length > 0 && <FilaDato icono="person" etiqueta={quienes.length > 1 ? 'Responsables' : 'Responsable'} valor={quienes.join(', ')} />}
+      {visita.entidad_visitante && <FilaDato icono="group" etiqueta="Institución o grupo visitante" valor={visita.entidad_visitante} />}
+      {visita.cantidad_visitantes != null && <FilaDato icono="group" etiqueta="Visitantes previstos" valor={visita.cantidad_visitantes} />}
+      {visita.visitante && <FilaDato icono="person" etiqueta="Visitante externo" valor={visita.visitante.nombre} />}
+      <FilaDato icono="calendar_month" etiqueta="Fecha" valor={fechaCorta(visita.fecha)} />
+      <FilaDato icono="schedule" etiqueta="Horario pautado" valor={`${hora(visita.hora_programada)}${visita.hora_fin_programada ? ` – ${hora(visita.hora_fin_programada)}` : ''}`} />
+      {visita.fecha_realizacion && <FilaDato icono="event" etiqueta="Realizada el" valor={fechaEfectiva.format(new Date(visita.fecha_realizacion))} />}
+      {visita.hora_inicio && <FilaDato icono="schedule" etiqueta="Hora de inicio" valor={hora(visita.hora_inicio)} />}
+      {visita.hora_fin && <FilaDato icono="schedule" etiqueta="Hora de fin" valor={hora(visita.hora_fin)} />}
+    </Panel>
+    {visita.notas && <Nota titulo="Notas">{visita.notas}</Nota>}
+    {visita.aporte_previsto && <Nota titulo="Actividad o aporte previsto">{visita.aporte_previsto}</Nota>}
+    {visita.informe_general && <Nota titulo="Informe de la visita institucional">{visita.informe_general}</Nota>}
+    {visita.motivo_cancelacion && <Aviso tipo="error" role="status"><strong>Motivo de cancelación:</strong> {visita.motivo_cancelacion}</Aviso>}
+  </>
+}
+
+/** «Lo que se registró» (Figma «Detalle · completada»): estado observado, observación y aspectos verificados. */
+function RegistroRealizado({ visita }: { visita: Visita }) {
+  const registros = visita.adultos.filter((adulto) => adulto.estado_general || adulto.observacion)
+  const aspectos = aspectosVisita.filter((opcion) => visita.checklist?.includes(opcion.value))
+  if (!registros.length && !aspectos.length) return null
+  return <section aria-label="Lo que se registró" className="grid grid-cols-1 gap-3">
+    <TituloBloque>Lo que se registró</TituloBloque>
+    <div className="grid grid-cols-1 gap-4 divide-y divide-surface-2 rounded-2xl border border-surface-2 bg-surface p-4 [&>*:not(:first-child)]:pt-4">
+      {registros.map((adulto) => {
+        const resultado = RESULTADOS.find((opcion) => opcion.value === adulto.estado_general)
+        return <div key={adulto.envejeciente_id} className="grid grid-cols-1 gap-3">
+          {visita.adultos.length > 1 && <p className="text-cuerpo font-bold text-ink wrap-anywhere">{nombre(adulto)}</p>}
+          {resultado && <div className="flex items-center gap-3">
+            <span aria-hidden className={cn('grid size-10 flex-none place-items-center rounded-md', resultado.ficha, resultado.color)}><Icono nombre={resultado.icono} tamano={24} /></span>
+            <p className="flex min-w-0 flex-col"><span className="text-ayuda text-muted">Estado observado</span><span className="text-cuerpo font-bold text-ink wrap-anywhere">{resultado.label}</span></p>
+          </div>}
+          {adulto.observacion && <div className={cn(resultado && 'border-t border-surface-2 pt-3')}>
+            <p className="text-ayuda text-muted">Observación</p>
+            <p className="mt-1 text-cuerpo whitespace-pre-line text-ink wrap-anywhere">{adulto.observacion}</p>
+          </div>}
+        </div>
+      })}
+      {aspectos.length > 0 && <div>
+        <p className="text-ayuda text-muted">Aspectos verificados</p>
+        <ul aria-label="Aspectos verificados" className="mt-2 flex flex-wrap gap-2">
+          {aspectos.map(({ value, label }) => <li key={value} className="inline-flex items-center gap-2 rounded-pill bg-teal-100 px-3 py-2 text-ayuda text-ink wrap-anywhere">
+            <Icono nombre="check" tamano={18} className="flex-none text-success-700" />{label}
+          </li>)}
+        </ul>
+      </div>}
     </div>
-    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
-      <div><dt className="text-muted">Fecha</dt><dd className="font-semibold wrap-anywhere">{fechaCorta(visita.fecha)}</dd></div>
-      <div><dt className="text-muted">Horario pautado</dt><dd className="font-semibold wrap-anywhere">{hora(visita.hora_programada)}{visita.hora_fin_programada && ` – ${hora(visita.hora_fin_programada)}`}</dd></div>
-      {visita.fecha_realizacion && <div><dt className="text-muted">Realizada el</dt><dd className="font-semibold wrap-anywhere">{fechaEfectiva.format(new Date(visita.fecha_realizacion))}</dd></div>}
-      {visita.hora_inicio && <div><dt className="text-muted">Hora de inicio</dt><dd className="font-semibold wrap-anywhere">{hora(visita.hora_inicio)}</dd></div>}
-      {visita.hora_fin && <div><dt className="text-muted">Hora de fin</dt><dd className="font-semibold wrap-anywhere">{hora(visita.hora_fin)}</dd></div>}
-      {quienes && <div className="col-span-full"><dt className="text-muted">Equipo responsable</dt><dd className="font-semibold wrap-anywhere">{quienes}</dd></div>}
-      {visita.entidad_visitante && <div className="col-span-full"><dt className="text-muted">Institución o grupo visitante</dt><dd className="font-semibold wrap-anywhere">{visita.entidad_visitante}</dd></div>}
-      {visita.cantidad_visitantes != null && <div><dt className="text-muted">Visitantes previstos</dt><dd className="font-semibold wrap-anywhere">{visita.cantidad_visitantes}</dd></div>}
-      {visita.visitante && <div className="col-span-full"><dt className="text-muted">Visitante externo</dt><dd className="font-semibold wrap-anywhere">{visita.visitante.nombre}</dd></div>}
-    </dl>
-    {visita.notas && <p className="rounded-sm bg-blue-100 p-3 text-sm whitespace-pre-line wrap-anywhere"><strong>Notas</strong><br />{visita.notas}</p>}
-    {visita.aporte_previsto && <p className="text-sm whitespace-pre-line wrap-anywhere"><strong>Actividad o aporte previsto</strong><br />{visita.aporte_previsto}</p>}
-    {visita.informe_general && <p className="text-sm whitespace-pre-line wrap-anywhere"><strong>Informe de la visita institucional</strong><br />{visita.informe_general}</p>}
-    {visita.motivo_cancelacion && <p className="rounded-sm bg-danger-100 p-3 text-sm wrap-anywhere"><strong>Motivo de cancelación:</strong> {visita.motivo_cancelacion}</p>}
-    {!!visita.checklist?.length && <p className="text-sm wrap-anywhere"><strong>Aspectos verificados:</strong> {aspectosVisita.filter((opcion) => visita.checklist?.includes(opcion.value)).map(({ label }) => label).join(', ')}</p>}
-  </Card>
+  </section>
 }
 
 export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps & { cola: ColaOperaciones }) {
@@ -300,6 +444,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const hoy = fechaDominicana()
   const manana = fechaDominicana(1)
   const mostrandoListado = !id && !programando && !viendoSolicitudes && !viendoCalendario
+  const conEncabezado = mostrandoListado || viendoSolicitudes
   const rutaListado = `${base}/visitas`
   const ruta = id ? `${base}/visitas/${idRuta(id)}` : null
   const filtrosHoy = { desde: hoy, hasta: hoy }
@@ -309,9 +454,9 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     ? { filters: { estado: historial, ...(historialAbierto ? { hasta: fechaDominicana(-1) } : {}) }, sort: ['-fecha_evento'] }
     : { filters: vista === 'hoy' ? filtrosHoy : filtrosProximas, sort: ['fecha', 'hora_programada'] }
   const listado = usePagina<Visita>(rutaListado, token, recarga, consulta)
-  const total = usePagina<Visita>(mostrandoListado ? rutaListado : null, token, recarga, { limit: 1 })
-  const hoyProgramadas = usePagina<Visita>(mostrandoListado ? rutaListado : null, token, recarga, { limit: 1, filters: { ...filtrosHoy, estado: 'programada' } })
-  const proximas = usePagina<Visita>(mostrandoListado && vista !== 'proximas' ? rutaListado : null, token, recarga, { limit: 1, filters: filtrosProximas })
+  const total = usePagina<Visita>(conEncabezado ? rutaListado : null, token, recarga, { limit: 1 })
+  const hoyProgramadas = usePagina<Visita>(conEncabezado ? rutaListado : null, token, recarga, { limit: 1, filters: { ...filtrosHoy, estado: 'programada' } })
+  const proximas = usePagina<Visita>(conEncabezado && vista !== 'proximas' ? rutaListado : null, token, recarga, { limit: 1, filters: filtrosProximas })
   const detalle = useDatos<Visita>(ruta, token, recarga)
   // El listado ya contiene la autorización, los participantes y los adultos visibles.
   // Solo sirve como respaldo durante la desconexión y no incluye observaciones clínicas.
@@ -324,6 +469,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const registroPendiente = accionesPendientes.some((captura) => captura.operacion.tipo === 'registrar')
   const abierta = visita?.estado === 'programada' || visita?.estado === 'en_curso'
   const reprogramando = accion === 'reprogramar' && puedeProgramar && visita?.estado === 'programada'
+  const cancelando = accion === 'cancelar' && !!visita && abierta && permite(cuenta, 'visitas:programar')
   const participante = visita?.participantes.some((persona) => persona.usuario_id === usuarioId) === true
   const autorizada = !!visita?.autorizada_por && !!visita.hora_programada && participante
   const puedeRegistrar = permite(cuenta, 'visitas:registrar') && autorizada
@@ -332,6 +478,13 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const abrir = (visitaId: string, panel?: string) => setParams({ visita: visitaId, ...(panel ? { accion: panel } : {}) })
   const volver = () => setParams({})
   const cambiarVista = (nueva: Vista) => { setVista(nueva); setAviso('') }
+  const subpantalla = registrando || reprogramando || cancelando
+  // Programar, calendario y detalle son pantallas secundarias (volver + título); las pestañas de la barra inferior desaparecen.
+  usePantallaSecundaria(programando ? { titulo: 'Programar visita', volver }
+    : viendoCalendario ? { titulo: 'Calendario de visitas', volver }
+      : id ? { titulo: registrando ? 'Registrar visita' : reprogramando ? 'Reprogramar visita' : cancelando ? 'Cancelar visita' : 'Visita',
+        volver: subpantalla ? () => abrir(id) : volver }
+        : null)
   // Iniciar y registrar en línea o, sin conexión (o si el servidor no responde), en la cola del dispositivo. Iniciar no
   // admite datos: la hora del toque se recuerda y viaja con el registro (hora_inicio/hora_fin), para que una
   // sincronización tardía no ponga la hora de llegada como inicio y fin de la visita.
@@ -369,106 +522,136 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     }
   }
 
-  return <section className="grid grid-cols-1 gap-4" aria-label="Visitas y seguimiento">
+  const items = listado.datos?.data ?? []
+  const grupos = items.reduce<Array<{ fecha: string; visitas: Visita[] }>>((acc, item) => {
+    const grupo = acc.find((candidato) => candidato.fecha === item.fecha)
+    if (grupo) grupo.visitas.push(item)
+    else acc.push({ fecha: item.fecha, visitas: [item] })
+    return acc
+  }, [])
+  const cifra = (consultaTotal: { datos?: { meta: { total: number } } }) => consultaTotal.datos?.meta.total
+  const numeroHoy = cifra(hoyProgramadas)
+  const numeroProximas = cifra(vista === 'proximas' ? listado : proximas)
+  const numeroTotal = cifra(total)
+  // Solo las cifras ya consultadas: mientras cargan (o si alguna consulta falla) no se muestran guiones.
+  const resumen = [
+    numeroHoy !== undefined && `${numeroHoy} para hoy`,
+    numeroProximas !== undefined && plural(numeroProximas, 'próxima', 'próximas'),
+    numeroTotal !== undefined && `${numeroTotal} en total`,
+  ].filter(Boolean).join(' · ')
+
+  return <section className="grid min-w-0 grid-cols-1 gap-4" aria-label="Visitas y seguimiento">
     {cola.almacenamientoNoDisponible && permite(cuenta, 'sync:usar') && <Aviso tipo="advertencia" role="status">
       No pudimos abrir el almacenamiento de este teléfono. Por ahora las visitas no se pueden guardar sin conexión; lo seguimos intentando.
     </Aviso>}
-    {(pendientes.length > 0 || cola.mensaje(cuenta.cuenta_id, 'visita')) && <div className="grid grid-cols-1 gap-2 rounded-sm border border-blue bg-blue-100 p-3" role="status">
-      <p className="text-sm font-semibold wrap-anywhere">{pendientes.length} pendiente(s) en esta cuenta. {cola.mensaje(cuenta.cuenta_id, 'visita')}</p>
-      {pendientes.length > 0 && <p className="text-sm wrap-anywhere">Las capturas se guardan en este dispositivo y se sincronizan al recuperar la conexión.</p>}
-      {pendientes.length > 0 && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => cola.reintentar(cuenta.cuenta_id, 'visita')}>Reintentar sincronización</Button>}
-      {pendientes.some((captura) => captura.rechazada) && <Button size="sm" variant="outline" onClick={() => cola.quitarRechazadas(cuenta.cuenta_id, 'visita')}>Descartar capturas rechazadas</Button>}
-    </div>}
-    {aviso && <p className="rounded-sm bg-teal-100 p-3 text-sm font-semibold wrap-anywhere" role="status">{aviso}</p>}
-    {viendoSolicitudes && <SolicitudesExternas base={base} token={token}
-      volver={volver} abrirVisita={(visitaId) => { actualizar(); abrir(visitaId) }} />}
-    {viendoCalendario && <>
-      <Button variant="ghost" className="justify-self-start" onClick={volver}>Volver a visitas</Button>
-      <label className="grid max-w-xs grid-cols-1 gap-1 text-sm font-semibold">Fecha del calendario
-        <input type="date" value={diaCalendario} onChange={(e) => setDiaCalendario(e.target.value)} className="min-h-12 rounded-sm border border-line bg-surface px-3 text-base" />
-      </label>
-      <CalendarioVisitas base={base} token={token} fecha={diaCalendario} abrir={abrir} />
+    {(pendientes.length > 0 || cola.mensaje(cuenta.cuenta_id, 'visita')) && <Aviso tipo="info" role="status">
+      <div className="grid grid-cols-1 gap-2">
+        <p className="text-ayuda font-semibold wrap-anywhere">{pendientes.length} pendiente(s) en esta cuenta. {cola.mensaje(cuenta.cuenta_id, 'visita')}</p>
+        {pendientes.length > 0 && <p className="text-ayuda wrap-anywhere">Las capturas se guardan en este dispositivo y se sincronizan al recuperar la conexión.</p>}
+        {pendientes.length > 0 && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => cola.reintentar(cuenta.cuenta_id, 'visita')}>Reintentar sincronización</Button>}
+        {pendientes.some((captura) => captura.rechazada) && <Button size="sm" variant="outline" onClick={() => cola.quitarRechazadas(cuenta.cuenta_id, 'visita')}>Descartar capturas rechazadas</Button>}
+      </div>
+    </Aviso>}
+    {aviso && <Aviso tipo="exito" role="status">{aviso}</Aviso>}
+    {conEncabezado && <>
+      <header className="grid grid-cols-1 gap-1">
+        <h2 className="text-pantalla text-ink wrap-anywhere">Visitas</h2>
+        {resumen && <p className="text-cuerpo text-muted wrap-anywhere">{resumen}</p>}
+      </header>
+      {puedeProgramar && <Button className="md:justify-self-start" disabled={!enLinea} onClick={() => setParams({ accion: 'programar' })}>Programar visita</Button>}
+      {puedeRevisarSolicitudes && <PestanasPerfil etiqueta="Visitas y solicitudes" valor={viendoSolicitudes ? 'solicitudes' : 'visitas'}
+        alCambiar={(valor) => setParams(valor === 'solicitudes' ? { accion: 'solicitudes' } : {})}
+        opciones={[{ value: 'visitas', label: 'Visitas' }, { value: 'solicitudes', label: 'Solicitudes' }]} />}
     </>}
-    {(id || programando) && <Button size="sm" variant="ghost" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />}
-      onClick={() => id && (registrando || reprogramando || accion === 'cancelar') ? abrir(id) : volver()}>{registrando || reprogramando || accion === 'cancelar' ? 'Volver al detalle' : 'Volver a visitas'}</Button>}
+    {viendoSolicitudes && <div role="tabpanel" id="panel-solicitudes" aria-labelledby="pestana-solicitudes" className="min-w-0">
+      <SolicitudesExternas base={base} token={token} abrirVisita={(visitaId) => { actualizar(); abrir(visitaId) }} />
+    </div>}
+    {viendoCalendario && <div className="grid max-w-form grid-cols-1 gap-4">
+      <TextField label="Fecha del calendario" type="date" value={diaCalendario} onChange={(e) => setDiaCalendario(e.target.value)} />
+      <CalendarioVisitas base={base} token={token} fecha={diaCalendario} abrir={abrir} />
+    </div>}
     {programando && <Programar base={base} token={token} cuenta={cuenta} volver={volver} listo={(creada, cantidad) => {
       actualizar()
       setAviso(cantidad ? `${cantidad} visita(s) programada(s) con sus participantes autorizados.` : 'Visita programada y pendiente de autorización.')
       setVista(creada.fecha === hoy ? 'hoy' : 'proximas')
       abrir(creada.visita_id)
     }} />}
-    {mostrandoListado && <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-ink wrap-anywhere">Mis visitas</h2>
-        <div className="flex flex-wrap gap-2">
-          {puedeRevisarSolicitudes && <Button size="sm" variant="outline" onClick={() => setParams({ accion: 'solicitudes' })}>Solicitudes externas</Button>}
-          {puedeRevisarSolicitudes && <Button size="sm" variant="outline" onClick={() => setParams({ accion: 'calendario' })}>Calendario de visitas</Button>}
-          {puedeProgramar && <Button size="sm" disabled={!enLinea} icon={<CalendarPlus size={20} aria-hidden />} onClick={() => setParams({ accion: 'programar' })}>Programar visita</Button>}
+    {mostrandoListado && <div role={puedeRevisarSolicitudes ? 'tabpanel' : undefined} id={puedeRevisarSolicitudes ? 'panel-visitas' : undefined}
+      aria-labelledby={puedeRevisarSolicitudes ? 'pestana-visitas' : undefined} className="grid min-w-0 grid-cols-1 gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Período de visitas">
+          {VISTAS.map((opcion) => <Chip key={opcion.value} active={vista === opcion.value} onClick={() => cambiarVista(opcion.value)}>{opcion.label}</Chip>)}
         </div>
+        {puedeRevisarSolicitudes && <Button size="sm" variant="outline" icon={<Icono nombre="calendar_month" tamano={20} />} onClick={() => setParams({ accion: 'calendario' })}>Calendario de visitas</Button>}
       </div>
-      <ResumenVisitas hoy={hoyProgramadas.datos?.meta.total} proximas={(vista === 'proximas' ? listado : proximas).datos?.meta.total} total={total.datos?.meta.total} />
-      <Segmented label="Período de visitas" options={VISTAS} value={vista} onChange={cambiarVista} />
-      {vista === 'historial' && <SelectField label="Estado del historial" value={historial} onChange={(evento) => setHistorial(evento.currentTarget.value)} options={[
-        { value: 'completada', label: 'Completadas' }, { value: 'cancelada', label: 'Canceladas' },
-        { value: 'programada', label: 'Programadas de fechas anteriores' }, { value: 'en_curso', label: 'En curso de fechas anteriores' },
-      ]} />}
+      {vista === 'historial' && <div className="max-w-sm">
+        <SelectField label="Estado del historial" value={historial} onChange={(evento) => setHistorial(evento.currentTarget.value)} options={[
+          { value: 'completada', label: 'Completadas' }, { value: 'cancelada', label: 'Canceladas' },
+          { value: 'programada', label: 'Programadas de fechas anteriores' }, { value: 'en_curso', label: 'En curso de fechas anteriores' },
+        ]} />
+      </div>}
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay visitas en este período.' : undefined} />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {listado.datos?.data.map((item) => <TarjetaVisita key={item.visita_id} visita={item} abrir={() => abrir(item.visita_id)} />)}
-      </div>
-      {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
-    </>}
-    {id && !visita && <Estado consulta={detalle} />}
-    {visita && ruta && <section key={visita.visita_id} className="grid grid-cols-1 gap-4">
-      <h2 className="text-xl font-bold wrap-anywhere">{registrando ? 'Registrar visita' : 'Detalle de visita'}</h2>
-      {!enLinea && <p className="flex items-center gap-2 rounded-sm bg-blue-100 p-3 text-sm wrap-anywhere"><WifiOff size={18} aria-hidden /> {puedeCapturar ? 'Sin conexión. Las capturas autorizadas se enviarán al reconectar.' : 'Conéctate a internet para registrar cambios.'}</p>}
-      <DatosVisita visita={visita} enCurso={enCurso} />
-      {reprogramando && <Formulario titulo="Reprogramar visita" campos={[]} accion="Confirmar nuevo horario" cancelar={() => abrir(visita.visita_id)} disabled={!enLinea}
-        enviar={async (datos) => {
-          await api(`${ruta}/reprogramar`, token, 'POST', leerVentana(datos))
-          actualizar(); abrir(visita.visita_id); setAviso('Nuevo horario guardado.')
-        }}>
-        <VentanaVisita base={base} token={token} inicial={{ fecha: visita.fecha, inicio: visita.hora_programada, fin: visita.hora_fin_programada }} excluir={visita.visita_id} />
-      </Formulario>}
-      {!registrando && visita.adultos.map((adulto) => <Card key={adulto.envejeciente_id} className="grid grid-cols-1 gap-2 bg-bg">
-        <div className="flex items-center gap-3">
-          <IconTile><CircleUserRound size={27} aria-hidden /></IconTile>
-          <div className="min-w-0">
-            <h3 className="font-bold wrap-anywhere">{nombre(adulto)}</h3>
-            {adulto.estado_general && <p className="text-sm wrap-anywhere">{RESULTADOS.find((resultado) => resultado.value === adulto.estado_general)?.label}</p>}
-          </div>
+      {grupos.map((grupo) => <section key={grupo.fecha} aria-label={fechaConDia(grupo.fecha)} className="grid grid-cols-1 gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="min-w-0 text-seccion text-ink wrap-anywhere">{fechaConDia(grupo.fecha)}</h3>
+          <p className="flex-none text-ayuda font-semibold text-muted">{plural(grupo.visitas.length, 'visita', 'visitas')}</p>
         </div>
-        {adulto.observacion && <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere">{adulto.observacion}</p>}
-      </Card>)}
-      {(visita.estado === 'en_curso' || visita.estado === 'completada') && (puedeRegistrar || permite(cuenta, 'visitas:autorizar')) &&
-        <Evidencias ruta={ruta} token={token} puedeAdjuntar={cuenta.rol === 'cuidador' && visita.estado === 'en_curso' && puedeRegistrar && !registroPendiente} revision={recarga} refrescar={actualizar}
-          validar={cuenta.rol === 'coordinador' && permite(cuenta, 'evidencias:validar') ? async (evidencia, aceptar, motivo) => {
-            await api(`${ruta}/evidencias/${idRuta(evidencia)}/revision`, token, 'POST', aceptar ? {} : { motivo })
-            actualizar()
-          } : undefined} />}
-      {!reprogramando && (registrando ? <RegistroVisita visita={visita} voluntario={cuenta.rol === 'voluntario'} deshabilitado={!puedeCapturar}
-        enviar={(datos) => enviar('registrar', datos)} volver={() => abrir(visita.visita_id)} />
-        : <>
-          {visita.estado === 'programada' && visita.pendiente_autorizacion && puedeRevisarSolicitudes && accion !== 'cancelar' &&
-            <Formulario titulo="Autorizar visita programada" campos={[]} accion="Autorizar visita" disabled={!enLinea} enviar={async () => {
-              await api(`${ruta}/autorizar`, token, 'POST', {})
-              actualizar(); setAviso('Visita autorizada. El equipo responsable ya puede verla.')
-            }} />}
-          {visita.estado === 'programada' && puedeProgramar && !reprogramando && accion !== 'cancelar' && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'reprogramar')}>Reprogramar visita</Button>}
-          {puedeRegistrar && abierta && !enCurso && <Formulario titulo="Iniciar visita autorizada" campos={[]} accion="Iniciar visita"
-            disabled={!puedeCapturar || accionesPendientes.some((captura) => captura.operacion.tipo === 'iniciar')} enviar={() => enviar('iniciar')} />}
-          {puedeRegistrar && abierta && enCurso && !registroPendiente && (visita.adultos.length > 0 || visita.tipo_visita === 'institucional') &&
-            <Button size="sm" disabled={!puedeCapturar} onClick={() => abrir(visita.visita_id, 'registrar')}>Registrar realización</Button>}
-          {abierta && permite(cuenta, 'visitas:programar') && (accion === 'cancelar'
-            ? <Formulario titulo="Cancelar visita" accion="Confirmar cancelación" cancelar={() => abrir(visita.visita_id)} disabled={!enLinea}
-                campos={[{ name: 'motivo', label: 'Motivo de cancelación', type: 'textarea', min: 3, max: 300 }]}
-                enviar={async (datos) => {
-                  await api(`${ruta}/cancelar`, token, 'POST', { motivo: campo(datos, 'motivo') })
+        <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:gap-3 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:grid-cols-2 lg:grid-cols-3">
+          {grupo.visitas.map((item) => <li key={item.visita_id} className="min-w-0 border-b border-surface-2 last:border-b-0 md:rounded-2xl md:border md:bg-surface md:last:border-b">
+            <FilaVisita visita={item} abrir={() => abrir(item.visita_id)} />
+          </li>)}
+        </ul>
+      </section>)}
+      {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
+    </div>}
+    {id && !visita && <Estado consulta={detalle} />}
+    {visita && ruta && <section key={visita.visita_id} aria-label={registrando ? 'Registrar visita' : 'Detalle de visita'} className="grid max-w-form grid-cols-1 gap-5">
+      {!enLinea && <Aviso tipo="info" icono="wifi_off" role="status">{puedeCapturar ? 'Sin conexión. Las capturas autorizadas se enviarán al reconectar.' : 'Conéctate a internet para registrar cambios.'}</Aviso>}
+      {registrando ? <RegistroVisita visita={visita} voluntario={cuenta.rol === 'voluntario'} deshabilitado={!puedeCapturar}
+        enviar={(datos) => enviar('registrar', datos)} volver={() => abrir(visita.visita_id)}
+        evidencias={(puedeRegistrar || permite(cuenta, 'visitas:autorizar')) && <Evidencias enVisita ruta={ruta} token={token} puedeAdjuntar={cuenta.rol === 'cuidador' && visita.estado === 'en_curso' && puedeRegistrar && !registroPendiente} revision={recarga} refrescar={actualizar} />} />
+        : reprogramando ? <>
+          <ContextoVisita visita={visita} />
+          <Formulario variante="pagina" titulo="Reprogramar visita" campos={[]} accion="Confirmar nuevo horario" cancelar={() => abrir(visita.visita_id)} disabled={!enLinea} exito=""
+            enviar={async (datos) => {
+              await api(`${ruta}/reprogramar`, token, 'POST', leerVentana(datos))
+              actualizar(); abrir(visita.visita_id); setAviso('Nuevo horario guardado.')
+            }}>
+            <VentanaVisita base={base} token={token} etiquetaFecha="Nueva fecha" inicial={{ fecha: visita.fecha, inicio: visita.hora_programada, fin: visita.hora_fin_programada }} excluir={visita.visita_id} />
+          </Formulario>
+        </>
+          : cancelando ? <>
+            <ContextoVisita visita={visita} />
+            <Formulario variante="pagina" titulo="Cancelar visita" accion="Confirmar cancelación" cancelar={() => abrir(visita.visita_id)} disabled={!enLinea} peligro exito=""
+              campos={[{ name: 'motivo', label: 'Motivo de cancelación', type: 'textarea', min: 3, max: 300, placeholder: 'Ej.: La familia la llevó al médico a esa hora.', hint: 'Mínimo 3 caracteres.' }]}
+              enviar={async (datos) => {
+                await api(`${ruta}/cancelar`, token, 'POST', { motivo: campo(datos, 'motivo') })
+                actualizar()
+                abrir(visita.visita_id)
+              }} />
+          </> : <>
+            <DatosVisita visita={visita} enCurso={enCurso} />
+            {visita.estado === 'completada' && <RegistroRealizado visita={visita} />}
+            {(visita.estado === 'en_curso' || visita.estado === 'completada') && (puedeRegistrar || permite(cuenta, 'visitas:autorizar')) &&
+              <Evidencias enVisita ruta={ruta} token={token} puedeAdjuntar={cuenta.rol === 'cuidador' && visita.estado === 'en_curso' && puedeRegistrar && !registroPendiente} revision={recarga} refrescar={actualizar}
+                validar={cuenta.rol === 'coordinador' && permite(cuenta, 'evidencias:validar') ? async (evidencia, aceptar, motivo) => {
+                  await api(`${ruta}/evidencias/${idRuta(evidencia)}/revision`, token, 'POST', aceptar ? {} : { motivo })
                   actualizar()
-                  abrir(visita.visita_id)
-                }} />
-            : <Button size="sm" variant="danger-soft" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'cancelar')}>Cancelar visita</Button>)}
-        </>)}
+                } : undefined} />}
+            <div className="flex flex-col gap-3">
+              {visita.estado === 'programada' && visita.pendiente_autorizacion && puedeRevisarSolicitudes &&
+                <Formulario variante="pagina" titulo="Autorizar visita programada" campos={[]} accion="Autorizar visita" disabled={!enLinea} exito="" enviar={async () => {
+                  await api(`${ruta}/autorizar`, token, 'POST', {})
+                  actualizar(); setAviso('Visita autorizada. El equipo responsable ya puede verla.')
+                }} />}
+              {puedeRegistrar && abierta && !enCurso && <Formulario variante="pagina" titulo="Iniciar visita autorizada" campos={[]} accion="Iniciar visita" exito=""
+                disabled={!puedeCapturar || accionesPendientes.some((captura) => captura.operacion.tipo === 'iniciar')} enviar={() => enviar('iniciar')} />}
+              {puedeRegistrar && abierta && enCurso && !registroPendiente && (visita.adultos.length > 0 || visita.tipo_visita === 'institucional') &&
+                <Button fullWidth disabled={!puedeCapturar} onClick={() => abrir(visita.visita_id, 'registrar')}>Registrar realización</Button>}
+              {visita.estado === 'programada' && puedeProgramar && <Button fullWidth variant="outline" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'reprogramar')}>Reprogramar visita</Button>}
+              {abierta && permite(cuenta, 'visitas:programar') && <Button fullWidth variant="danger-soft" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'cancelar')}>Cancelar visita</Button>}
+            </div>
+          </>}
     </section>}
   </section>
 }

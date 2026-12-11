@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 import { API, cuentaActiva, iniciarSesion, iniciarSesionEnMiCuenta, miembro, simular, suscripcionDePrueba, type MiembroSim } from './ayudas-fase2'
-import { hoyRD, montarReportes, prefijoApi, ruta as rutaReportes } from './ayudas-reportes'
+import { abrirFiltros, entrarEnReporte, hoyRD, montarReportes, prefijoApi, ruta as rutaReportes } from './ayudas-reportes'
 import { cuentaCompleta, montar, ruta } from './ayudas-responsive'
 
 const CORREO = 'laura@example.test'
@@ -53,9 +53,23 @@ const filas = (page: Page) => page.getByTestId('lista-miembros').getByRole('list
 const fila = (page: Page, nombre: string) => filas(page).filter({ hasText: nombre })
 
 async function abrirPerfil(page: Page, nombre: string) {
-  await page.getByRole('button', { name: `Ver más de ${nombre}`, exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Perfil miembro' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: nombre, ...(typeof nombre === 'string' && { exact: true }) })).toBeVisible()
+  await page.getByTestId('lista-miembros').getByRole('button', { name: new RegExp(`^${nombre}`) }).click()
+  await expect(page.getByRole('heading', { name: 'Miembro', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: nombre, exact: true })).toBeVisible()
+}
+
+/** Estado desde la hoja «Filtros»; el rol son las píldoras de la lista. */
+async function filtrarEstado(page: Page, estado: 'Todos' | 'Activos' | 'Invitados' | 'Inactivos') {
+  await page.getByRole('button', { name: /^Filtros/ }).click()
+  const hoja = page.getByRole('dialog', { name: 'Filtros' })
+  await hoja.getByRole('radio', { name: estado, exact: true }).click()
+  await hoja.getByRole('button', { name: 'Aplicar filtros' }).click()
+  await expect(hoja).toHaveCount(0)
+}
+const filtrarRol = (page: Page, rol: string) => page.getByRole('group', { name: 'Filtrar por rol' }).getByRole('button', { name: rol, exact: true }).click()
+const abrirMasAcciones = async (page: Page, accion: string) => {
+  await page.getByRole('button', { name: 'Más acciones', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Más acciones' }).getByRole('button', { name: accion, exact: true }).click()
 }
 
 test('CU-N25 · El administrador invita a un voluntario y reenvía la invitación desde la lista de miembros', async ({ page }, testInfo) => {
@@ -70,17 +84,20 @@ test('CU-N25 · El administrador invita a un voluntario y reenvía la invitació
       : route.fulfill({ json: { data: { resultado: 'enviada' } } })
   })
   await abrirMiembros(page)
-  await expect(page.getByText('12 personas · Página 1 de 2')).toBeVisible()
+  await expect(page.getByTestId('total-miembros')).toHaveText('12')
+  await expect(page.getByText('Página 1 de 2')).toBeVisible()
 
-  // 1. Invitar a una persona nueva con el rol Voluntario.
-  await page.getByRole('button', { name: 'Agregar miembros', exact: true }).click()
+  // 1. Invitar a una persona nueva con el rol Voluntario (datos personales, rol y acceso).
+  await page.getByRole('button', { name: 'Agregar miembro', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agregar miembro', exact: true })).toBeVisible()
-  await page.getByLabel(/^Correo electrónico de la persona/).fill('Valeria.Gomez@Example.test')
-  await page.getByLabel(/^Cédula de la persona/).fill('00311223344')
-  await page.getByLabel(/^Nombres de la persona/).fill('Valeria')
-  await page.getByLabel(/^Apellidos de la persona/).fill('Gómez')
-  await page.getByLabel(/^Rol en la cuenta/).selectOption({ label: 'Voluntario' })
-  await page.getByRole('button', { name: 'Guardar y enviar invitación' }).click()
+  await page.getByLabel(/^Correo electrónico/).fill('Valeria.Gomez@Example.test')
+  await page.getByLabel(/^Cédula/).fill('00311223344')
+  await page.getByLabel(/^Nombre/).fill('Valeria')
+  await page.getByLabel(/^Apellido/).fill('Gómez')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+  await page.getByRole('radio', { name: /^Voluntario/ }).check()
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+  await page.getByRole('button', { name: 'Agregar miembro', exact: true }).click()
 
   await expect(page.getByText('Invitación enviada a valeria.gomez@example.test. Recibirá un código por correo para activar su cuenta.')).toBeVisible()
   const invitaciones = sim.llamadas('POST', '/cuentas/org-a/miembros')
@@ -88,18 +105,19 @@ test('CU-N25 · El administrador invita a un voluntario y reenvía la invitació
   expect(invitaciones[0]!.cuerpo).toEqual({ correo: 'valeria.gomez@example.test', cedula: '00311223344', nombres: 'Valeria', apellidos: 'Gómez', rol: 'voluntario' })
   expect(invitaciones[0]!.autorizacion).toBe(`Bearer ${sim.token}`)
 
-  // 2. La lista se vuelve a pedir: ahora hay 13 personas y la nueva figura como invitación pendiente con su rol.
-  await expect(page.getByText('13 personas · Página 1 de 2')).toBeVisible()
-  await page.getByLabel('Filtrar por estado').selectOption({ label: 'Invitación pendiente' })
+  // 2. La lista se vuelve a pedir: ahora hay 13 personas y la nueva figura como invitada con su rol.
+  await expect(page.getByTestId('total-miembros')).toHaveText('13')
+  await expect(page.getByText('Página 1 de 2')).toBeVisible()
+  await filtrarEstado(page, 'Invitados')
   await expect(filas(page)).toHaveCount(2)
   await expect(fila(page, 'Valeria Gómez')).toContainText('Voluntario')
-  await expect(fila(page, 'Valeria Gómez')).toContainText('Invitación pendiente')
-  await expect(fila(page, 'Hugo Pendiente')).toContainText('Invitación pendiente')
+  await expect(fila(page, 'Valeria Gómez')).toContainText('Invitado')
+  await expect(fila(page, 'Hugo Pendiente')).toContainText('Invitado')
 
   // 3. Reenviar desde su perfil: el primer intento topa con el limitador y muestra el texto propio de invitaciones.
   await abrirPerfil(page, 'Valeria Gómez')
   await page.getByRole('button', { name: 'Reenviar invitación', exact: true }).click()
-  const hoja = page.getByRole('dialog', { name: 'Reenviar la invitación a Valeria Gómez' })
+  const hoja = page.getByRole('dialog', { name: 'Reenviar invitación' })
   await expect(hoja).toContainText('se enviará un código nuevo a valeria.gomez@example.test')
   await hoja.getByRole('button', { name: 'Reenviar código', exact: true }).click()
   await expect(hoja.getByRole('alert')).toHaveText('Hiciste demasiadas invitaciones seguidas. Espera unos minutos e intenta de nuevo.')
@@ -118,42 +136,42 @@ test('CU-N25 · El administrador invita a un voluntario y reenvía la invitació
   }
   // El reenvío no crea otra membresía: sigue habiendo una sola invitación enviada.
   expect(sim.llamadas('POST', '/cuentas/org-a/miembros')).toHaveLength(1)
-  await expect(fila(page, 'Valeria Gómez')).toContainText('Invitación pendiente')
+  await expect(fila(page, 'Valeria Gómez')).toContainText('Invitado')
   await evidencia(page, testInfo, 'CU-N25')
 })
 
 test('CU-N26 · El administrador cambia el rol de un miembro activo y después lo desactiva; la lista refleja ambos cambios', async ({ page }, testInfo) => {
   const sim = await simular(page, { cuentas: [organizacion()], miembros: { 'org-a': equipo() } })
   await abrirMiembros(page)
-  await expect(fila(page, 'Diego Cuidador')).toContainText('Cuidador')
-  await expect(fila(page, 'Diego Cuidador')).toContainText('Activa')
+  await expect(fila(page, 'Diego Cuidador').getByText('Cuidador', { exact: true })).toBeVisible()
+  await expect(fila(page, 'Diego Cuidador')).toContainText('Activo')
 
-  // 1. Cambiar el rol de Cuidador a Coordinador.
+  // 1. Cambiar el rol de Cuidador a Coordinador, desde su propia pantalla.
   await abrirPerfil(page, 'Diego Cuidador')
   await page.getByRole('button', { name: 'Cambiar rol', exact: true }).click()
-  const cambio = page.getByRole('dialog', { name: 'Cambiar el rol de Diego Cuidador' })
-  await expect(cambio).toContainText('Rol actual de Diego Cuidador: Cuidador.')
-  await cambio.getByLabel(/^Nuevo rol/).selectOption({ label: 'Coordinador' })
-  await cambio.getByRole('button', { name: 'Cambiar rol', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Cambiar rol', exact: true })).toBeVisible()
+  await expect(page.getByText('Rol actual: Cuidador')).toBeVisible()
+  await page.getByRole('radio', { name: /^Coordinador/ }).check()
+  await page.getByRole('button', { name: 'Guardar rol', exact: true }).click()
   await expect(page.getByText('Se cambió el rol de Diego Cuidador a Coordinador.')).toBeVisible()
   expect(sim.llamadas('PATCH', '/cuentas/org-a/miembros/2')).toHaveLength(1)
   expect(sim.llamadas('PATCH', '/cuentas/org-a/miembros/2')[0]!.cuerpo).toEqual({ rol: 'coordinador' })
   // La lista ya muestra el rol nuevo; el servidor devuelve a Diego dentro de los coordinadores.
-  await expect(fila(page, 'Diego Cuidador')).toContainText('Coordinador')
-  await expect(fila(page, 'Diego Cuidador')).not.toContainText('Cuidador Activa')
-  await page.getByLabel('Filtrar por rol').selectOption({ label: 'Coordinador' })
+  await expect(fila(page, 'Diego Cuidador').getByText('Coordinador', { exact: true })).toBeVisible()
+  await expect(fila(page, 'Diego Cuidador').getByText('Cuidador', { exact: true })).toHaveCount(0)
+  await filtrarRol(page, 'Coordinadores')
   await expect(filas(page)).toHaveCount(2)
   await expect(fila(page, 'Elena Coordina')).toBeVisible()
   await expect(fila(page, 'Diego Cuidador')).toBeVisible()
-  await page.getByLabel('Filtrar por rol').selectOption({ label: 'Rol: Todos' })
+  await filtrarRol(page, 'Todos')
   await expect(filas(page)).toHaveCount(10)
 
   // 2. Desactivarlo, con confirmación.
   await abrirPerfil(page, 'Diego Cuidador')
   await expect(page.getByText('Coordinador', { exact: true }).first()).toBeVisible()
-  await page.getByRole('button', { name: 'Desactivar miembro', exact: true }).click()
-  const baja = page.getByRole('dialog', { name: 'Desactivar a Diego Cuidador' })
-  await expect(baja).toContainText('Diego Cuidador perderá el acceso a Fundación Esperanza de inmediato.')
+  await abrirMasAcciones(page, 'Desactivar miembro')
+  const baja = page.getByRole('dialog', { name: 'Desactivar miembro' })
+  await expect(baja).toContainText('Diego Cuidador perderá el acceso a Fundación Esperanza.')
   await baja.getByRole('button', { name: 'Desactivar', exact: true }).click()
   await expect(page.getByText('Diego Cuidador ya no tiene acceso a la cuenta.')).toBeVisible()
   expect(sim.llamadas('POST', '/cuentas/org-a/miembros/2/desactivar')).toHaveLength(1)
@@ -161,19 +179,19 @@ test('CU-N26 · El administrador cambia el rol de un miembro activo y después l
 
   // 3. La lista conserva el rol nuevo y marca la membresía como inactiva; el filtro por estado lo confirma.
   await expect(fila(page, 'Diego Cuidador')).toContainText('Coordinador')
-  await expect(fila(page, 'Diego Cuidador')).toContainText('Inactiva')
-  await page.getByLabel('Filtrar por estado').selectOption({ label: 'Inactiva' })
+  await expect(fila(page, 'Diego Cuidador')).toContainText('Inactivo')
+  await filtrarEstado(page, 'Inactivos')
   await expect(filas(page)).toHaveCount(2)
-  await expect(fila(page, 'Gloria Voluntaria')).toContainText('Inactiva')
+  await expect(fila(page, 'Gloria Voluntaria')).toContainText('Inactivo')
   await expect(fila(page, 'Diego Cuidador')).toContainText('Coordinador')
 
   // 4. Ya sin acceso, su perfil solo ofrece reactivarlo.
   await abrirPerfil(page, 'Diego Cuidador')
   await expect(page.getByRole('button', { name: 'Reactivar miembro', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cambiar rol', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Desactivar miembro', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Volver', exact: true }).click()
-  await expect(fila(page, 'Diego Cuidador')).toContainText('Inactiva')
+  await expect(page.getByRole('button', { name: 'Más acciones', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+  await expect(fila(page, 'Diego Cuidador')).toContainText('Inactivo')
 
   // Orden de las llamadas de escritura: primero el rol, después la baja.
   const escrituras = sim.peticiones.filter((p) => p.metodo !== 'GET' && /^\/api\/v1\/cuentas\/org-a\/miembros\/2/.test(p.ruta)).map((p) => `${p.metodo} ${p.ruta.split('/').slice(-1)[0]}`)
@@ -228,7 +246,7 @@ test('CU-N27 · Configuración de la organización: cambiar el umbral de días s
   // 1. Entrar a Configuración desde la navegación y ver el valor vigente.
   await irAModulo(page, CONFIGURACION)
   await expect(page).toHaveURL(`${ruta}/configuracion`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Configurar organización' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Organización' })).toBeVisible()
   const preferencias = page.getByRole('form', { name: 'Preferencias de la cuenta' })
   const umbral = preferencias.getByRole('spinbutton', { name: /^Días sin visita/ })
   await expect(umbral).toHaveValue('15')
@@ -251,7 +269,7 @@ test('CU-N27 · Configuración de la organización: cambiar el umbral de días s
 
   // 4. Y también tras recargar la aplicación por completo.
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Configurar organización' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Organización' })).toBeVisible()
   await expect(page.getByRole('spinbutton', { name: /^Días sin visita/ })).toHaveValue('20')
   expect(guardados).toHaveLength(1)
   await evidencia(page, testInfo, 'CU-N27')
@@ -303,9 +321,10 @@ test('CU-N28 · Reportes: filtrar por municipio y exportar en CSV; el archivo tr
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${rutaReportes}/reportes`)
-  await expect(page.getByRole('heading', { level: 2, name: 'Adultos mayores registrados' })).toBeVisible()
+  await entrarEnReporte(page, 'Adultos mayores registrados')
 
   // 1. Filtrar por el municipio de Santiago de los Caballeros.
+  await abrirFiltros(page)
   await expect(page.getByLabel('Municipio', { exact: true }).locator('option')).toHaveText(['Todos', 'Santiago de los Caballeros', 'Santo Domingo de Guzmán'])
   await page.getByLabel('Municipio', { exact: true }).selectOption({ label: 'Santiago de los Caballeros' })
   await expect.poll(() => de(/^\/reportes\/adultos$/).at(-1)?.consulta.get('filter[municipio_cod]')).toBe('2501')
@@ -390,12 +409,12 @@ test('CU-N29 · Plan y pago: ver los días de prueba, iniciar el cambio a un pla
   await expect(page).toHaveURL(`${ruta}/suscripcion`)
 
   // 2. Estado actual: prueba gratuita con acceso operativo, y la oferta de pago con su precio.
-  await expect(page.getByRole('heading', { name: 'Suscripción y pagos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plan y suscripción' })).toBeVisible()
   const estado = page.getByRole('region', { name: 'Estado de la suscripción' })
   await expect(estado.getByText('Prueba gratuita', { exact: true })).toBeVisible()
   await expect(estado.getByText('Operativo', { exact: true })).toBeVisible()
   await expect(page.getByText('Aún no hay pagos de prueba registrados.')).toBeVisible()
-  await expect(page.getByText(/USD\s+99[.,]00 por mes/)).toBeVisible()
+  await expect(page.getByText(/USD\s+99[.,]00 al mes/)).toBeVisible()
 
   // 3. Iniciar el cambio al plan de pago: la app pide el Checkout y entrega al navegador la dirección de Stripe.
   await page.getByRole('button', { name: 'Elegir Operación Base (mensual)' }).click()
@@ -419,7 +438,7 @@ test('CU-N29 · Plan y pago: ver los días de prueba, iniciar el cambio a un pla
   pagos.push({ pago_id: '1', plan: 'Operación Base', periodicidad: 'mensual', importe_centavos: 9900, moneda: 'USD', estado: 'completado', fecha: new Date().toISOString(), importe_reembolsado_centavos: 0 })
   await page.getByRole('button', { name: 'Consultar estado del pago' }).click()
   await expect(estado.getByText('Plan activo', { exact: true })).toBeVisible()
-  await expect(estado.getByText(/Operación Base · USD\s+99[.,]00 por mes/)).toBeVisible()
+  await expect(estado.getByText(/Operación Base · USD\s+99[.,]00 al mes/)).toBeVisible()
   await expect(page.getByText('Completado', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Elegir Operación/ })).toHaveCount(0)
   await expect(page.getByText('Plan actual', { exact: true })).toBeVisible()

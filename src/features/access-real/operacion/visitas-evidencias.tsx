@@ -3,8 +3,7 @@
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useId, useState } from 'react'
-import { ExternalLink, FileText, Paperclip } from 'lucide-react'
-import { Badge, Button, Card, IconTile, TextareaField, type Tone } from '@/components/ui'
+import { Badge, Button, Icono, TextareaField, type Tone } from '@/components/ui'
 import { api, getClient } from '../client'
 import { campo, Estado, Formulario, useConexionReal, useDatos } from './controles'
 
@@ -63,7 +62,7 @@ interface Evidencia {
   url_descarga: string | null
 }
 
-export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar, revision, refrescar }: {
+export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar, revision, refrescar, enVisita }: {
   ruta: string
   token: string
   puedeAdjuntar: boolean
@@ -71,6 +70,8 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
   validar?: (id: string, aceptar: boolean, motivo?: string) => Promise<void>
   revision: number
   refrescar: () => void
+  /** Evidencia de una visita (Figma «Registrar visita»): el botón dice «Adjuntar foto o archivo». */
+  enVisita?: boolean
 }) {
   const enLinea = useConexionReal()
   const consulta = useDatos<Evidencia[]>(`${ruta}/evidencias`, token, revision)
@@ -100,49 +101,48 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
     refrescar()
   }
   return (
-    <section className="grid grid-cols-1 gap-3" aria-label="Evidencias privadas">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-base font-bold wrap-anywhere">Evidencias</h3>
-        {puedeAdjuntar && !mostrarCarga && (
-          <Button variant="outline" size="sm" icon={<Paperclip size={18} aria-hidden />} disabled={!enLinea} onClick={() => setMostrarCarga(true)}>
-            Adjuntar evidencia
-          </Button>
-        )}
-      </div>
-      {puedeAdjuntar && !enLinea && <p className="text-sm text-ink-2 wrap-anywhere">Conéctate a internet para adjuntar archivos.</p>}
+    <section className="grid min-w-0 grid-cols-1 gap-3" aria-label="Evidencias privadas">
+      <h3 className="text-seccion text-ink wrap-anywhere">{enVisita ? 'Evidencia (opcional)' : 'Evidencias'}</h3>
+      {puedeAdjuntar && !mostrarCarga && (
+        <button type="button" disabled={!enLinea} onClick={() => setMostrarCarga(true)}
+          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-blue-principal bg-surface px-4 py-3 text-cuerpo font-semibold text-blue-principal transition hover:bg-blue-100/50 disabled:cursor-not-allowed disabled:opacity-55">
+          <Icono nombre="add_a_photo" tamano={24} className="flex-none" /> <span>{enVisita ? 'Adjuntar foto o archivo' : 'Adjuntar evidencia'}</span>
+        </button>
+      )}
+      {puedeAdjuntar && !enLinea && <p className="text-ayuda text-muted wrap-anywhere">Conéctate a internet para adjuntar archivos.</p>}
       {puedeAdjuntar && mostrarCarga && (
         <Formulario titulo="Adjuntar evidencia privada" campos={[]} accion="Adjuntar archivo" enviar={adjuntar} disabled={!enLinea}
           cancelar={() => setMostrarCarga(false)}>
-          <div className="grid grid-cols-1 gap-3 md:col-span-2">
-            <label className="grid grid-cols-1 gap-1 text-sm font-semibold" htmlFor={idArchivo}>
+          <div className="grid grid-cols-1 gap-4 md:col-span-2">
+            <label className="grid grid-cols-1 gap-2 text-cuerpo font-semibold text-ink" htmlFor={idArchivo}>
               Archivo
               <input id={idArchivo} name="archivo" type="file" accept={TIPOS.join(',')} required aria-describedby={`${idArchivo}-ayuda`}
-                className="min-h-12 w-full min-w-0 rounded-sm border border-line bg-bg p-2 text-sm file:mr-2 file:rounded-sm file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-navy" />
+                className="min-h-[52px] w-full min-w-0 rounded-md border border-line bg-surface p-2 text-ayuda font-normal file:mr-2 file:rounded-sm file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-navy" />
             </label>
-            <p id={`${idArchivo}-ayuda`} className="text-sm text-muted">JPG, PNG, WebP o PDF. Máximo 5 MB por archivo; las fotos más grandes se reducen antes de subirlas.</p>
+            <p id={`${idArchivo}-ayuda`} className="text-ayuda text-muted">JPG, PNG, WebP o PDF. Máximo 5 MB por archivo; las fotos más grandes se reducen antes de subirlas.</p>
             {tarea && <TextareaField label="Observación (opcional)" name="observacion" maxLength={300} rows={3} />}
           </div>
         </Formulario>
       )}
       <Estado consulta={consulta} vacio={consulta.datos?.length === 0 ? 'Aún no hay evidencias adjuntas.' : undefined} />
-      {!!consulta.datos?.length && <ul className="grid grid-cols-1 gap-2">
+      {!!consulta.datos?.length && <ul className="grid grid-cols-1 gap-3">
         {consulta.datos.map((archivo) => {
           const estado = ESTADOS[archivo.estado_validacion ?? '']
           const puedeValidar = validar && !archivo.es_historica && archivo.estado_validacion === 'pendiente'
-          return <li key={archivo.evidencia_id}>
-            <Card className="grid grid-cols-1 gap-3">
+          return <li key={archivo.evidencia_id} className="min-w-0">
+            <div className="grid grid-cols-1 gap-3 rounded-2xl border border-surface-2 bg-surface p-4">
               <div className="flex min-w-0 items-center gap-3">
-                <IconTile size={40}><FileText size={20} aria-hidden /></IconTile>
-                <p className="min-w-0 flex-1 font-semibold wrap-anywhere">{archivo.nombre_archivo || 'Evidencia histórica'}</p>
+                <span aria-hidden className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre="image" tamano={22} /></span>
+                <p className="min-w-0 flex-1 text-cuerpo font-semibold text-ink wrap-anywhere">{archivo.nombre_archivo || 'Evidencia histórica'}</p>
                 {estado && <Badge tone={estado.tono}>{estado.texto}</Badge>}
               </div>
-              {archivo.observacion && <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere">{archivo.observacion}</p>}
-              {archivo.motivo_rechazo && <p className="text-sm text-danger wrap-anywhere">Motivo de rechazo: {archivo.motivo_rechazo}</p>}
+              {archivo.observacion && <p className="text-cuerpo text-ink-2 whitespace-pre-line wrap-anywhere">{archivo.observacion}</p>}
+              {archivo.motivo_rechazo && <p className="text-ayuda text-danger wrap-anywhere">Motivo de rechazo: {archivo.motivo_rechazo}</p>}
               {archivo.url_descarga
-                ? <a href={archivo.url_descarga} rel="noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 self-start text-sm font-semibold text-navy underline underline-offset-4">
-                    Abrir archivo privado <ExternalLink size={16} aria-hidden />
+                ? <a href={archivo.url_descarga} rel="noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 self-start text-ayuda font-semibold text-navy underline underline-offset-4">
+                    Abrir archivo privado
                   </a>
-                : <p className="text-sm text-muted wrap-anywhere">{archivo.es_historica ? 'Archivo histórico disponible para consulta de sus datos.' : 'El archivo no está disponible para abrir.'}</p>}
+                : <p className="text-ayuda text-muted wrap-anywhere">{archivo.es_historica ? 'Archivo histórico disponible para consulta de sus datos.' : 'El archivo no está disponible para abrir.'}</p>}
               {puedeValidar && <>
                 <Formulario titulo="Revisar evidencia" campos={[]} accion="Validar" disabled={!enLinea}
                   enviar={() => validar(archivo.evidencia_id, true)}>
@@ -158,7 +158,7 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
                     setRechazar(undefined)
                   }} />}
               </>}
-            </Card>
+            </div>
           </li>
         })}
       </ul>}

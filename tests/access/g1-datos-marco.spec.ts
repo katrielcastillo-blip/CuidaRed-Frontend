@@ -84,8 +84,8 @@ test('Miembros conserva el menú lateral en escritorio y la barra inferior en el
   const menu = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
   await expect(menu).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Miembros' })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('heading', { level: 1, name: 'Miembros' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Agregar miembros' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Miembros de la cuenta' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar miembro', exact: true })).toBeVisible()
   await menu.getByRole('link', { name: 'Adultos' }).click()
   await expect(page).toHaveURL(`${ruta}/envejecientes`)
 
@@ -94,8 +94,9 @@ test('Miembros conserva el menú lateral en escritorio y la barra inferior en el
   await expect(page).toHaveURL(`${ruta}/miembros`)
   const barra = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
   await expect(barra.getByRole('link', { name: 'Miembros' })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('button', { name: 'Volver' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1, name: 'Miembros' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Cuenta de prueba' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Miembros', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agregar miembro', exact: true })).toBeVisible()
 })
 
 test('cada 30 s solo se refrescan el contexto y la campana; el panel de Inicio, cada 2 min', async ({ page }) => {

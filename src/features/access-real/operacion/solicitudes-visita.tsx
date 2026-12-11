@@ -1,28 +1,14 @@
-/* Bandeja interna de solicitudes existentes · ID04. © 2026 Equipo CuidaRed – INTEC. */
+/* Bandeja interna de solicitudes existentes · ID04 (Figma «Solicitudes», «Autorizar solicitud» y «Rechazar solicitud»). © 2026 Equipo CuidaRed – INTEC. */
 import { useState } from 'react'
-import { Badge, Button, Card, SelectField } from '@/components/ui'
-import { fechaCorta, hhmmA12 } from '@/domain/dates'
+import { Aviso, Button, Chip, SelectField } from '@/components/ui'
 import { api } from '../client'
 import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, usePagina } from './controles'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
+import { AccionesSolicitud, ContextoSolicitud, TarjetaSolicitud, type Solicitud } from './solicitudes-externas'
 import { fechaDominicana } from './visitas-fechas'
 import type { AdultoNombre, Candidato, OperacionProps } from './visitas'
 
 const ESTADOS = { pendiente: 'Pendiente', autorizada: 'Autorizada', rechazada: 'Rechazada', realizada: 'Realizada', cancelada: 'Cancelada' }
-interface Solicitud {
-  solicitud_visita_id: string
-  estado: keyof typeof ESTADOS
-  visitante: { nombres: string; apellidos: string }
-  persona_a_visitar: string | null
-  // Una solicitud institucional (grupo o institución) no visita a un adulto concreto: no lleva expediente.
-  tipo_visita?: 'personal' | 'institucional'
-  entidad_visitante?: string | null
-  cantidad_visitantes?: number
-  aporte_previsto?: string | null
-  fecha_propuesta: string
-  hora_propuesta: string
-  motivo: string
-  motivo_rechazo?: string | null
-}
 
 function Autorizar({ base, token, solicitud, cerrar, guardar }: Pick<OperacionProps, 'base' | 'token'> & {
   solicitud: Solicitud; cerrar: () => void; guardar: (datos: FormData) => Promise<void>
@@ -38,15 +24,15 @@ function Autorizar({ base, token, solicitud, cerrar, guardar }: Pick<OperacionPr
   const visibles = adulto && !opciones.some((item) => item.envejeciente_id === adulto.envejeciente_id) ? [adulto, ...opciones] : opciones
   const personas = candidatos.datos?.data ?? []
   const disponibles = participante && !personas.some((item) => item.usuario_id === participante.usuario_id) ? [participante, ...personas] : personas
-  return <Formulario titulo="Autorizar solicitud" accion="Autorizar y programar" cancelar={cerrar} disabled={!enLinea}
-    submitDisabled={(!institucional && !adulto) || !participante}
+  return <Formulario variante="pagina" titulo="Autorizar solicitud" contexto={<ContextoSolicitud item={solicitud} />} accion="Autorizar y programar" cancelar={cerrar} disabled={!enLinea}
+    submitDisabled={(!institucional && !adulto) || !participante} exito=""
     campos={[
-      { name: 'fecha', label: 'Fecha autorizada', type: 'date', min: hoy, value: solicitud.fecha_propuesta >= hoy ? solicitud.fecha_propuesta : hoy },
-      { name: 'hora', label: 'Hora autorizada', type: 'time', value: solicitud.hora_propuesta },
+      { name: 'fecha', label: 'Fecha autorizada', type: 'date', min: hoy, value: solicitud.fecha_propuesta >= hoy ? solicitud.fecha_propuesta : hoy, ancho: 'mitad' },
+      { name: 'hora', label: 'Hora autorizada', type: 'time', value: solicitud.hora_propuesta.slice(0, 5), ancho: 'mitad' },
     ]} enviar={guardar}>
-    <div className="grid grid-cols-1 gap-3 sm:col-span-2">
-      {institucional && <p className="text-sm text-ink-2 wrap-anywhere">Esta visita se agenda para la organización, sin un expediente concreto. La persona responsable registrará la actividad.</p>}
-      {!institucional && <>
+    <div className="grid grid-cols-1 gap-5">
+      {institucional && <p className="text-ayuda text-muted wrap-anywhere">Esta visita se agenda para la organización, sin un expediente concreto. La persona responsable registrará la actividad.</p>}
+      {!institucional && <div className="grid grid-cols-1 gap-3">
         <Estado consulta={adultos} vacio={adultos.datos?.data.length === 0 ? 'Sin adultos activos disponibles.' : undefined} />
         {adultos.datos && <>
           <SelectField name="envejeciente" label="Expediente del adulto" placeholder="Selecciona el expediente" required
@@ -55,15 +41,17 @@ function Autorizar({ base, token, solicitud, cerrar, guardar }: Pick<OperacionPr
             options={visibles.map((item) => ({ value: item.envejeciente_id, label: `${item.nombres} ${item.apellidos}` }))} />
           <Paginador pagina={adultos.pagina} total={adultos.datos.meta.totalPages} cambiar={adultos.cambiar} />
         </>}
-      </>}
-      <Estado consulta={candidatos} vacio={candidatos.datos?.data.length === 0 ? 'Sin personal disponible para registrar la visita.' : undefined} />
-      {candidatos.datos && <>
-        <SelectField name="participante" label="Responsable de la visita" placeholder="Selecciona a la persona responsable" required
-          value={participante?.usuario_id ?? ''}
-          onChange={(event) => setParticipante(disponibles.find((item) => item.usuario_id === event.currentTarget.value))}
-          options={disponibles.map((item) => ({ value: item.usuario_id, label: item.nombre }))} />
-        <Paginador pagina={candidatos.pagina} total={candidatos.datos.meta.totalPages} cambiar={candidatos.cambiar} />
-      </>}
+      </div>}
+      <div className="grid grid-cols-1 gap-3">
+        <Estado consulta={candidatos} vacio={candidatos.datos?.data.length === 0 ? 'Sin personal disponible para registrar la visita.' : undefined} />
+        {candidatos.datos && <>
+          <SelectField name="participante" label="Responsable de la visita" placeholder="Selecciona a la persona responsable" required
+            value={participante?.usuario_id ?? ''}
+            onChange={(event) => setParticipante(disponibles.find((item) => item.usuario_id === event.currentTarget.value))}
+            options={disponibles.map((item) => ({ value: item.usuario_id, label: item.nombre }))} />
+          <Paginador pagina={candidatos.pagina} total={candidatos.datos.meta.totalPages} cambiar={candidatos.cambiar} />
+        </>}
+      </div>
     </div>
   </Formulario>
 }
@@ -71,51 +59,47 @@ function Autorizar({ base, token, solicitud, cerrar, guardar }: Pick<OperacionPr
 export function SolicitudesVisita({ base, token }: OperacionProps) {
   const [filtro, setFiltro] = useState('')
   const [revision, actualizar] = useState(0)
-  const [gestion, setGestion] = useState<{ id: string; accion: 'autorizar' | 'rechazar' }>()
+  const [gestion, setGestion] = useState<{ solicitud: Solicitud; accion: 'autorizar' | 'rechazar' }>()
   const [aviso, avisar] = useState('')
   const enLinea = useConexionReal()
   const listado = usePagina<Solicitud>(`${base}/solicitudes-visita`, token, revision, { filters: filtro ? { estado: filtro } : undefined })
   const cerrar = () => setGestion(undefined)
+  usePantallaSecundaria(gestion ? { titulo: gestion.accion === 'autorizar' ? 'Autorizar solicitud' : 'Rechazar solicitud', volver: cerrar } : null)
   const resolver = async (id: string, accion: 'autorizar' | 'rechazar', datos: object) => {
     await api(`${base}/solicitudes-visita/${idRuta(id)}/${accion}`, token, 'POST', datos)
     cerrar()
     avisar(accion === 'autorizar' ? 'Solicitud autorizada y visita programada.' : 'Solicitud rechazada.')
     actualizar((n) => n + 1)
   }
-  return <section className="grid grid-cols-1 gap-3" aria-label="Bandeja interna de solicitudes">
-    <div className="max-w-sm">
-      <SelectField label="Estado de la solicitud" value={filtro} onChange={(event) => { setFiltro(event.currentTarget.value); cerrar() }}
-        options={[{ value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, label]) => ({ value, label }))]} />
-    </div>
-    {aviso && <p role="status" className="rounded-sm bg-teal-100 p-3">{aviso}</p>}
-    <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'Sin solicitudes en este estado.' : undefined} />
-    {listado.datos?.data.map((solicitud) => {
-      const id = solicitud.solicitud_visita_id
-      const institucional = solicitud.tipo_visita === 'institucional'
-      return <Card key={id} className="grid grid-cols-1 gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold wrap-anywhere">{institucional ? `Visita institucional · ${solicitud.entidad_visitante ?? 'Sin entidad indicada'}` : solicitud.persona_a_visitar}</h2>
-          <Badge tone={solicitud.estado === 'pendiente' ? 'warning' : 'neutral'}>{ESTADOS[solicitud.estado]}</Badge>
-        </div>
-        <p className="text-sm wrap-anywhere">Solicitante · {solicitud.visitante.nombres} {solicitud.visitante.apellidos}</p>
-        {institucional && <p className="text-sm wrap-anywhere">{solicitud.cantidad_visitantes ?? 1} visitante(s){solicitud.aporte_previsto && ` · Aporte previsto: ${solicitud.aporte_previsto}`}</p>}
-        <p className="text-sm wrap-anywhere">Horario propuesto · {fechaCorta(solicitud.fecha_propuesta)}, {hhmmA12(solicitud.hora_propuesta)}</p>
-        <p className="text-sm wrap-anywhere">{solicitud.motivo}</p>
-        {solicitud.motivo_rechazo && <p className="text-sm wrap-anywhere">Rechazo · {solicitud.motivo_rechazo}</p>}
-        {solicitud.estado === 'pendiente' && gestion?.id !== id && <div className="flex flex-wrap gap-2">
-          <Button size="sm" disabled={!enLinea} onClick={() => setGestion({ id, accion: 'autorizar' })}>Autorizar</Button>
-          <Button size="sm" disabled={!enLinea} variant="outline" onClick={() => setGestion({ id, accion: 'rechazar' })}>Rechazar</Button>
-        </div>}
-        {/* La API rechaza `envejeciente_id` en una solicitud institucional: solo viajan el responsable y el horario. */}
-        {gestion?.id === id && gestion.accion === 'autorizar' && <Autorizar base={base} token={token} solicitud={solicitud} cerrar={cerrar}
-          guardar={(datos) => resolver(id, 'autorizar', { ...(!institucional && { envejeciente_id: campo(datos, 'envejeciente') }),
-            participante_id: campo(datos, 'participante'), fecha: campo(datos, 'fecha'), hora: campo(datos, 'hora') })} />}
-        {gestion?.id === id && gestion.accion === 'rechazar' && <Formulario titulo="Rechazar solicitud" accion="Confirmar rechazo"
-          cancelar={cerrar} disabled={!enLinea} campos={[{ name: 'motivo', label: 'Motivo del rechazo', type: 'textarea', min: 3, max: 300 }]}
+  if (gestion) {
+    const { solicitud, accion } = gestion
+    const id = solicitud.solicitud_visita_id
+    return <section className="grid min-w-0 grid-cols-1 gap-4" aria-label="Bandeja interna de solicitudes">
+      {accion === 'autorizar'
+        // La API rechaza `envejeciente_id` en una solicitud institucional: solo viajan el responsable y el horario.
+        ? <Autorizar base={base} token={token} solicitud={solicitud} cerrar={cerrar}
+          guardar={(datos) => resolver(id, 'autorizar', { ...(solicitud.tipo_visita !== 'institucional' && { envejeciente_id: campo(datos, 'envejeciente') }),
+            participante_id: campo(datos, 'participante'), fecha: campo(datos, 'fecha'), hora: campo(datos, 'hora') })} />
+        : <Formulario variante="pagina" titulo="Rechazar solicitud" contexto={<ContextoSolicitud item={solicitud} />} accion="Confirmar rechazo" peligro
+          cancelar={cerrar} disabled={!enLinea} exito=""
+          campos={[{ name: 'motivo', label: 'Motivo del rechazo', type: 'textarea', min: 3, max: 300, placeholder: 'Ej.: El horario coincide con su cita médica.', hint: 'La persona que la pidió verá este motivo.' }]}
           enviar={(datos) => resolver(id, 'rechazar', { motivo: campo(datos, 'motivo') })} />}
-      </Card>
-    })}
-    {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages}
-      cambiar={(pagina) => { cerrar(); listado.cambiar(pagina) }} />}
+    </section>
+  }
+  return <section className="grid min-w-0 grid-cols-1 gap-4" aria-label="Bandeja interna de solicitudes">
+    <div className="flex flex-wrap gap-2" role="group" aria-label="Estado de la solicitud">
+      {[{ value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, label]) => ({ value, label: `${label}s` }))].map((estado) =>
+        <Chip key={estado.value} active={filtro === estado.value} onClick={() => { setFiltro(estado.value); avisar('') }}>{estado.label}</Chip>)}
+    </div>
+    {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+    <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'Sin solicitudes en este estado.' : undefined} />
+    {!!listado.datos?.data.length && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {listado.datos.data.map((solicitud) => <TarjetaSolicitud key={solicitud.solicitud_visita_id} item={solicitud}
+        acciones={solicitud.estado === 'pendiente' && <AccionesSolicitud>
+          <Button fullWidth variant="outline" disabled={!enLinea} onClick={() => setGestion({ solicitud, accion: 'rechazar' })}>Rechazar</Button>
+          <Button fullWidth disabled={!enLinea} onClick={() => setGestion({ solicitud, accion: 'autorizar' })}>Autorizar</Button>
+        </AccionesSolicitud>} />)}
+    </div>}
+    {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
   </section>
 }

@@ -98,10 +98,12 @@ async function abrirAgenda(page: Page, alta?: (cuerpo: unknown) => void) {
 
 test('la agenda abre en «Hoy y próximas» y los demás períodos envían filtros y orden válidos', async ({ page }) => {
   const consultas = await abrirAgenda(page)
-  const ultima = () => Object.fromEntries(consultas.at(-1) ?? [])
+  // Además del listado hay consultas de apoyo (semana, atrasadas y cifras) con otros límites: el listado es el de 20 por página.
+  const ultima = () => Object.fromEntries(consultas.filter((consulta) => consulta.get('limit') === '20').at(-1) ?? [])
   await expect.poll(() => ultima()['filter[desde]']).toBe(diaRD())
   expect(ultima()).toEqual({ page: '1', limit: '20', 'filter[desde]': diaRD() })
   await expect(page.getByText('No hay tareas de hoy en adelante con estos filtros.', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeDisabled()
 
   const periodo = page.getByRole('combobox', { name: /^Período/ })
@@ -121,14 +123,39 @@ test('la agenda abre en «Hoy y próximas» y los demás períodos envían filtr
   await expect.poll(() => ultima()['filter[desde]']).toBe(diaRD())
 })
 
+test('elegir un día de la semana equivale a «Un día» y volver a tocarlo regresa a «Hoy y próximas»', async ({ page }) => {
+  const consultas = await abrirAgenda(page)
+  const ultima = () => Object.fromEntries(consultas.filter((consulta) => consulta.get('limit') === '20').at(-1) ?? [])
+  const semana = () => Object.fromEntries(consultas.filter((consulta) => consulta.get('limit') === '100').at(-1) ?? [])
+  const hoy = page.getByRole('button', { name: /, hoy/ })
+  await expect(hoy).toHaveAttribute('aria-pressed', 'false')
+  await hoy.click()
+  await expect(hoy).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => ultima()['filter[hasta]']).toBe(diaRD())
+  expect(ultima()['filter[desde]']).toBe(diaRD())
+  await page.getByRole('button', { name: 'Filtros, 1 activo' }).click()
+  await expect(page.getByRole('combobox', { name: /^Período/ })).toHaveValue('dia')
+  await page.getByRole('button', { name: 'Listo' }).click()
+  await hoy.click()
+  await expect.poll(() => ultima()['filter[hasta]']).toBeUndefined()
+  expect(ultima()['filter[desde]']).toBe(diaRD())
+  // Las flechas cambian la semana que se consulta para marcar los días con tareas.
+  const antes = semana()['filter[desde]']
+  await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await expect.poll(() => semana()['filter[desde]']).not.toBe(antes)
+  expect(semana()['filter[hasta]']! > semana()['filter[desde]']!).toBe(true)
+})
+
 test('si el alta de una tarea no recibe respuesta, se pide revisar la agenda antes de reintentar', async ({ page }) => {
   let alta: unknown
   await abrirAgenda(page, (cuerpo) => { alta = cuerpo })
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
   await page.getByLabel(/^Título de la tarea/).fill('Tomar la presión')
-  await page.getByRole('combobox', { name: /^Prioridad/ }).selectOption('2')
   await page.getByRole('combobox', { name: /^Adulto mayor/ }).selectOption(adultoId)
   await page.getByRole('combobox', { name: /^Cuidador asignado/ }).selectOption('12')
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('radio', { name: 'Media' }).check()
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByRole('button', { name: 'Crear tarea' }).click()
   await expect(page.getByText('No se pudo confirmar si la tarea se guardó.', { exact: false })).toBeVisible()
   await expect(page.getByText('comprueba si aparece en la agenda antes de volver a crearla', { exact: false })).toBeVisible()

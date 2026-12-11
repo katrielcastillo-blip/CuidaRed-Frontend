@@ -179,9 +179,11 @@ test('CU-N19 · El coordinador abre una alerta pendiente desde Inicio, la pone e
   expect(posts(/\/resolver$/).map((l) => l.cuerpo)).toEqual([{ accion_tomada: nota }])
   expect(posts(/./).map((l) => l.ruta.split('/').at(-1))).toEqual(['en-atencion', 'resolver'])
 
+  // Rediseño: el detalle es una pantalla secundaria; Volver lleva a la bandeja y desde ahí a Inicio.
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.getByRole('region', { name: 'Listado de alertas' })).toBeVisible()
   // De vuelta en Inicio, la alerta resuelta ya no figura entre las pendientes y el contador baja.
-  const volver = page.getByRole('link', { name: 'Inicio', exact: true })
-  await volver.click()
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click()
   await expect(page).toHaveURL(`${raiz}/cuenta`)
   await expect(filas).toHaveCount(1)
   await expect(filas).toContainText('Pedro Ejemplo')
@@ -228,6 +230,8 @@ test('CU-N20 · La campana muestra los avisos sin leer; al abrirlos se llega a c
   await expect(page).toHaveURL(`${raiz}/alertas?alerta=${alertas[0]!.alerta_envejeciente_id}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Riesgo alto' })).toBeVisible()
   await expect(page.getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
+  // El detalle es una pantalla secundaria (sin campana): se vuelve a la bandeja para ver el contador.
+  await page.getByRole('link', { name: 'Volver' }).click()
   await expect(campana).toHaveAccessibleName('Notificaciones, 1 sin leer')
   expect(posts(/\/leer$/).map((l) => l.ruta)).toEqual([`/notificaciones-alerta/${avisos[0]!.notificacion_id}/leer`])
 
@@ -239,6 +243,7 @@ test('CU-N20 · La campana muestra los avisos sin leer; al abrirlos se llega a c
   await expect(page).toHaveURL(`${raiz}/alertas?alerta=${alertas[1]!.alerta_envejeciente_id}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Seguimiento familiar' })).toBeVisible()
   await expect(page.getByText('Lleva 16 días sin recibir una visita.')).toBeVisible()
+  await page.getByRole('link', { name: 'Volver' }).click()
   await expect(campana).toHaveAccessibleName('Notificaciones')
   expect(posts(/\/leer$/).map((l) => l.ruta.split('/').at(-2))).toEqual([avisos[0]!.notificacion_id, avisos[1]!.notificacion_id])
   expect(avisos.map((a) => a.estado)).toEqual(['leida', 'leida', 'leida'])
@@ -339,13 +344,15 @@ async function montarAgenda(page: Page, cuenta: CuentaSim, tareas: Tarea[]) {
     return r.fallback()
   })
   /** Última consulta al listado, como objeto. */
-  const ultimaConsulta = () => Object.fromEntries(llamadas.filter((l) => l.metodo === 'GET' && l.ruta === '/tareas').at(-1)?.consulta ?? [])
+  // Además del listado (20 por página) la pantalla hace consultas de apoyo (semana, atrasadas, cifras) con otro límite.
+  const ultimaConsulta = () => Object.fromEntries(llamadas.filter((l) => l.metodo === 'GET' && l.ruta === '/tareas' && l.consulta.get('limit') === '20').at(-1)?.consulta ?? [])
   return { llamadas, ultimaConsulta }
 }
 
-/** Tarjetas del listado (no cuenta las opciones del filtro de estado, que repiten esos textos). */
-const cartas = (page: Page) => page.locator('h3.font-bold').locator('xpath=ancestor::*[contains(@class,"bg-bg")][1]')
-const tarjetasDeTareas = (page: Page) => page.getByRole('button', { name: /^Ver detalle:/ })
+/** Filas de tareas de todas las listas de la agenda (atrasadas, del día y por fecha). */
+const filas = (page: Page) => page.locator('main ul[aria-label] > li')
+const abrirFiltros = async (page: Page) => page.getByRole('button', { name: /^Filtros/ }).click()
+const cerrarFiltros = async (page: Page) => page.getByRole('button', { name: 'Listo' }).click()
 
 test('CU-N21 · El coordinador crea una tarea semanal que empieza hoy y la ve en «Hoy y próximas»', async ({ page }) => {
   const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Familia Rodríguez', tipo: 'familia', rol: 'coordinador',
@@ -362,18 +369,21 @@ test('CU-N21 · El coordinador crea una tarea semanal que empieza hoy y la ve en
   await page.goto(`${raiz}/cuenta`)
   await page.getByRole('link', { name: 'Ver agenda' }).click()
   await expect(page).toHaveURL(`${raiz}/agenda`)
-  await expect(page.getByRole('combobox', { name: /^Período/ })).toHaveValue('proximas')
+  await expect(page.getByRole('button', { name: 'Filtros', exact: true })).toBeVisible()
   await expect(page.getByText('No hay tareas de hoy en adelante con estos filtros.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
 
+  // Nueva tarea: paso 1 (adulto y cuidador), paso 2 (fecha y prioridad) y paso 3 (repetición).
   await page.getByLabel(/^Título de la tarea/).fill('Medir la presión arterial')
-  await page.getByRole('combobox', { name: /^Prioridad/ }).selectOption('2')
   await page.getByRole('combobox', { name: /^Adulto mayor/ }).selectOption(juana.envejeciente_id)
   await page.getByRole('combobox', { name: /^Cuidador asignado/ }).selectOption('12')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   await expect(page.getByLabel(/^Fecha programada/)).toHaveValue(hoy)
   await page.getByLabel(/^Hora \(opcional\)/).fill('08:00')
-  await page.getByText('Semanal', { exact: true }).click()
-  await page.getByText(NOMBRE_DIA[dia - 1]!, { exact: true }).click()
+  await page.getByRole('radio', { name: 'Media' }).check()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('radio', { name: 'Semanal' }).check()
+  await page.getByRole('checkbox', { name: NOMBRE_DIA[dia - 1]! }).check()
   await page.getByLabel(/^Se repite hasta/).fill(hasta)
   await expect(page.getByText(/Se crearán 3 tareas/)).toBeVisible()
   await page.getByRole('button', { name: 'Crear tarea' }).click()
@@ -389,20 +399,21 @@ test('CU-N21 · El coordinador crea una tarea semanal que empieza hoy y la ve en
   })
 
   // Al volver, el período por omisión «Hoy y próximas» lista las tres ocurrencias, desde hoy.
-  await page.getByRole('button', { name: 'Volver a la agenda' }).click()
-  await expect(page.getByRole('combobox', { name: /^Período/ })).toHaveValue('proximas')
-  await expect(tarjetasDeTareas(page)).toHaveCount(3)
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.getByRole('button', { name: 'Filtros', exact: true })).toBeVisible()
+  await expect(filas(page)).toHaveCount(3)
   await expect(page.getByRole('status').filter({ hasText: /^3 tareas$/ })).toBeVisible()
   expect(ultimaConsulta()['filter[desde]']).toBe(hoy)
   expect(ultimaConsulta()['filter[hasta]']).toBeUndefined()
-  const tarjetas = page.locator('h3', { hasText: 'Medir la presión arterial' })
-  await expect(tarjetas).toHaveCount(3)
-  const fechas = [hoy, diaRD(7), diaRD(14)].map((f) => f.split('-').reverse().join('/'))
-  for (const [i, fecha] of fechas.entries()) {
-    await expect(tarjetas.nth(i).locator('xpath=..').getByText(`${fecha} · 08:00 a.m.`, { exact: false })).toBeVisible()
+  // Cada ocurrencia va en su día (un encabezado por fecha) y a las 8:00 a. m.
+  await expect(page.getByRole('heading', { level: 4 })).toHaveCount(3)
+  await expect(page.getByRole('heading', { level: 4 }).first()).toContainText('Hoy')
+  for (let i = 0; i < 3; i++) {
+    await expect(filas(page).nth(i)).toContainText('Medir la presión arterial')
+    await expect(filas(page).nth(i)).toContainText('8:00')
   }
-  await expect(cartas(page).getByText('Repetitiva', { exact: true })).toHaveCount(3)
-  await expect(cartas(page).getByText('Pendiente', { exact: true })).toHaveCount(3)
+  await expect(filas(page).getByText('Repetitiva', { exact: true })).toHaveCount(3)
+  await expect(filas(page).getByText('Pendiente', { exact: true })).toHaveCount(3)
   expect(tareas.map((t) => t.fecha_programada)).toEqual([hoy, diaRD(7), diaRD(14)])
   await evidencia(page, 'CU-N21')
 })
@@ -423,10 +434,10 @@ test('CU-N22 · El cuidador completa una tarea de la agenda y deja de figurar co
   await page.getByRole('link', { name: 'Agenda', exact: true }).click()
   await expect(page).toHaveURL(`${raiz}/agenda`)
   await expect(page.getByRole('button', { name: 'Nueva tarea' })).toHaveCount(0)
-  await expect(tarjetasDeTareas(page)).toHaveCount(2)
+  await expect(filas(page)).toHaveCount(2)
 
   // Abre la tarea y la completa (no requiere evidencia).
-  await page.getByRole('button', { name: 'Ver detalle: Tomar la presión' }).click()
+  await page.getByRole('button', { name: /Tomar la presión/ }).click()
   await expect(page.getByRole('heading', { level: 2, name: 'Tomar la presión' })).toBeVisible()
   await expect(page.getByText('Pendiente', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Completar', exact: true }).click()
@@ -438,22 +449,25 @@ test('CU-N22 · El cuidador completa una tarea de la agenda y deja de figurar co
   await expect(page.getByRole('button', { name: 'Iniciar', exact: true })).toHaveCount(0)
 
   // En el listado, el filtro «Pendiente» ya no la incluye; sin filtro figura como completada.
-  await page.getByRole('button', { name: 'Volver a la agenda' }).click()
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await abrirFiltros(page)
   await page.getByRole('combobox', { name: /^Estado/ }).selectOption('pendiente')
   await expect.poll(() => ultimaConsulta()['filter[estado]']).toBe('pendiente')
-  await expect(tarjetasDeTareas(page)).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Ver detalle: Caminata asistida' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ver detalle: Tomar la presión' })).toHaveCount(0)
+  await cerrarFiltros(page)
+  await expect(filas(page)).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Caminata asistida/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Tomar la presión/ })).toHaveCount(0)
   await expect(page.getByRole('status').filter({ hasText: /^1 tarea$/ })).toBeVisible()
 
+  await abrirFiltros(page)
   await page.getByRole('combobox', { name: /^Estado/ }).selectOption('')
-  await expect(tarjetasDeTareas(page)).toHaveCount(2)
-  const tarjetaHecha = page.locator('h3', { hasText: 'Tomar la presión' }).locator('xpath=ancestor::*[contains(@class,"bg-bg")][1]')
-  await expect(tarjetaHecha.getByText('Completada', { exact: true })).toBeVisible()
+  await cerrarFiltros(page)
+  await expect(filas(page)).toHaveCount(2)
+  await expect(filas(page).filter({ hasText: 'Tomar la presión' }).getByText('Completada', { exact: true })).toBeVisible()
   expect(tareas.map((t) => t.estado)).toEqual(['completada', 'pendiente'])
-  await expect(cartas(page).getByText('Pendiente', { exact: true })).toHaveCount(1)
-  // La barra inferior es fija: se sube la lista para que no tape las etiquetas de las tarjetas en la captura.
-  await cartas(page).first().evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  await expect(filas(page).getByText('Pendiente', { exact: true })).toHaveCount(1)
+  // La barra inferior es fija: se sube la lista para que no tape las etiquetas de las filas en la captura.
+  await filas(page).first().evaluate((el) => el.scrollIntoView({ block: 'start' }))
   await evidencia(page, 'CU-N22', false)
 })
 
@@ -476,34 +490,39 @@ test('CU-N23 · «Días anteriores» muestra las tareas vencidas de la más reci
   await iniciarSesion(page, sim.correo)
   await page.goto(`${raiz}/agenda`)
   await expect(page.getByRole('heading', { name: 'Agenda de cuidado' })).toBeVisible()
-  // Por omisión solo hay tareas de hoy en adelante, con la pista de dónde están las vencidas.
-  await expect(tarjetasDeTareas(page)).toHaveCount(2)
-  await expect(page.getByText('Las tareas vencidas sin completar están en «Días anteriores».')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Ver detalle: Control de glucosa' })).toHaveCount(0)
+  // Por omisión el listado es de hoy en adelante y las tareas abiertas de días anteriores salen arriba, en «Atrasadas».
+  const atrasadas = page.getByRole('list', { name: 'Tareas atrasadas' })
+  await expect(atrasadas.getByRole('listitem')).toHaveCount(3)
+  await expect(atrasadas.getByRole('button', { name: /Control de glucosa/ })).toBeVisible()
+  await expect(atrasadas.getByText('Atrasada hace 3 días')).toBeVisible()
+  await expect(atrasadas.getByRole('button', { name: /Cambio de sábanas/ })).toHaveCount(0)
+  await expect(filas(page)).toHaveCount(5)
+  expect(ultimaConsulta()['filter[hasta]']).toBeUndefined()
+  await abrirFiltros(page)
+  await expect(page.getByText('Las tareas atrasadas sin completar aparecen arriba, en «Atrasadas».')).toBeVisible()
 
   await page.getByRole('combobox', { name: /^Período/ }).selectOption('anteriores')
   await expect.poll(() => ultimaConsulta()['filter[hasta]']).toBe(ayer)
   expect(ultimaConsulta().sort).toBe('-fecha_programada,-hora_programada')
   expect(ultimaConsulta()['filter[desde]']).toBeUndefined()
   await expect(page.getByText('De la más reciente a la más antigua.')).toBeVisible()
-  await expect(tarjetasDeTareas(page)).toHaveCount(4)
+  await cerrarFiltros(page)
+  await expect(filas(page)).toHaveCount(4)
   await expect(page.getByRole('status').filter({ hasText: /^4 tareas$/ })).toBeVisible()
 
-  // Orden: ayer 14:00, ayer 09:00, hace 3 días y hace 8 días.
-  const nombres = await tarjetasDeTareas(page).evaluateAll((botones) => botones.map((boton) => boton.getAttribute('aria-label')))
-  expect(nombres).toEqual([
-    'Ver detalle: Revisar la medicación', 'Ver detalle: Curación de la herida', 'Ver detalle: Control de glucosa', 'Ver detalle: Cambio de sábanas',
-  ])
-  const fechas = await page.locator('h3.font-bold').locator('xpath=following-sibling::p[1]').allTextContents()
-  const esperadas = [[ayer, '02:00 p.m.'], [ayer, '09:00 a.m.'], [diaRD(-3), '08:00 a.m.'], [diaRD(-8), 'Sin hora fija']]
-    .map(([fecha, hora]) => `${fecha!.split('-').reverse().join('/')} · ${hora}`)
-  expect(fechas).toEqual(esperadas)
+  // Orden: ayer 14:00, ayer 09:00, hace 3 días y hace 8 días (con su hora, o «Sin hora fija»).
+  const textos = await filas(page).allInnerTexts()
+  const titulos = ['Revisar la medicación', 'Curación de la herida', 'Control de glucosa', 'Cambio de sábanas']
+  expect(textos.map((texto) => titulos.find((titulo) => texto.includes(titulo)))).toEqual(titulos)
+  for (const [i, hora] of ['2:00', '9:00', '8:00', 'Sin hora fija'].entries()) expect(textos[i]).toContain(hora)
+  await expect(page.getByRole('heading', { level: 4 })).toHaveCount(3)
+  await expect(page.getByRole('heading', { level: 4 }).first()).toContainText('Ayer')
 
-  // Las vencidas sin completar llevan la marca «Vencida»; la ya completada, no.
-  await expect(cartas(page).getByText('Vencida', { exact: true })).toHaveCount(3)
-  await expect(cartas(page).getByText('Completada', { exact: true })).toHaveCount(1)
-  await expect(page.getByRole('button', { name: 'Ver detalle: Tomar la presión' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Ver detalle: Terapia física' })).toHaveCount(0)
+  // Las abiertas llevan «Atrasada»; la ya completada, no.
+  await expect(filas(page).getByText(/^Atrasada/)).toHaveCount(3)
+  await expect(filas(page).getByText('Completada', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: /Tomar la presión/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Terapia física/ })).toHaveCount(0)
   await evidencia(page, 'CU-N23')
 })
 

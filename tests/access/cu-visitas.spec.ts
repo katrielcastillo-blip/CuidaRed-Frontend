@@ -85,26 +85,32 @@ test('CU-N13 · El coordinador programa una visita para mañana, asigna a una cu
 
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas`)
-  await expect(page.getByRole('heading', { name: 'Mis visitas' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Visitas', level: 2 })).toBeVisible()
   await expect(page.getByText('No hay visitas en este período.')).toBeVisible()
 
   // Programa la visita: fecha de mañana, horario, motivo, la persona mayor y la cuidadora responsable.
   await page.getByRole('button', { name: 'Programar visita', exact: true }).click()
-  await page.getByLabel(/^Fecha de la visita/).fill(manana)
-  await page.getByLabel(/^Hora de inicio/).fill('14:00')
-  await page.getByLabel(/^Hora de fin/).fill('15:30')
+  await page.getByLabel(/^Fecha/).fill(manana)
+  await page.getByLabel(/^Desde/).fill('14:00')
+  await page.getByLabel(/^Hasta/).fill('15:30')
   await page.getByLabel(/^Motivo de la visita/).fill('Control mensual de bienestar')
   await page.getByLabel(/^Notas/).fill('Llevar la tensión arterial anotada.')
   const guardar = page.getByRole('button', { name: 'Guardar visita pendiente', exact: true })
   await expect(guardar).toBeDisabled()
+  // Los adultos y los responsables se eligen en una hoja («Añadir») y quedan como fichas.
+  await page.getByRole('button', { name: /^Añadir.*adultos de la visita/i }).click()
   await page.getByRole('checkbox', { name: 'Juana Prueba' }).check()
+  await page.getByRole('button', { name: 'Listo' }).click()
   await expect(guardar).toBeDisabled()
   // Solo se ofrecen como responsables quienes pueden registrar: la cuidadora con perfil y el voluntario.
+  await page.getByRole('button', { name: /^Añadir.*responsables/i }).click()
+  await expect(page.getByRole('checkbox', { name: 'Marcos Peña' })).toBeVisible()
   await page.getByRole('checkbox', { name: 'Patricia Reyes' }).check()
+  await page.getByRole('button', { name: 'Listo' }).click()
   await expect(guardar).toBeEnabled()
   await guardar.click()
 
-  await expect(page.getByRole('heading', { name: 'Detalle de visita' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByText('Visita programada y pendiente de autorización.')).toBeVisible()
   expect(alta).toEqual({ fecha: manana, hora_programada: '14:00', hora_fin_programada: '15:30', autorizar: false,
     razon: 'Control mensual de bienestar', notas: 'Llevar la tensión arterial anotada.', envejeciente_ids: [adultoId], participante_ids: [patriciaId] })
@@ -114,20 +120,21 @@ test('CU-N13 · El coordinador programa una visita para mañana, asigna a una cu
   await expect(page.getByText(ddmmaaaa(manana), { exact: true })).toBeVisible()
 
   // En el listado «Próximas» aparece con la fecha, la hora y la persona mayor.
-  await page.getByRole('button', { name: 'Volver a visitas' }).click()
-  await expect(page.getByRole('tab', { name: 'Próximas' })).toHaveAttribute('aria-selected', 'true')
-  const tarjeta = page.getByRole('button', { name: 'Ver más: Control mensual de bienestar · Juana Prueba' })
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.getByRole('button', { name: 'Próximas' })).toHaveAttribute('aria-pressed', 'true')
+  const tarjeta = page.getByRole('button', { name: /Control mensual de bienestar.*Juana Prueba/ })
   await expect(tarjeta).toBeVisible()
-  await expect(page.getByText(`02:00 p.m. · ${ddmmaaaa(manana)}`)).toBeVisible()
+  await expect(tarjeta).toContainText('2:00')
+  await expect(tarjeta).toContainText('p. m.')
   await expect(page.getByText('Pendiente de autorización', { exact: true })).toBeVisible()
-  await expect(page.getByLabel('Resumen de visitas').getByText('Visitas próximas')).toBeVisible()
+  await expect(page.getByText(/1 próxima/)).toBeVisible()
 
   // Y en el calendario de ese día aparece con el horario y quién la hará.
   await page.getByRole('button', { name: 'Calendario de visitas' }).click()
   await page.getByLabel('Fecha del calendario').fill(manana)
   const calendario = page.getByRole('region', { name: 'Calendario de disponibilidad' })
   await expect(calendario.getByRole('heading', { name: `Visitas del ${ddmmaaaa(manana)}` })).toBeVisible()
-  await expect(calendario).toContainText('02:00 p.m. – 03:30 p.m.')
+  await expect(calendario).toContainText('2:00 p. m. – 3:30 p. m.')
   await expect(calendario).toContainText('Patricia Reyes')
   await expect(calendario).toContainText('Por autorizar')
   await evidencia(page, info, 'CU-N13')
@@ -183,8 +190,8 @@ test('CU-N14 · La cuidadora inicia y registra una visita en línea con observac
 
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas`)
-  await page.getByRole('button', { name: /Ver más: Control mensual de bienestar/ }).click()
-  await expect(page.getByRole('heading', { name: 'Detalle de visita' })).toBeVisible()
+  await page.getByRole('button', { name: /Control mensual de bienestar/ }).click()
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
   await expect(page.getByText('Programada', { exact: true })).toBeVisible()
 
   // 1. Inicia la visita (en línea: va directo al servidor, sin cola).
@@ -192,8 +199,20 @@ test('CU-N14 · La cuidadora inicia y registra una visita en línea con observac
   await expect(page.getByText('En curso', { exact: true })).toBeVisible()
   expect(llamadas.iniciar).toEqual([{}])
 
-  // 2. Adjunta una foto pequeña como evidencia.
-  await page.getByRole('button', { name: 'Adjuntar evidencia' }).click()
+  // 2. Abre «Registrar visita» y anota el estado de la persona, la observación y los aspectos verificados.
+  // Las fichas son radios y casillas nativas que cubren toda la tarjeta: se marcan por su nombre accesible.
+  await page.getByRole('button', { name: 'Registrar realización', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Registrar visita', exact: true, level: 1 })).toBeVisible()
+  const registro = page.getByRole('form', { name: 'Registrar realización' })
+  const observacion = 'Se mostró animada, almorzó completo y tomó sus medicamentos.'
+  await registro.getByRole('radio', { name: 'Estable' }).check()
+  await registro.getByLabel(/Observación de Juana Prueba/).fill(observacion)
+  await registro.getByRole('checkbox', { name: 'Alimentación adecuada' }).check()
+  await registro.getByRole('checkbox', { name: 'Toma de medicamentos' }).check()
+
+  // 3. En la misma pantalla (Figma «Registrar visita»), adjunta una foto pequeña. La carga tiene su propio formulario,
+  // entre los aspectos y el botón de registrar: subirla no envía el registro ni borra lo ya anotado.
+  await page.getByRole('button', { name: 'Adjuntar foto o archivo' }).click()
   const formulario = page.getByRole('form', { name: 'Adjuntar evidencia privada' })
   await formulario.locator('input[type="file"]').setInputFiles({ name: 'foto-visita.png', mimeType: 'image/png', buffer: FOTO_PEQUENA })
   await formulario.getByRole('button', { name: 'Adjuntar archivo' }).click()
@@ -204,19 +223,22 @@ test('CU-N14 · La cuidadora inicia y registra una visita en línea con observac
   expect(llamadas.storage).toBe(1)
   expect(llamadas.evidencia).toEqual([{ nombre_archivo: 'foto-visita.png', tipo_mime: 'image/png', tamano_bytes: FOTO_PEQUENA.length,
     ruta: `visitas/${visitaId}/foto-visita.png` }])
+  expect(llamadas.registrar).toHaveLength(0)
+  await expect(registro.getByRole('radio', { name: 'Estable' })).toBeChecked()
+  await expect(registro.getByLabel(/Observación de Juana Prueba/)).toHaveValue(observacion)
+  await expect(registro.getByRole('checkbox', { name: 'Alimentación adecuada' })).toBeChecked()
+  await expect(registro.getByRole('checkbox', { name: 'Toma de medicamentos' })).toBeChecked()
 
-  // 3. Registra la realización con el estado de la persona, la observación y los aspectos verificados.
-  await page.getByRole('button', { name: 'Registrar realización', exact: true }).click()
-  await page.getByText('Estable', { exact: true }).click()
-  await page.getByLabel(/Observación de Juana Prueba/).fill('Se mostró animada, almorzó completo y tomó sus medicamentos.')
-  await page.getByText('Alimentación adecuada', { exact: true }).click()
-  await page.getByText('Toma de medicamentos', { exact: true }).click()
+  // 4. «Registrar visita» (fuera del formulario, unido con el atributo `form`) envía el registro.
   await page.getByRole('button', { name: 'Registrar visita', exact: true }).click()
 
-  // 4. La visita queda completada, con la observación y la evidencia.
+  // 5. La visita queda completada, con la observación y la evidencia.
   await expect(page.getByText('Completada', { exact: true })).toBeVisible()
   await expect(page.getByText('Se mostró animada, almorzó completo y tomó sus medicamentos.')).toBeVisible()
-  await expect(page.getByText(/Aspectos verificados: Alimentación adecuada, Toma de medicamentos/)).toBeVisible()
+  const aspectos = page.getByRole('list', { name: 'Aspectos verificados' })
+  await expect(aspectos.getByText('Alimentación adecuada')).toBeVisible()
+  await expect(aspectos.getByText('Toma de medicamentos')).toBeVisible()
+  await expect(page.getByText('Estado observado')).toBeVisible()
   await expect(page.getByText('foto-visita.png', { exact: true })).toBeVisible()
   expect(llamadas.registrar).toEqual([{
     detalles: [{ envejeciente_id: adultoId, estado_general: 'estable', observacion: 'Se mostró animada, almorzó completo y tomó sus medicamentos.' }],
@@ -265,15 +287,18 @@ test('CU-N15 · La cuidadora registra una visita sin conexión, ve la captura pe
     await page.getByRole('button', { name: 'Iniciar visita', exact: true }).click()
     await expect(page.getByText(/1 pendiente\(s\) en esta cuenta/)).toBeVisible()
     await page.getByRole('button', { name: 'Registrar realización', exact: true }).click()
-    await page.getByText('Requiere atención', { exact: true }).click()
+    await page.getByRole('radio', { name: 'Requiere atención' }).check()
     await page.getByLabel(/Observación de Juana Prueba/).fill('Dice tener poco apetito; se avisó a la familia.')
-    await page.getByText('Estado de ánimo', { exact: true }).click()
+    await page.getByRole('checkbox', { name: 'Estado de ánimo' }).check()
     await page.getByRole('button', { name: 'Registrar visita', exact: true }).click()
     await expect(page.getByText(/2 pendiente\(s\) en esta cuenta/)).toBeVisible()
     expect(operaciones).toHaveLength(0)
     expect(await capturasGuardadas(page)).toHaveLength(2)
 
-    // «Conexión y sincronización» muestra lo pendiente y que no hay red.
+    // «Conexión y sincronización» muestra lo pendiente y que no hay red. El detalle es una pantalla secundaria (en el
+    // teléfono, solo volver y título): se vuelve al listado de Visitas, cuya barra superior tiene el acceso.
+    await page.getByRole('banner').getByRole('link', { name: 'Volver' }).click()
+    await expect(page.getByRole('heading', { name: 'Visitas', level: 2 })).toBeVisible()
     await page.getByRole('banner').getByRole('link', { name: 'Conexión y sincronización: sin conexión' }).click()
     await expect(page).toHaveURL(`${ruta}/conexion`)
     await expect(page.getByRole('heading', { level: 2, name: 'Sin conexión' })).toBeVisible()
@@ -373,11 +398,10 @@ test('CU-N16 · Se registra una necesidad desde el expediente con tipo, priorida
   const formulario = page.getByRole('form', { name: 'Registrar necesidad' })
   // Desde el expediente el adulto ya está elegido: no se vuelve a preguntar.
   await expect(formulario.getByLabel('Adulto mayor')).toHaveCount(0)
-  await formulario.getByLabel('Categoría de la necesidad').selectOption({ label: 'Medicamentos' })
-  await formulario.getByLabel('Necesidad del catálogo').selectOption({ label: 'Medicamentos (general)' })
-  await formulario.getByRole('combobox', { name: /^Prioridad/ }).selectOption({ label: 'Alta' })
+  await formulario.getByRole('radio', { name: 'Medicamentos' }).check()
+  await formulario.getByRole('combobox', { name: /^Necesidad/ }).selectOption({ label: 'Medicamentos (general)' })
+  await formulario.getByRole('radio', { name: 'Alta' }).check()
   await formulario.getByLabel('Descripción').fill('Se terminó la pastilla de la presión; hay que comprarla esta semana.')
-  await formulario.getByText('Datos opcionales', { exact: true }).click()
   await formulario.getByRole('combobox', { name: 'Responsable (opcional)', exact: true }).selectOption({ label: 'Mariana Reyes' })
   await formulario.getByRole('button', { name: 'Registrar necesidad' }).click()
 
@@ -393,7 +417,7 @@ test('CU-N16 · Se registra una necesidad desde el expediente con tipo, priorida
   await page.goto(`${ruta}/necesidades`)
   const tarjeta = page.getByRole('button', { name: /Ver necesidad: Medicamentos \(general\), Juana Prueba/ })
   await expect(tarjeta).toBeVisible()
-  await expect(page.getByText('Prioridad Alta', { exact: true })).toBeVisible()
+  await expect(page.getByText('Prioridad alta', { exact: true })).toBeVisible()
   await expect(page.getByRole('listitem').getByText('Pendiente', { exact: true })).toBeVisible()
   await tarjeta.click()
   await expect(page.getByText('Se terminó la pastilla de la presión; hay que comprarla esta semana.')).toBeVisible()
@@ -443,7 +467,7 @@ test('CU-N17 · Se marca una necesidad como resuelta desde la pestaña Necesidad
   await page.getByRole('tab', { name: 'Necesidades', exact: true }).click()
   await page.getByRole('button', { name: /Ver necesidad: Medicamentos \(general\)/ }).click()
   await page.getByRole('button', { name: 'Cambiar estado' }).click()
-  await page.getByLabel('Nuevo estado').selectOption({ label: 'Resuelta' })
+  await page.getByRole('radio', { name: 'Resuelta' }).check()
   // Cerrar una necesidad exige explicar el motivo.
   await page.getByRole('button', { name: 'Confirmar estado' }).click()
   expect(cierres).toHaveLength(0)
@@ -462,7 +486,7 @@ test('CU-N17 · Se marca una necesidad como resuelta desde la pestaña Necesidad
   await page.getByRole('button', { name: 'Volver a necesidades' }).click()
   await expect(page.getByRole('button', { name: /Ver necesidad: Despensa básica/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Ver necesidad: Medicamentos \(general\)/ })).toHaveCount(0)
-  await page.getByLabel('Estado de la necesidad').selectOption({ label: 'Resuelta' })
+  await page.getByRole('group', { name: 'Estado de la necesidad' }).getByRole('button', { name: 'Resueltas' }).click()
   await expect(page.getByRole('button', { name: /Ver necesidad: Medicamentos \(general\)/ })).toBeVisible()
   await expect(page.getByRole('button', { name: /Ver necesidad: Despensa básica/ })).toHaveCount(0)
   await expect(indicadores).toContainText('1 abierta')
@@ -509,8 +533,8 @@ test('CU-N18 · El coordinador autoriza la solicitud de visita de un familiar el
 
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/solicitudes-visita`)
-  await expect(page.getByRole('heading', { name: 'Juana Prueba', level: 2 })).toBeVisible()
-  await expect(page.getByText('Solicitante · Ana Prueba')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Juana Prueba', level: 3 })).toBeVisible()
+  await expect(page.getByText('Solicita · Ana Prueba')).toBeVisible()
   await expect(page.locator('span').filter({ hasText: /^Pendiente$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Autorizar', exact: true }).click()
   // La solicitud es de un familiar (no institucional): hay que elegir el expediente y quién la atenderá.
@@ -526,15 +550,17 @@ test('CU-N18 · El coordinador autoriza la solicitud de visita de un familiar el
   expect(autorizacion).toEqual({ envejeciente_id: adultoId, participante_id: patriciaId, fecha, hora: '09:00' })
   await expect(page.locator('span').filter({ hasText: /^Autorizada$/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Autorizar', exact: true })).toHaveCount(0)
-  await page.getByLabel('Estado de la solicitud').selectOption({ label: 'Pendiente' })
+  await page.getByRole('button', { name: 'Pendientes' }).click()
   await expect(page.getByText('Sin solicitudes en este estado.')).toBeVisible()
-  await page.getByLabel('Estado de la solicitud').selectOption({ label: 'Autorizada' })
-  await expect(page.getByRole('heading', { name: 'Juana Prueba', level: 2 })).toBeVisible()
+  await page.getByRole('button', { name: 'Autorizadas' }).click()
+  await expect(page.getByRole('heading', { name: 'Juana Prueba', level: 3 })).toBeVisible()
 
   // La visita ya está programada: el coordinador la ve en Visitas > Próximas con la fecha propuesta.
   await page.goto(`${ruta}/visitas`)
-  await page.getByRole('tab', { name: 'Próximas' }).click()
-  await expect(page.getByRole('button', { name: 'Ver más: Visita de su hija · Juana Prueba' })).toBeVisible()
-  await expect(page.getByText(`09:00 a.m. · ${ddmmaaaa(fecha)}`)).toBeVisible()
+  await page.getByRole('button', { name: 'Próximas' }).click()
+  const proxima = page.getByRole('button', { name: /Visita de su hija.*Juana Prueba.*Programada/ })
+  await expect(proxima).toBeVisible()
+  await expect(proxima).toContainText('9:00')
+  await expect(proxima).toContainText('a. m.')
   await evidencia(page, info, 'CU-N18')
 })

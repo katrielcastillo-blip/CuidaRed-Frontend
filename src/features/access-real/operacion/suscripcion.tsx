@@ -3,16 +3,18 @@
  * Módulo: access-real · ID08, RF-20.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Check, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Badge, Button, ChoicePills, Sheet, type Tone } from '@/components/ui'
+import { Aviso, Badge, Button, ButtonLink, ChoicePills, Icono, Sheet, type Tone } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { ETIQUETA_FUNCIONALIDAD } from '@/domain/planes'
+import type { Suscripcion, UsoCuenta } from '../api/cuentas'
 import { cancelarRenovacion, cambiarPlan, iniciarCheckoutSuscripcion, rutaSuscripcion, solicitarCotizacion, type CotizacionSuscripcion, type GestionSuscripcion, type OfertaSuscripcion, type PagoSuscripcion, type PlanCatalogoSuscripcion } from '../api/suscripcion'
 import { ApiError, type CuentaMe } from '../client'
 import { suscripcionTexto } from '../cuentas-datos'
 import { mensajeDeError } from '../errores'
-import { Estado, Paginador, useConexionReal, useDatos, usePagina } from './controles'
+import { Estado, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 
 const formatearFecha = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
 const fecha = (valor: string) => formatearFecha.format(new Date(valor))
@@ -23,14 +25,16 @@ function monto(unidadesMenores: number, moneda: string) {
   const digitos = codigo === 'ISK' || codigo === 'UGX' ? 2 : (formato.resolvedOptions().maximumFractionDigits ?? 2)
   return formato.format(unidadesMenores / (10 ** digitos))
 }
-const periodo = (plan: Pick<OfertaSuscripcion, 'periodicidad'>) => plan.periodicidad === 'mensual' ? 'mes' : 'año'
+const periodo = (plan: Pick<OfertaSuscripcion, 'periodicidad'>) => plan.periodicidad === 'mensual' ? 'al mes' : 'al año'
 const capacidad = (limite: number | null, grupo: string) => limite === null ? `${grupo} sin límite` : `Hasta ${limite} ${grupo.toLowerCase()}`
 const CODIGO_AVANZADA = 'gestion_comunitaria_avanzada'
+const fechaLarga = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' })
+const fechaDia = new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', timeZone: 'America/Santo_Domingo' })
 
 function CuposCotizados({ limites, titulo = 'Cupos de la cotización' }: { limites: OfertaSuscripcion['limites']; titulo?: string }) {
-  return <div className="grid grid-cols-1 gap-1 rounded-sm border border-line-soft bg-surface p-3">
-    <p className="text-sm font-semibold text-ink wrap-anywhere">{titulo}</p>
-    <ul aria-label={titulo} className="grid grid-cols-1 gap-1 text-sm text-ink-2">
+  return <div className="grid grid-cols-1 gap-1 rounded-xl bg-surface p-3">
+    <p className="text-ayuda font-semibold text-ink wrap-anywhere">{titulo}</p>
+    <ul aria-label={titulo} className="grid grid-cols-1 gap-1 text-ayuda text-ink-2">
       <li>{capacidad(limites.envejecientes, 'Adultos mayores')}</li>
       <li>{capacidad(limites.usuarios, 'Integrantes del equipo')}</li>
       {limites.cuidadores !== undefined && <li>{capacidad(limites.cuidadores, 'Cuidadores')}</li>}
@@ -41,8 +45,8 @@ function CuposCotizados({ limites, titulo = 'Cupos de la cotización' }: { limit
 
 function DatoSuscripcion({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return <div className="grid grid-cols-1 min-w-0 gap-0.5">
-    <dt className="text-xs text-ink-2">{etiqueta}</dt>
-    <dd className="wrap-anywhere font-semibold text-ink">{valor}</dd>
+    <dt className="text-ayuda text-muted">{etiqueta}</dt>
+    <dd className="wrap-anywhere text-cuerpo font-semibold text-ink">{valor}</dd>
   </div>
 }
 
@@ -66,8 +70,8 @@ const estadoCotizacion: Record<Exclude<CotizacionSuscripcion['estado'], 'sin_cot
   cotizada: { texto: 'Cotización disponible', tono: 'success' },
 }
 
-const TARJETA = 'grid grid-cols-1 min-w-0 gap-3 rounded-md border border-line-soft bg-surface p-4 sm:p-5'
-const TITULO = 'text-lg font-semibold text-ink'
+const TARJETA = 'grid grid-cols-1 min-w-0 gap-3 rounded-2xl bg-surface p-4 shadow-1 sm:p-5'
+const TITULO = 'text-seccion text-ink'
 
 const CICLOS: { value: OfertaSuscripcion['periodicidad']; label: string }[] = [
   { value: 'mensual', label: 'Mensual' },
@@ -90,7 +94,24 @@ type OpcionesPlan = {
   avisoPlan?: AvisoPlan
   consultandoCotizaciones: boolean
   solicitar: (codigo: string) => void
-  accionesOferta: (oferta: OfertaSuscripcion) => ReactNode
+  accionesOferta: (oferta: OfertaSuscripcion, destacado: boolean) => ReactNode
+  /** Uso actual de la cuenta (GET /suscripcion): con él se avisa si un plan no alcanza y se sugiere el que sí. */
+  uso?: UsoCuenta
+  sugerido?: { codigo: string; texto: string }
+}
+
+const excede = (limites: PlanCatalogoSuscripcion['limites'], uso: UsoCuenta) =>
+  (limites.envejecientes !== null && uso.envejecientes > limites.envejecientes)
+  || (limites.usuarios !== null && uso.usuarios > limites.usuarios)
+  || (limites.familiares !== null && uso.familiares > limites.familiares)
+
+/** El primer plan del catálogo que cubre el uso actual, cuando otro plan ya no lo cubre; nunca se inventa una sugerencia. */
+function sugerir(planes: PlanCatalogoSuscripcion[], uso?: UsoCuenta) {
+  if (!uso || !planes.some((plan) => excede(plan.limites, uso))) return undefined
+  const plan = planes.find((item) => !excede(item.limites, uso))
+  if (!plan) return undefined
+  const adultos = planes.some((item) => item.limites.envejecientes !== null && uso.envejecientes > item.limites.envejecientes)
+  return { codigo: plan.codigo, texto: adultos ? `Sugerido para ${uso.envejecientes} ${uso.envejecientes === 1 ? 'adulto' : 'adultos'}` : 'Sugerido para tu uso actual' }
 }
 
 const beneficiosLegibles = {
@@ -100,7 +121,7 @@ const beneficiosLegibles = {
   reportes_avanzados: 'Análisis avanzado y exportación a Excel',
 }
 
-function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocupada, avisoPlan, consultandoCotizaciones, solicitar, accionesOferta }: OpcionesPlan & {
+function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocupada, avisoPlan, consultandoCotizaciones, solicitar, accionesOferta, uso, sugerido }: OpcionesPlan & {
   plan: PlanCatalogoSuscripcion
   tipo: CuentaMe['tipo']
 }) {
@@ -147,50 +168,54 @@ function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocup
   const titulo = `plan-${plan.codigo}`
   const varianteAviso = variantes.find(({ codigo }) => codigo === avisoPlan?.codigo)
 
-  return <article aria-labelledby={titulo} className="flex h-full min-w-0 flex-col gap-4 rounded-md border border-line-soft bg-surface p-4 sm:p-5">
+  const destacada = sugerido?.codigo === plan.codigo && !actual
+  const superaLimites = !!uso && !actual && excede(plan.limites, uso)
+
+  return <article aria-labelledby={titulo} className={cn('flex h-full min-w-0 flex-col gap-4 rounded-2xl bg-surface p-4 shadow-1 sm:p-5', destacada && 'border-2 border-blue-principal')}>
     <div className="grid grid-cols-1 min-w-0 gap-1.5">
+      {destacada && <p className="flex items-center gap-2 text-ayuda text-ink"><span className="size-2.5 flex-none rounded-full bg-teal" aria-hidden />{sugerido.texto}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id={titulo} className="wrap-anywhere text-lg font-semibold text-navy">{plan.nombre}</h3>
+        <h3 id={titulo} className="wrap-anywhere text-tarjeta font-semibold text-ink">{plan.nombre}</h3>
         {actual && <Badge tone="info">Plan actual</Badge>}
       </div>
-      {descripciones[plan.codigo] && <p className="text-sm text-ink-2 wrap-anywhere">{descripciones[plan.codigo]}</p>}
     </div>
-    <ul className="grid grid-cols-1 gap-2 text-sm text-ink">
+    <ChoicePills label="Periodicidad" options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
+    <div className="grid grid-cols-1 gap-1" aria-live="polite">
+      {pagoEnCurso && <div><Badge tone="warning">Pago iniciado</Badge></div>}
+      {cambioEnCurso && <div><Badge tone="warning">Cambio en curso</Badge></div>}
+      {estado && <div><Badge tone={estado.tono}>{estado.texto}</Badge></div>}
+      {precio === undefined
+        ? <p className="text-cuerpo font-semibold text-navy wrap-anywhere">{cotizacion?.estado === 'solicitada'
+          ? 'Verás el precio y los cupos cuando publiquen la cotización.'
+          : cotizado ? 'Precio y cupos por cotización' : 'Tarifa pendiente de publicación'}</p>
+        : <p className="wrap-anywhere"><span className="text-pantalla text-ink">{monto(precio, oferta?.moneda ?? cotizacion?.moneda ?? 'USD')}</span>{' '}<span className="text-ayuda text-muted">{periodo({ periodicidad })}</span></p>}
+      {!oferta && plan.precios_referencia && <p className="text-ayuda text-muted wrap-anywhere">Precio de referencia, pendiente de publicación.</p>}
+      {actual && actual.periodicidad !== periodicidad && <p className="text-ayuda text-muted wrap-anywhere">
+        Facturación actual: {actual.periodicidad}.
+      </p>}
+      {actual && oferta && !oferta.actual && !oferta.en_curso && actual.periodicidad === periodicidad && <p className="text-ayuda text-muted wrap-anywhere">
+        Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción.
+      </p>}
+    </div>
+    {descripciones[plan.codigo] && <p className="text-ayuda text-muted wrap-anywhere">{descripciones[plan.codigo]}</p>}
+    <ul className="grid grid-cols-1 gap-2 text-ayuda text-ink">
       {beneficios.map((beneficio) => <li key={beneficio} className="flex items-start gap-2">
-        <Check aria-hidden="true" size={16} className="mt-0.5 shrink-0 text-navy" />
+        <Icono nombre="check" tamano={18} className="mt-0.5 flex-none text-teal" />
         <span>{beneficio}</span>
       </li>)}
     </ul>
-    <div className="mt-auto grid gap-3 rounded-sm border border-line-soft bg-surface-2 p-3">
-      <ChoicePills label="Periodicidad" options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
-      <div className="grid grid-cols-1 gap-1" aria-live="polite">
-        {pagoEnCurso && <div><Badge tone="warning">Pago iniciado</Badge></div>}
-        {cambioEnCurso && <div><Badge tone="warning">Cambio en curso</Badge></div>}
-        {estado && <div><Badge tone={estado.tono}>{estado.texto}</Badge></div>}
-        {precio === undefined
-          ? <p className="text-sm font-semibold text-navy wrap-anywhere">{cotizacion?.estado === 'solicitada'
-            ? 'Verás el precio y los cupos cuando publiquen la cotización.'
-            : cotizado ? 'Precio y cupos por cotización' : 'Tarifa pendiente de publicación'}</p>
-          : <p className="wrap-anywhere text-lg font-bold text-navy">{monto(precio, oferta?.moneda ?? cotizacion?.moneda ?? 'USD')} por {periodo({ periodicidad })}</p>}
-        {!oferta && plan.precios_referencia && <p className="text-sm text-ink-2 wrap-anywhere">Precio de referencia, pendiente de publicación.</p>}
-        {actual && actual.periodicidad !== periodicidad && <p className="text-sm text-ink-2 wrap-anywhere">
-          Facturación actual: {actual.periodicidad}.
-        </p>}
-        {actual && oferta && !oferta.actual && !oferta.en_curso && actual.periodicidad === periodicidad && <p className="text-sm text-ink-2 wrap-anywhere">
-          Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción.
-        </p>}
-      </div>
-      {cupos && <CuposCotizados limites={cupos} titulo={oferta?.actual ? 'Cupos contratados' : pagoEnCurso ? 'Cupos del pago iniciado' : undefined} />}
-      {oferta && accionesOferta(oferta)}
-      {titular && !oferta && cotizacion?.estado === 'sin_cotizar' && <Button size="sm" variant="outline"
-        className="w-full sm:w-fit" loading={ocupada === `cotizacion:${cotizacion.codigo}`} disabled={!enLinea || !!ocupada || consultandoCotizaciones}
+    {cupos && <CuposCotizados limites={cupos} titulo={oferta?.actual ? 'Cupos contratados' : pagoEnCurso ? 'Cupos del pago iniciado' : undefined} />}
+    {superaLimites && <p className="flex items-center gap-2 text-ayuda text-ink wrap-anywhere"><Icono nombre="warning" tamano={20} className="flex-none text-warning-700" />Tu uso actual supera los límites de este plan.</p>}
+    <div className="mt-auto grid gap-3">
+      {oferta && accionesOferta(oferta, destacada)}
+      {titular && !oferta && cotizacion?.estado === 'sin_cotizar' && <Button variant={destacada ? 'primary' : 'outline'}
+        loading={ocupada === `cotizacion:${cotizacion.codigo}`} disabled={!enLinea || !!ocupada || consultandoCotizaciones}
         aria-label={`Solicitar cotización para ${plan.nombre} (${periodicidad})`}
         onClick={() => solicitar(cotizacion.codigo)}>Solicitar cotización</Button>}
-      {avisoPlan && varianteAviso && <p role={avisoPlan.error ? 'alert' : 'status'}
-        className={avisoPlan.error ? 'rounded-sm bg-danger-100 p-2 text-sm text-danger' : 'rounded-sm bg-info-100 p-2 text-sm text-ink'}>
+      {avisoPlan && varianteAviso && <Aviso tipo={avisoPlan.error ? 'error' : 'info'}>
         {varianteAviso.periodicidad !== periodicidad && <strong>{varianteAviso.periodicidad === 'mensual' ? 'Mensual. ' : 'Anual. '}</strong>}
         {avisoPlan.texto}
-      </p>}
+      </Aviso>}
     </div>
   </article>
 }
@@ -203,23 +228,24 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
   consultandoPlanes: boolean
 }) {
   const organizacion = tipo === 'organizacion'
+  const sugerido = sugerir(catalogo.datos ?? [], opciones.uso)
   return <section aria-labelledby="planes-suscripcion" className="grid grid-cols-1 min-w-0 gap-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="planes-suscripcion" className={TITULO}>{organizacion ? 'Planes para tu organización' : 'Planes para tu familia'}</h2>
-      <Button size="sm" variant="outline" icon={<RefreshCw size={16} aria-hidden />} loading={consultandoPlanes}
+      <h2 id="planes-suscripcion" className={TITULO}>{organizacion ? 'Planes para organizaciones' : 'Planes para familias'}</h2>
+      <Button size="sm" variant="outline" icon={<Icono nombre="sync" tamano={20} />} loading={consultandoPlanes}
         disabled={!opciones.enLinea || !!opciones.ocupada} onClick={consultarPlanes}>Actualizar planes</Button>
     </div>
-    {organizacion && <p className="text-sm text-ink-2 wrap-anywhere">Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización.</p>}
-    {!opciones.enLinea && <p role="status" className="rounded-sm bg-warning-100 p-3 text-sm text-ink">Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos.</p>}
-    {!opciones.titular && <p className="text-sm text-ink-2 wrap-anywhere">Solo la persona titular puede gestionar la contratación.</p>}
-    {opciones.titular && !opciones.gestion.pagos_disponibles && <p role="status" className="rounded-md bg-warning-100 p-3 text-sm text-ink">
+    {organizacion && <p className="text-ayuda text-muted wrap-anywhere">Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización.</p>}
+    {!opciones.enLinea && <Aviso tipo="advertencia" icono="wifi_off">Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos.</Aviso>}
+    {!opciones.titular && <p className="text-ayuda text-muted wrap-anywhere">Solo la persona titular puede gestionar la contratación.</p>}
+    {opciones.titular && !opciones.gestion.pagos_disponibles && <Aviso tipo="advertencia">
       Los pagos de prueba no están disponibles ahora.
-    </p>}
+    </Aviso>}
     <Estado consulta={catalogo} vacio={catalogo.datos?.length === 0 ? 'No hay planes activos para esta cuenta.' : undefined} />
     {organizacion && <Estado consulta={consultaCotizaciones} />}
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {catalogo.datos?.map((plan) => <li key={plan.codigo} className="min-w-0">
-        <TarjetaPlan {...opciones} plan={plan} tipo={tipo} cotizaciones={consultaCotizaciones.datos?.cotizaciones ?? []} />
+        <TarjetaPlan {...opciones} sugerido={sugerido} plan={plan} tipo={tipo} cotizaciones={consultaCotizaciones.datos?.cotizaciones ?? []} />
       </li>)}
     </ul>
   </section>
@@ -227,20 +253,20 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
 
 function HistorialPagos({ ruta, token, revision }: { ruta: string; token: string; revision: number }) {
   const pagos = usePagina<PagoSuscripcion>(ruta, token, revision)
-  return <section aria-labelledby="historial-pagos" className={TARJETA}>
+  return <section aria-labelledby="historial-pagos" className="grid grid-cols-1 min-w-0 gap-3">
     <h2 id="historial-pagos" className={TITULO}>Historial de pagos</h2>
     <Estado consulta={pagos} vacio={pagos.datos?.data.length === 0 ? 'Aún no hay pagos de prueba registrados.' : undefined} />
-    {pagos.datos && pagos.datos.data.length > 0 && <ul className="divide-y divide-line-soft">
+    {pagos.datos && pagos.datos.data.length > 0 && <ul className="divide-y divide-surface-2 rounded-2xl bg-surface px-4 shadow-1">
       {pagos.datos.data.map((pago) => <li key={pago.pago_id} className="grid grid-cols-1 min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-center">
         <div className="min-w-0">
-          <p className="wrap-anywhere font-semibold text-ink">{pago.plan}</p>
-          <p className="text-sm text-ink-2 wrap-anywhere">
+          <p className="wrap-anywhere text-cuerpo font-semibold text-ink">{pago.plan}</p>
+          <p className="text-ayuda text-muted wrap-anywhere">
             <time dateTime={pago.fecha}>{fecha(pago.fecha)}</time> · {pago.periodicidad}
           </p>
         </div>
         <div className="min-w-0">
-          <p className="font-semibold text-ink wrap-anywhere">{monto(pago.importe_centavos, pago.moneda)}</p>
-          {pago.importe_reembolsado_centavos > 0 && <p className="text-sm text-ink-2 wrap-anywhere">Reembolso {monto(pago.importe_reembolsado_centavos, pago.moneda)}</p>}
+          <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{monto(pago.importe_centavos, pago.moneda)}</p>
+          {pago.importe_reembolsado_centavos > 0 && <p className="text-ayuda text-muted wrap-anywhere">Reembolso {monto(pago.importe_reembolsado_centavos, pago.moneda)}</p>}
         </div>
         <div><Badge tone={estadoPago[pago.estado].tono}>{estadoPago[pago.estado].texto}</Badge></div>
       </li>)}
@@ -255,6 +281,56 @@ function condicionesCambio(oferta: OfertaSuscripcion, actual?: OfertaSuscripcion
     return 'Stripe calcula el cargo proporcional al tiempo que queda del período. El nuevo plan se aplica cuando CuidaRed verifica el pago.'
   }
   return 'El nuevo plan se aplicará en el próximo corte. Hasta entonces conservarás el plan del período actual.'
+}
+
+/** Figma «Plan y suscripción»: tarjeta de la prueba gratuita con los días usados y el aviso de cuándo termina. */
+function PruebaGratuita({ prueba }: { prueba: Suscripcion['prueba'] }) {
+  const fin = new Date(prueba.fecha_fin!)
+  const total = Math.max(1, Math.round((fin.getTime() - new Date(prueba.fecha_inicio!).getTime()) / 86_400_000))
+  const restantes = Math.max(0, prueba.dias_restantes)
+  const usados = Math.min(total, Math.max(0, total - restantes))
+  const termina = restantes === 0 ? 'Termina hoy' : `Termina en ${restantes} ${restantes === 1 ? 'día' : 'días'}`
+  const urgente = restantes <= 3
+  return <section aria-labelledby="prueba-gratuita" className={TARJETA}>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <h2 id="prueba-gratuita" className="text-tarjeta font-semibold text-ink">Prueba gratuita</h2>
+      <p className="flex items-center gap-2 text-ayuda text-ink"><span className={cn('size-2.5 flex-none rounded-full', urgente ? 'bg-warning' : 'bg-teal')} aria-hidden />{termina}</p>
+    </div>
+    <div role="progressbar" aria-label="Días de prueba usados" aria-valuemin={0} aria-valuemax={total} aria-valuenow={usados}
+      className="h-2 overflow-hidden rounded-pill bg-surface-2">
+      <div className={cn('h-full rounded-pill', urgente ? 'bg-warning' : 'bg-teal')} style={{ width: `${(usados / total) * 100}%` }} />
+    </div>
+    <p className="text-ayuda text-muted wrap-anywhere">{usados} de {total} días usados · elige un plan antes del {fechaDia.format(fin)} para seguir usando CuidaRed.</p>
+  </section>
+}
+
+/** Figma «Uso de la cuenta»: cada recurso con su límite del plan o de la prueba; sin límite solo se muestra la cifra. */
+function UsoDeLaCuenta({ resumen, tipo }: { resumen: Suscripcion; tipo: CuentaMe['tipo'] }) {
+  const { uso, limites } = resumen
+  const filas = [
+    { etiqueta: 'Adultos mayores', valor: uso.envejecientes, limite: limites.envejecientes },
+    ...(tipo === 'organizacion' || limites.usuarios !== null ? [{ etiqueta: 'Miembros del equipo', valor: uso.usuarios, limite: limites.usuarios }] : []),
+    ...(limites.familiares !== null || uso.familiares > 0 ? [{ etiqueta: 'Familiares', valor: uso.familiares, limite: limites.familiares }] : []),
+  ]
+  return <section aria-labelledby="uso-cuenta" className="grid grid-cols-1 min-w-0 gap-3">
+    <h2 id="uso-cuenta" className={TITULO}>Uso de la cuenta</h2>
+    <ul className="grid grid-cols-1 gap-5 rounded-2xl bg-surface p-4 shadow-1">
+      {filas.map(({ etiqueta, valor, limite }) => {
+        const proporcion = limite === null ? 0 : limite === 0 ? 1 : Math.min(1, valor / limite)
+        const tono = limite !== null && valor > limite ? 'bg-danger' : proporcion >= 0.9 ? 'bg-warning' : 'bg-teal'
+        return <li key={etiqueta} className="grid grid-cols-1 gap-2">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-cuerpo text-ink">{etiqueta}</span>
+            <span className="text-cuerpo font-semibold text-ink">{limite === null ? `${valor} · sin límite` : `${valor} de ${limite}`}</span>
+          </div>
+          {limite !== null && <div role="progressbar" aria-label={etiqueta} aria-valuemin={0} aria-valuemax={limite} aria-valuenow={Math.min(valor, limite)}
+            className="h-2 overflow-hidden rounded-pill bg-surface-2">
+            <div className={cn('h-full rounded-pill', tono)} style={{ width: `${proporcion * 100}%` }} />
+          </div>}
+        </li>
+      })}
+    </ul>
+  </section>
 }
 
 export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
@@ -273,7 +349,10 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   const enCurso = useRef(false)
   const vigente = useRef(false)
   const ruta = rutaSuscripcion(base)
+  usePantallaSecundaria({ titulo: 'Plan y suscripción', volver: `/operacion/${idRuta(cuenta.cuenta_id)}/cuenta` })
   const consulta = useDatos<GestionSuscripcion>(`${ruta}/gestion`, token, revision)
+  // Prueba y uso de la cuenta (Figma «Plan y suscripción»): si no llegan, la pantalla funciona igual sin esas dos tarjetas.
+  const resumen = useDatos<Suscripcion>(ruta, token, revision).datos
   const catalogo = useDatos<PlanCatalogoSuscripcion[]>(`${ruta}/catalogo`, token, revision)
   const cotizaciones = useDatos<{ cotizaciones: CotizacionSuscripcion[] }>(
     cuenta.tipo === 'organizacion' ? `${ruta}/cotizaciones` : null, token, revision,
@@ -389,20 +468,20 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
     }
   }
 
-  const accionesOferta = (oferta: OfertaSuscripcion) => {
+  const accionesOferta = (oferta: OfertaSuscripcion, destacado: boolean) => {
     const retomar = gestion?.checkout_en_curso === oferta.codigo
     const retomarCambio = cambio?.modo === 'inmediato' && cambio.codigo === oferta.codigo
     const contratar = pagosDisponibles && (retomar || (oferta.publicada !== false && !gestion.suscripcion_stripe && !gestion.checkout_en_curso))
     return <>
-      {contratar && <Button size="sm" className="w-full sm:w-fit" disabled={!enLinea || !!ocupada || consultandoGestion}
+      {contratar && <Button variant={destacado ? 'primary' : 'outline'} disabled={!enLinea || !!ocupada || consultandoGestion}
         loading={ocupada === oferta.codigo}
         aria-label={retomar ? `Retomar pago de prueba de ${oferta.nombre} (${oferta.periodicidad})` : `Elegir ${oferta.nombre} (${oferta.periodicidad})`}
         onClick={() => void ejecutar({ tipo: 'checkout', oferta })}>
-        {retomar ? 'Retomar pago de prueba' : 'Elegir plan'}
+        {retomar ? 'Retomar pago de prueba' : 'Elegir este plan'}
       </Button>}
-      {retomar && <p className="text-sm text-ink-2 wrap-anywhere">Stripe muestra el importe del pago que iniciaste.</p>}
-      {modificarPlan && !retomar && !oferta.actual && (retomarCambio || (!cambio && oferta.publicada !== false)) && <Button size="sm" variant="outline"
-        className="w-full sm:w-fit" disabled={!enLinea || !!ocupada || consultandoGestion}
+      {retomar && <p className="text-ayuda text-muted wrap-anywhere">Stripe muestra el importe del pago que iniciaste.</p>}
+      {modificarPlan && !retomar && !oferta.actual && (retomarCambio || (!cambio && oferta.publicada !== false)) && <Button variant="outline"
+        disabled={!enLinea || !!ocupada || consultandoGestion}
         aria-label={`${retomarCambio ? 'Retomar cambio a' : 'Cambiar a'} ${oferta.nombre} (${oferta.periodicidad})`}
         onClick={() => { setError(''); setConfirmacion({ tipo: 'cambio', oferta, retomar: retomarCambio }) }}>
         {retomarCambio ? 'Retomar cambio de plan' : 'Cambiar a este plan'}
@@ -410,36 +489,52 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
     </>
   }
 
+  const prueba = resumen?.estado === 'prueba' && resumen.prueba.fecha_inicio && resumen.prueba.fecha_fin ? resumen.prueba : undefined
+  const activado = retorno === 'retorno' && !!gestion && gestion.estado === 'activa' && !esperandoPago && !!actual
+
   return <>
+    {activado && <section aria-labelledby="plan-activado" className="grid justify-items-center gap-4 py-4 text-center">
+      <span className="grid size-24 place-items-center rounded-full bg-teal-100" aria-hidden>
+        <span className="grid size-10 place-items-center rounded-full bg-teal text-white"><Icono nombre="check" tamano={28} /></span>
+      </span>
+      <h2 id="plan-activado" className="text-seccion text-ink">¡Listo! Tu plan está activo</h2>
+      <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">
+        {actual.nombre}{gestion.vigencia_hasta ? ` · vigente hasta el ${fechaLarga.format(new Date(gestion.vigencia_hasta))}` : ''}.
+      </p>
+      <ButtonLink to={`/operacion/${idRuta(cuenta.cuenta_id)}/cuenta`} className="w-full max-w-form">Volver al inicio</ButtonLink>
+    </section>}
+
+    {prueba && <PruebaGratuita prueba={prueba} />}
+
     <section aria-labelledby="estado-suscripcion" className={TARJETA}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="estado-suscripcion" className={TITULO}>Estado de la suscripción</h2>
+        <h2 id="estado-suscripcion" className="text-tarjeta font-semibold text-ink">Estado de la suscripción</h2>
         <Badge tone="info">Stripe Sandbox</Badge>
       </div>
-      {gestion?.pagos_disponibles && <p className="text-sm text-ink-2 wrap-anywhere">Stripe procesa únicamente pagos de prueba.</p>}
-      {retorno === 'retorno' && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">
+      {gestion?.pagos_disponibles && <p className="text-ayuda text-muted wrap-anywhere">Stripe procesa únicamente pagos de prueba.</p>}
+      {retorno === 'retorno' && <Aviso tipo="info">
         {esperandoPago ? 'Volviste de Stripe. El estado y el historial se actualizan cuando CuidaRed recibe la confirmación del pago.' : 'Volviste de Stripe. Consulta los pagos confirmados en el historial.'}
-      </p>}
-      {retorno === 'cancelado' && <p role="status" className="rounded-md bg-surface-2 p-3 text-ink">
+      </Aviso>}
+      {retorno === 'cancelado' && <Aviso tipo="info">
         Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan.
-      </p>}
-      {aviso && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">{aviso}</p>}
-      {error && !confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger">{error}</p>}
+      </Aviso>}
+      {aviso && <Aviso tipo="info">{aviso}</Aviso>}
+      {error && !confirmacion && <Aviso tipo="error">{error}</Aviso>}
       <Estado consulta={consulta} />
       {gestion && <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <DatoSuscripcion etiqueta="Estado" valor={suscripcionTexto(gestion.estado)} />
         <DatoSuscripcion etiqueta="Acceso a la plataforma" valor={gestion.acceso_operativo ? 'Operativo' : 'Limitado a la cuenta'} />
-        {actual && <DatoSuscripcion etiqueta="Plan contratado" valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} por ${periodo(actual)}`} />}
+        {actual && <DatoSuscripcion etiqueta="Plan contratado" valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} ${periodo(actual)}`} />}
         {gestion.vigencia_hasta && <DatoSuscripcion etiqueta="Vigente hasta" valor={fecha(gestion.vigencia_hasta)} />}
         {gestion.cancelacion_programada && <DatoSuscripcion etiqueta="Renovación" valor="Cancelación programada" />}
       </dl>}
       {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo="Cupos contratados" />}
-      {cambio && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">
+      {cambio && <Aviso tipo="info">
         {cambio.modo === 'proximo_corte' && cambio.efectivo_en
           ? `Cambio programado para el ${fecha(cambio.efectivo_en)}.`
           : 'El cambio de plan está en revisión.'}
-      </p>}
-      {revisionSolicitada !== undefined && !consulta.error && !revisando && <p className="text-sm text-ink-2 wrap-anywhere" role="status">
+      </Aviso>}
+      {revisionSolicitada !== undefined && !consulta.error && !revisando && <p className="text-ayuda text-muted wrap-anywhere" role="status">
         {conciliacionPendiente ? 'Estado consultado. Todavía esperamos la confirmación de Stripe.' : 'Estado consultado.'}
       </p>}
       {gestion && (conciliacionPendiente || (modificar && !gestion.cancelacion_programada)) && <div className="flex flex-wrap gap-2">
@@ -452,8 +547,10 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       </div>}
     </section>
 
+    {resumen && <UsoDeLaCuenta resumen={resumen} tipo={cuenta.tipo} />}
+
     {gestion && <PlanesCuenta tipo={cuenta.tipo} gestion={gestion} catalogo={catalogo} consultaCotizaciones={cotizaciones}
-      titular={titular} enLinea={enLinea} ocupada={ocupada} avisoPlan={avisoPlan} accionesOferta={accionesOferta}
+      titular={titular} enLinea={enLinea} ocupada={ocupada} avisoPlan={avisoPlan} accionesOferta={accionesOferta} uso={resumen?.uso}
       consultarPlanes={actualizar} consultandoPlanes={consultandoPlanes} consultandoCotizaciones={consultandoGestion || consultandoCotizaciones}
       solicitar={(codigo) => void ejecutar({ tipo: 'cotizacion', codigo })} />}
     <HistorialPagos ruta={`${ruta}/pagos`} token={token} revision={revision} />
@@ -466,14 +563,14 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
           onClick={() => { if (confirmacion && confirmarAccion) void ejecutar(confirmacion) }}>Confirmar</Button>
       </>}>
       {confirmacion?.tipo === 'cambio' && <>
-        <p className="font-semibold text-ink wrap-anywhere">{confirmacion.oferta.nombre} · {monto(confirmacion.oferta.importe_centavos, confirmacion.oferta.moneda)} por {periodo(confirmacion.oferta)}</p>
+        <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{confirmacion.oferta.nombre} · {monto(confirmacion.oferta.importe_centavos, confirmacion.oferta.moneda)} {periodo(confirmacion.oferta)}</p>
         {confirmacion.oferta.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={confirmacion.oferta.limites} />}
-        <p className="text-sm text-ink-2 wrap-anywhere">{confirmacion.retomar
+        <p className="text-ayuda text-muted wrap-anywhere">{confirmacion.retomar
           ? 'Se abrirá la factura de prueba en Stripe si el pago todavía necesita confirmación.'
           : condicionesCambio(confirmacion.oferta, actual)}</p>
       </>}
-      {confirmacion?.tipo === 'cancelacion' && <p className="text-sm text-ink-2 wrap-anywhere">La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.</p>}
-      {error && confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger">{error}</p>}
+      {confirmacion?.tipo === 'cancelacion' && <p className="text-ayuda text-muted wrap-anywhere">La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.</p>}
+      {error && confirmacion && <Aviso tipo="error">{error}</Aviso>}
     </Sheet>
   </>
 }

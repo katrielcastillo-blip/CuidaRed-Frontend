@@ -6,8 +6,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDownUp, RefreshCw } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, HelpTip, RiesgoBadge, SearchInput, SelectField } from '@/components/ui'
+import { Badge, Button, EmptyState, HelpTip, Icono, RiesgoBadge, SearchInput, SelectField, TarjetaKpi, type NombreIcono, type TonoKpi } from '@/components/ui'
 import { fechaCorta } from '@/domain/dates'
 import type { CasoResumen, IndicadoresResumen, OpcionesReporte } from '../api/reportes'
 import { ROL_TEXTO } from '../cuentas-datos'
@@ -46,48 +45,47 @@ function useRetardado(valor: string, ms: number) {
 
 const plural = (n: number, uno: string, varios: string) => `${n.toLocaleString('es-DO')} ${n === 1 ? uno : varios}`
 
-function Indicador({ etiqueta, valor, peligro, nota }: { etiqueta: string; valor: number; peligro?: boolean; nota?: string }) {
-  return <div className="flex min-w-0 flex-col justify-between gap-1 rounded-md border border-line-soft bg-surface p-3">
-    <span className="text-xs font-semibold leading-tight text-ink-2">{etiqueta}</span>
-    <span className={peligro && valor > 0 ? 'text-3xl leading-none font-bold text-danger' : 'text-3xl leading-none font-bold text-ink'}>{valor.toLocaleString('es-DO')}</span>
-    {nota && <span className="text-xs text-muted">{nota}</span>}
-  </div>
+function Indicador({ etiqueta, valor, icono, tono, peligro }: { etiqueta: string; valor: number; icono: NombreIcono; tono: TonoKpi; peligro?: boolean }) {
+  return <TarjetaKpi variante="panel" tono={peligro && valor > 0 ? 'rojo' : tono} icono={icono} etiqueta={etiqueta}
+    valor={<span className={peligro && valor > 0 ? 'text-danger' : undefined}>{valor.toLocaleString('es-DO')}</span>} />
 }
+
+const TARJETA_DATO = 'grid grid-cols-1 gap-1 rounded-2xl bg-surface p-4 shadow-1'
 
 function Indicadores({ datos }: { datos: IndicadoresResumen }) {
   const alertas = datos.alertas_abiertas
   return <section className="grid grid-cols-1 gap-3" aria-labelledby="indicadores-resumen">
     <div>
-      <h2 id="indicadores-resumen" className="text-lg font-semibold text-ink">Indicadores de la cuenta</h2>
-      <p className="text-sm text-ink-2 wrap-anywhere">Cubren todos los casos activos al {fechaCorta(datos.fecha_calculo)}; no cambian con los filtros de la lista.</p>
+      <h2 id="indicadores-resumen" className="text-seccion text-ink">Indicadores de la cuenta</h2>
+      <p className="text-ayuda text-muted wrap-anywhere">Cubren todos los casos activos al {fechaCorta(datos.fecha_calculo)}; no cambian con los filtros de la lista.</p>
     </div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-      <Indicador etiqueta="Casos activos" valor={datos.casos_activos} />
-      <Indicador etiqueta="Prioridad alta" valor={datos.por_prioridad.alta} peligro />
-      <Indicador etiqueta="Prioridad media" valor={datos.por_prioridad.media} />
-      <Indicador etiqueta="Prioridad baja" valor={datos.por_prioridad.baja} />
-      {datos.umbral_dias_sin_visita !== null && <Indicador etiqueta={`Más de ${datos.umbral_dias_sin_visita} días sin visita`} valor={datos.seguimiento_vencido} peligro />}
-      <Indicador etiqueta="Sin personal asignado" valor={datos.sin_personal_asignado} peligro />
+      <Indicador etiqueta="Casos activos" valor={datos.casos_activos} icono="assignment" tono="azul" />
+      <Indicador etiqueta="Prioridad alta" valor={datos.por_prioridad.alta} icono="warning" tono="rojo" peligro />
+      <Indicador etiqueta="Prioridad media" valor={datos.por_prioridad.media} icono="diamond" tono="ambar" />
+      <Indicador etiqueta="Prioridad baja" valor={datos.por_prioridad.baja} icono="check_circle" tono="verde" />
+      {datos.umbral_dias_sin_visita !== null && <Indicador etiqueta={`Más de ${datos.umbral_dias_sin_visita} días sin visita`} valor={datos.seguimiento_vencido} icono="schedule" tono="ambar" peligro />}
+      <Indicador etiqueta="Sin personal asignado" valor={datos.sin_personal_asignado} icono="person_add" tono="ambar" peligro />
     </div>
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <Card tone="info" className="grid grid-cols-1 gap-1" data-testid="indicador-adultos-prioritarios">
-        <span className="text-sm font-semibold text-ink-2">Adultos prioritarios</span>
-        <strong className="text-3xl leading-none text-danger">{datos.adultos_prioritarios.toLocaleString('es-DO')}</strong>
-        <span className="text-sm text-ink-2">Personas con al menos una alerta prioritaria abierta (riesgo alto, medicamentos pendientes o necesidad prioritaria).</span>
-      </Card>
-      <Card tone="info" className="grid grid-cols-1 gap-1" data-testid="indicador-alertas-abiertas">
-        <span className="text-sm font-semibold text-ink-2">Alertas abiertas</span>
-        <strong className="text-3xl leading-none text-ink">{alertas.toLocaleString('es-DO')}</strong>
-        <span className="text-sm text-ink-2">
+      <div className={TARJETA_DATO} data-testid="indicador-adultos-prioritarios">
+        <span className="text-ayuda font-semibold text-ink-2">Adultos prioritarios</span>
+        <strong className="text-pantalla text-danger">{datos.adultos_prioritarios.toLocaleString('es-DO')}</strong>
+        <span className="text-ayuda text-muted">Personas con al menos una alerta prioritaria abierta (riesgo alto, medicamentos pendientes o necesidad prioritaria).</span>
+      </div>
+      <div className={TARJETA_DATO} data-testid="indicador-alertas-abiertas">
+        <span className="text-ayuda font-semibold text-ink-2">Alertas abiertas</span>
+        <strong className="text-pantalla text-ink">{alertas.toLocaleString('es-DO')}</strong>
+        <span className="text-ayuda text-muted">
           Se cuentan una por una: dos alertas de la misma persona suman dos alertas, pero un solo adulto prioritario.
           {' '}{plural(datos.alertas_pendientes, 'pendiente', 'pendientes')} · {plural(datos.alertas_en_proceso, 'en atención', 'en atención')} · {plural(datos.alertas_prioritarias_abiertas, 'prioritaria', 'prioritarias')}.
         </span>
-      </Card>
-      <Card tone="info" className="grid grid-cols-1 gap-1">
-        <span className="text-sm font-semibold text-ink-2">Necesidades activas</span>
-        <strong className="text-3xl leading-none text-ink">{datos.necesidades_activas.toLocaleString('es-DO')}</strong>
-        <span className="text-sm text-ink-2">Pendientes o en proceso, de {plural(datos.adultos_con_necesidades_activas, 'adulto', 'adultos')}.</span>
-      </Card>
+      </div>
+      <div className={TARJETA_DATO}>
+        <span className="text-ayuda font-semibold text-ink-2">Necesidades activas</span>
+        <strong className="text-pantalla text-ink">{datos.necesidades_activas.toLocaleString('es-DO')}</strong>
+        <span className="text-ayuda text-muted">Pendientes o en proceso, de {plural(datos.adultos_con_necesidades_activas, 'adulto', 'adultos')}.</span>
+      </div>
     </div>
   </section>
 }
@@ -95,13 +93,13 @@ function Indicadores({ datos }: { datos: IndicadoresResumen }) {
 function TarjetaCaso({ caso, raiz }: { caso: CasoResumen; raiz: string }) {
   const { alertas, asignados, seguimiento } = caso
   const personal = [...asignados.cuidadores.map((p) => ({ ...p, rol: 'Cuidador' })), ...asignados.voluntarios.map((p) => ({ ...p, rol: 'Voluntario' }))]
-  return <Card className="grid h-full min-w-0 grid-cols-1 content-start gap-3" data-testid="caso-resumen">
+  return <div className="grid h-full min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-surface p-4 shadow-1" data-testid="caso-resumen">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h3 className="text-base font-bold wrap-anywhere">
+        <h3 className="text-tarjeta text-ink wrap-anywhere">
           <Link to={`${raiz}/envejecientes?adulto=${idRuta(caso.envejeciente_id)}`} className="inline-flex min-h-12 items-center text-navy hover:underline">{caso.nombres} {caso.apellidos}</Link>
         </h3>
-        <p className="-mt-2 text-sm text-ink-2 wrap-anywhere">{[caso.zona, caso.municipio?.nombre].filter(Boolean).join(' · ') || 'Sin ubicación registrada'}</p>
+        <p className="text-ayuda text-muted wrap-anywhere">{[caso.zona, caso.municipio?.nombre].filter(Boolean).join(' · ') || 'Sin ubicación registrada'}</p>
       </div>
       <div className="flex-none">{caso.riesgo_vigente ? <RiesgoBadge riesgo={caso.riesgo_vigente} /> : <Badge>{textoRiesgo(null)}</Badge>}</div>
     </div>
@@ -110,7 +108,7 @@ function TarjetaCaso({ caso, raiz }: { caso: CasoResumen; raiz: string }) {
       <Badge tone={ESTADO_ATENCION_TONO[caso.estado_atencion]}>{ESTADO_ATENCION_TEXTO[caso.estado_atencion]}</Badge>
     </div>
     {caso.motivos.length > 0 && <p className="text-xs text-muted wrap-anywhere">{caso.motivos.map(textoMotivo).join(' · ')}</p>}
-    <dl className={`grid ${seguimiento ? 'grid-cols-3' : 'grid-cols-2'} gap-2 border-t border-line-soft pt-3 text-center`}>
+    <dl className={`grid ${seguimiento ? 'grid-cols-3' : 'grid-cols-2'} gap-2 border-t border-surface-2 pt-3 text-center`}>
       <div><dt className="text-xs text-muted">Alertas abiertas</dt><dd className={alertas.abiertas > 0 ? 'text-lg font-bold text-danger' : 'text-lg font-bold'}>{alertas.abiertas}</dd></div>
       <div><dt className="text-xs text-muted">Necesidades activas</dt><dd className="text-lg font-bold wrap-anywhere">{caso.necesidades_activas}</dd></div>
       {seguimiento && <div><dt className="text-xs text-muted">Días sin visita</dt><dd className={seguimiento.vencido ? 'text-lg font-bold text-danger' : 'text-lg font-bold'}>{seguimiento.dias_sin_visita}</dd></div>}
@@ -125,7 +123,7 @@ function TarjetaCaso({ caso, raiz }: { caso: CasoResumen; raiz: string }) {
       {personal.length === 0 ? <span className="font-semibold text-warning-700">Sin personal asignado</span>
         : <><b className="text-ink">{plural(personal.length, 'persona asignada', 'personas asignadas')}:</b> {personal.map((p) => `${p.nombres} ${p.apellidos} (${p.rol})`).join(', ')}</>}
     </p>
-  </Card>
+  </div>
 }
 
 export function ResumenCasos({ base, token, cuenta }: OperacionProps) {
@@ -153,14 +151,14 @@ export function ResumenCasos({ base, token, cuenta }: OperacionProps) {
 
   return <section className="grid grid-cols-1 gap-5" aria-label="Resumen de casos">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <p className="max-w-prose text-sm text-ink-2 wrap-anywhere">Casos activos de la cuenta con su prioridad y su estado de atención. La prioridad combina alertas abiertas, riesgo, seguimiento y necesidades.</p>
-      <Button variant="outline" size="sm" icon={<RefreshCw size={18} aria-hidden />} onClick={() => setRevision((n) => n + 1)}>Actualizar</Button>
+      <p className="max-w-prose text-ayuda text-muted wrap-anywhere">Casos activos de la cuenta con su prioridad y su estado de atención. La prioridad combina alertas abiertas, riesgo, seguimiento y necesidades.</p>
+      <Button variant="outline" size="sm" icon={<Icono nombre="sync" tamano={20} />} onClick={() => setRevision((n) => n + 1)}>Actualizar</Button>
     </div>
 
     {(!lista.error || !indicadores.error) && <EstadoConsulta consulta={indicadores} />}
     {indicadores.datos && <Indicadores datos={indicadores.datos} />}
 
-    <section className="grid grid-cols-1 gap-3 rounded-md border border-line-soft bg-surface p-3 sm:p-4" aria-label="Filtros y orden del resumen">
+    <section className="grid grid-cols-1 gap-3 rounded-2xl bg-surface p-4 shadow-1" aria-label="Filtros y orden del resumen">
       <label className="grid grid-cols-1 gap-1.5 text-sm font-semibold text-ink">
         Buscar por nombre, sector o municipio
         <SearchInput value={filtros.busqueda} maxLength={BUSQUEDA_MAX} placeholder="Nombre, sector o municipio" aria-label="Buscar por nombre, sector o municipio"
@@ -188,7 +186,7 @@ export function ResumenCasos({ base, token, cuenta }: OperacionProps) {
             options={criterios.map((c) => ({ value: c.value, label: c.label }))}
             help={<>{estados.map((e) => <span key={e.value} className="block"><b>{e.label}:</b> {e.descripcion}</span>)}</>} />
         </div>
-        <Button variant="outline" size="sm" icon={<ArrowDownUp size={18} aria-hidden />} onClick={() => setInvertido((valor) => !valor)}>
+        <Button variant="outline" size="sm" icon={<Icono nombre="swap_horiz" tamano={20} className="rotate-90" />} onClick={() => setInvertido((valor) => !valor)}>
           Orden: {sentido}<span className="sr-only"> (activar para invertir el orden)</span>
         </Button>
         {filtrando && <Button variant="ghost" size="sm" onClick={() => setFiltros(FILTROS_RESUMEN_INICIALES)}>Quitar filtros</Button>}

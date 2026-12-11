@@ -26,10 +26,10 @@ Comprobar el flujo normal de campo con conexión: la cuidadora inicia una visita
 - Aspectos verificados: «Alimentación adecuada» y «Toma de medicamentos».
 
 ## Pasos
-1. Abrir «Visitas» y entrar a la visita con «Ver más».
+1. Abrir «Visitas» y tocar la visita «Control mensual de bienestar» en el listado.
 2. Pulsar «Iniciar visita»; la etiqueta pasa a «En curso».
-3. Pulsar «Adjuntar evidencia», elegir `foto-visita.png` y pulsar «Adjuntar archivo».
-4. Pulsar «Registrar realización», elegir «Estable», escribir la observación y marcar los dos aspectos verificados.
+3. Pulsar «Registrar realización», elegir «Estable», escribir la observación y marcar los dos aspectos verificados.
+4. En la misma pantalla, pulsar «Adjuntar foto o archivo» y elegir `foto-visita.png`; subir la foto no envía el registro ni borra lo escrito.
 5. Pulsar «Registrar visita».
 
 ## Resultado esperado
@@ -50,3 +50,4 @@ Coincide con lo esperado. Cuerpos recibidos: iniciar `{}`; solicitud de subida `
 - Las horas de inicio (09:04) y fin (09:50) que aparecen en la captura las inventa el simulador; en línea es el servidor quien las asigna.
 - La reducción de fotos grandes tiene su propia prueba (`g3-solicitudes-evidencias.spec.ts`); aquí se cubre el caso de una foto pequeña que se envía sin cambios.
 - También pasa en el proyecto «desktop».
+- Actualizado tras el rediseño de Visitas (fase 3, 11/12/2026): la foto se adjunta dentro de «Registrar visita», como en el Figma, y la prueba marca las opciones por su nombre accesible.

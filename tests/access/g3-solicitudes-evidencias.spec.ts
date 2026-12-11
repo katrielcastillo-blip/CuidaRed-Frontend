@@ -40,8 +40,9 @@ test('ID04: la bandeja interna muestra la entidad y autoriza una solicitud insti
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/solicitudes-visita`)
-  await expect(page.getByRole('heading', { name: 'Visita institucional · Fundación de prueba' })).toBeVisible()
-  await expect(page.getByText('12 visitante(s) · Aporte previsto: Actividad musical')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Fundación de prueba', level: 3 })).toBeVisible()
+  await expect(page.getByText('12 visitante(s)')).toBeVisible()
+  await expect(page.getByText('Aporte previsto · Actividad musical')).toBeVisible()
   await page.getByRole('button', { name: 'Autorizar', exact: true }).click()
   await expect(page.getByLabel(/Expediente del adulto/)).toHaveCount(0)
   await expect(page.getByText(/sin un expediente concreto/)).toBeVisible()
@@ -88,7 +89,7 @@ test('RF-02: una foto de más de 5 MB se reduce a JPEG antes de subirla y una HE
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas?visita=${visitaId}`)
-  await page.getByRole('button', { name: 'Adjuntar evidencia' }).click()
+  await page.getByRole('button', { name: 'Adjuntar foto o archivo' }).click()
   const formulario = page.getByRole('form', { name: 'Adjuntar evidencia privada' })
   const elegir = (crear: string) => page.evaluate(async (tipo) => {
     let archivo: File

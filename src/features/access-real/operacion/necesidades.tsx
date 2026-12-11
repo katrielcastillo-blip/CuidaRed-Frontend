@@ -1,20 +1,22 @@
 /* Registro y consulta de necesidades conectadas · ID05, RF-03/RF-10. © 2026 Equipo CuidaRed – INTEC. */
-import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, HandHelping, Plus } from 'lucide-react'
-import { Badge, Button, Card, Checkbox, Datum, IconTile, SelectField, TextField, TextareaField, type Tone } from '@/components/ui'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Aviso, Badge, Button, Card, Chip, Icono, SelectField, Switch, TextField, TextareaField, type NombreIcono, type Tone } from '@/components/ui'
+import { cn } from '@/lib/cn'
 import { UNIDADES } from '@/domain/catalogos'
 import { fechaHora } from '@/domain/dates'
 import { api, ApiError } from '../client'
 import { esFalloDeConexion, type ColaOperaciones } from './cola-operaciones'
 import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
+import { FilaDato, Panel, type TonoFila } from './expediente-ui'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 import type { AdultoNombre, OperacionProps } from './visitas'
 
 const ESTADOS = {
-  pendiente: { nombre: 'Pendiente', tono: 'warning' },
-  en_proceso: { nombre: 'En proceso', tono: 'info' },
-  resuelta: { nombre: 'Resuelta', tono: 'success' },
-  cancelada: { nombre: 'Cancelada', tono: 'neutral' },
-} satisfies Record<string, { nombre: string; tono: Tone }>
+  pendiente: { nombre: 'Pendiente', tono: 'warning', punto: 'bg-warning' },
+  en_proceso: { nombre: 'En proceso', tono: 'info', punto: 'bg-blue-principal' },
+  resuelta: { nombre: 'Resuelta', tono: 'success', punto: 'bg-teal' },
+  cancelada: { nombre: 'Cancelada', tono: 'neutral', punto: 'bg-muted' },
+} satisfies Record<string, { nombre: string; tono: Tone; punto: string }>
 
 interface Necesidad {
   envejeciente_necesidad_id: string
@@ -62,8 +64,8 @@ interface Indicacion { indicacion_medica_id: string; titulo: string; estado: 'ac
 const ESTADO_INDICACION = { activa: 'Activa', suspendida: 'Suspendida', finalizada: 'Finalizada' }
 /** Dentro del expediente: el adulto y `alCambiar`, que actualiza los contadores de su cabecera. */
 interface ExpedienteNecesidad { adultoId?: string; adultoActivo?: boolean; alCambiar?: () => void }
+type Gestion = 'prioridad' | 'estado'
 
-const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([value, info]) => ({ value, label: info.nombre }))
 const TRANSICIONES: Record<Necesidad['estado'], Necesidad['estado'][]> = {
   pendiente: ['en_proceso', 'resuelta', 'cancelada'],
   en_proceso: ['resuelta', 'cancelada'],
@@ -71,16 +73,129 @@ const TRANSICIONES: Record<Necesidad['estado'], Necesidad['estado'][]> = {
   cancelada: [],
 }
 
+/** Chips del listado (Figma): «Abiertas» son las activas (pendientes y en proceso). */
+const FILTROS_ESTADO = [
+  { valor: 'activas', etiqueta: 'Abiertas' },
+  { valor: 'pendiente', etiqueta: 'Pendientes' },
+  { valor: 'en_proceso', etiqueta: 'En proceso' },
+  { valor: 'resuelta', etiqueta: 'Resueltas' },
+  { valor: 'cancelada', etiqueta: 'Canceladas' },
+  { valor: '', etiqueta: 'Todas' },
+]
+const ORDENES = [
+  { value: 'prioridad', label: 'Prioridad', titulo: 'Mayor prioridad primero' },
+  { value: '-fecha_necesidad', label: 'Más recientes', titulo: 'Más recientes primero' },
+]
+
+const normaliza = (valor: string) => valor.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es')
+
+/* ───────────── Piezas visuales locales ───────────── */
+const TONO_BALDOSA: Record<TonoFila, string> = {
+  azul: 'bg-blue-100 text-blue-principal',
+  verde: 'bg-teal-100 text-success-700',
+  ambar: 'bg-warning-100 text-warning-700',
+  rojo: 'bg-danger-100 text-danger',
+  gris: 'bg-bg border border-surface-2 text-muted',
+}
+
+/** Ícono y color de cada categoría de necesidad (Figma): medicamentos, alimentación, transporte, compañía y otros apoyos. */
+function visualTipo(nombre: string): { icono: NombreIcono; tono: TonoFila } {
+  const n = normaliza(nombre)
+  if (n.startsWith('medic')) return { icono: 'medication', tono: 'ambar' }
+  if (n.startsWith('aliment')) return { icono: 'restaurant', tono: 'verde' }
+  if (n.startsWith('transp')) return { icono: 'directions_car', tono: 'azul' }
+  if (n.startsWith('compan')) return { icono: 'group', tono: 'azul' }
+  if (n.startsWith('otro')) return { icono: 'more_horiz', tono: 'gris' }
+  return { icono: 'volunteer_activism', tono: 'azul' }
+}
+
+/** Color del punto de cada prioridad: alta roja, media ámbar y baja verde (siempre va con el texto de la prioridad). */
+function puntoPrioridad(nombre: string) {
+  const n = normaliza(nombre)
+  return n.startsWith('alt') ? 'bg-danger' : n.startsWith('med') ? 'bg-warning' : n.startsWith('baj') ? 'bg-teal' : 'bg-muted'
+}
+
+const Punto = ({ clase }: { clase: string }) => <span aria-hidden className={cn('size-2 flex-none rounded-full', clase)} />
+
+function BaldosaTipo({ nombre, tamano = 40 }: { nombre: string; tamano?: 32 | 40 | 56 }) {
+  const { icono, tono } = visualTipo(nombre)
+  return <span aria-hidden className={cn('grid flex-none place-items-center', TONO_BALDOSA[tono],
+    tamano === 56 ? 'size-14 rounded-xl' : tamano === 40 ? 'size-10 rounded-md' : 'size-8 rounded-lg')}>
+    <Icono nombre={icono} tamano={tamano === 56 ? 28 : tamano === 40 ? 24 : 20} />
+  </span>
+}
+
+/** Estado y prioridad en una línea: punto de color + texto (el color nunca va solo). */
+function EstadoPrioridad({ necesidad, className }: { necesidad: Pick<Necesidad, 'estado' | 'prioridad'>; className?: string }) {
+  return <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ayuda text-ink-2', className)}>
+    <span className="inline-flex items-center gap-1.5"><Punto clase={puntoPrioridad(necesidad.prioridad)} />Prioridad {necesidad.prioridad.toLocaleLowerCase('es')}</span>
+    <span aria-hidden>·</span>
+    <span className="inline-flex items-center gap-1.5"><Punto clase={ESTADOS[necesidad.estado].punto} />{ESTADOS[necesidad.estado].nombre}</span>
+  </span>
+}
+
+interface Eleccion { value: string; label: string; icono?: NombreIcono; tono?: TonoFila; punto?: string }
+
+/**
+ * Elección única en tarjetas (Figma «Opción»): radios nativos (viajan en el `FormData`) con borde grueso, fondo y marca
+ * de verificación al elegir. `tarjetas` = categorías con ícono · `fila` = columnas iguales con punto · `lista` = una por fila.
+ */
+function Elegir({ name, legend, options, variante, value, defaultValue, onChange, required, hint }: {
+  name: string
+  legend: string
+  options: Eleccion[]
+  variante: 'tarjetas' | 'fila' | 'lista'
+  value?: string
+  defaultValue?: string
+  onChange?: (valor: string) => void
+  required?: boolean
+  hint?: string
+}) {
+  const id = useId()
+  return <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" aria-describedby={hint ? `${id}-hint` : undefined}>
+    <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{legend}{required && <><span aria-hidden> *</span><span className="sr-only"> (obligatorio)</span></>}</legend>
+    <div className={cn('grid gap-2', variante === 'tarjetas' && 'grid-cols-3 sm:grid-cols-5', variante === 'fila' && 'grid-cols-3', variante === 'lista' && 'grid-cols-1')}>
+      {options.map((opcion) => <label key={opcion.value} className={cn(
+        'relative flex min-w-0 cursor-pointer border-2 border-surface-2 bg-surface text-ink transition',
+        'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue has-[:checked]:border-blue-principal has-[:checked]:bg-blue-100',
+        variante === 'tarjetas' && 'min-h-[88px] flex-col items-center justify-center gap-2 rounded-xl px-1 py-3 text-center text-[13px] leading-4',
+        variante === 'fila' && 'min-h-12 items-center justify-center gap-2 rounded-xl px-2 py-3 text-cuerpo font-semibold',
+        variante === 'lista' && 'min-h-14 items-center gap-3 rounded-xl px-4 py-3 text-cuerpo font-semibold',
+      )}>
+        <input type="radio" name={name} value={opcion.value} required={required} className="peer absolute inset-0 m-0 size-full cursor-[inherit] opacity-0"
+          {...(value === undefined ? { defaultChecked: defaultValue === opcion.value } : { checked: value === opcion.value })}
+          onChange={() => onChange?.(opcion.value)} />
+        {variante === 'lista' && <>
+          <Icono nombre="radio_button_unchecked" tamano={24} className="flex-none text-muted peer-checked:hidden" />
+          <Icono nombre="check_circle" tamano={24} className="hidden flex-none text-blue-principal peer-checked:block" />
+        </>}
+        {variante === 'tarjetas' && <>
+          <Icono nombre="check_circle" tamano={16} className="absolute right-1.5 top-1.5 hidden text-blue-principal peer-checked:block" />
+          <span aria-hidden className={cn('grid size-8 place-items-center rounded-lg', TONO_BALDOSA[opcion.tono ?? 'gris'])}>
+            {opcion.icono && <Icono nombre={opcion.icono} tamano={20} />}
+          </span>
+        </>}
+        {opcion.punto && <Punto clase={opcion.punto} />}
+        <span className={cn('min-w-0', variante === 'tarjetas' ? 'break-words font-semibold' : 'wrap-anywhere')}>{opcion.label}</span>
+      </label>)}
+    </div>
+    {hint && <p id={`${id}-hint`} className="text-ayuda text-muted">{hint}</p>}
+  </fieldset>
+}
+
+const opcionesPrioridad = (prioridades: Prioridad[]): Eleccion[] =>
+  prioridades.map((item) => ({ value: String(item.prioridad_id), label: item.nombre, punto: puntoPrioridad(item.nombre) }))
+
 function EstadoNecesidad({ valor }: { valor: Necesidad['estado'] }) {
   return <Badge tone={ESTADOS[valor].tono}>{ESTADOS[valor].nombre}</Badge>
 }
 
 function HistorialNecesidad({ ruta, token, revision }: { ruta: string; token: string; revision: number }) {
   const consulta = usePagina<EventoNecesidad>(`${ruta}/historial`, token, revision)
-  return <section className="grid grid-cols-1 gap-2" aria-label="Historial de la necesidad">
-    <h3 className="font-semibold wrap-anywhere">Historial de la necesidad</h3>
+  return <section className="grid grid-cols-1 gap-3" aria-label="Historial de la necesidad">
+    <h3 className="text-seccion text-ink wrap-anywhere">Historial de la necesidad</h3>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin cambios registrados.' : undefined} />
-    {!!consulta.datos?.data.length && <ol className="grid grid-cols-1 gap-2">
+    {!!consulta.datos?.data.length && <ol className="grid grid-cols-1 gap-3">
       {consulta.datos.data.map((evento) => (
         <li key={evento.necesidad_evento_id}>
           <Card className="grid grid-cols-1 gap-2">
@@ -104,62 +219,24 @@ function HistorialNecesidad({ ruta, token, revision }: { ruta: string; token: st
   </section>
 }
 
-function DetalleNecesidad({ base, token, cuenta, id, reciente, cola, revision, cambio, adultoActivo }: OperacionProps & {
-  id: string; reciente?: Necesidad; cola: ColaOperaciones; revision: number; cambio: () => void; adultoActivo?: boolean
+/** Tarjeta de texto del detalle: título pequeño (Descripción, Motivo de resolución) y el texto debajo. */
+function BloqueTexto({ titulo, texto }: { titulo: string; texto: string }) {
+  return <section className="grid grid-cols-1 gap-1 rounded-2xl border border-surface-2 bg-surface p-4">
+    <h3 className="text-ayuda font-normal text-muted wrap-anywhere">{titulo}</h3>
+    <p className="text-cuerpo text-ink whitespace-pre-line wrap-anywhere">{texto}</p>
+  </section>
+}
+
+function CambiarEstado({ token, cuenta, cola, id, ruta, necesidad, titulo, secundaria, cancelar, hecho }: Pick<OperacionProps, 'token' | 'cuenta'> & {
+  cola: ColaOperaciones; id: string; ruta: string; necesidad: Necesidad; titulo: string; secundaria: boolean; cancelar: () => void; hecho: () => void
 }) {
-  const [gestion, fijarGestion] = useState<'prioridad' | 'estado'>()
   const [estado, fijarEstado] = useState('')
   const enLinea = useConexionReal()
-  const ruta = `${base}/necesidades/${idRuta(id)}`
-  const consulta = useDatos<Necesidad>(ruta, token, revision)
   const puedeSinConexion = cuenta.permisos.includes('sync:usar')
-  const necesidad = consulta.datos ?? (!enLinea && !consulta.error && puedeSinConexion ? reciente : undefined)
-  if (!necesidad) return <Estado consulta={consulta} />
-
-  const pendiente = cola.capturas.some((c) => c.cuentaId === cuenta.cuenta_id
-    && c.operacion.entidad === 'necesidad' && c.operacion.registro_id === id)
-  const puedeEditar = adultoActivo !== false && cuenta.permisos.includes('necesidades:actualizar')
-    && necesidad.envejeciente_estado === 'activo' && TRANSICIONES[necesidad.estado].length > 0 && !pendiente
   const cierre = estado === 'resuelta' || estado === 'cancelada'
-  const cerrar = () => { fijarGestion(undefined); fijarEstado('') }
-  return <>
-    <Card className="grid grid-cols-1 gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm text-muted wrap-anywhere">{necesidad.tipo_necesidad_nombre}</p>
-          <h2 className="text-xl font-bold wrap-anywhere">{necesidad.necesidad_nombre}</h2>
-        </div>
-        <EstadoNecesidad valor={necesidad.estado} />
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <Datum label="Adulto mayor" value={necesidad.envejeciente_nombre} />
-        <Datum label="Prioridad" value={necesidad.prioridad} />
-        <Datum label="Registrada" value={fechaHora(necesidad.fecha_necesidad)} />
-        <Datum label="Responsable" value={necesidad.responsable ?? 'Sin asignar'} />
-        {necesidad.cantidad !== null && <Datum label="Cantidad" value={`${necesidad.cantidad} ${necesidad.unidad_medida ?? ''}`.trim()} />}
-        {necesidad.fecha_resolucion && <Datum label="Fecha de resolución" value={fechaHora(necesidad.fecha_resolucion)} />}
-        {necesidad.indicacion_medica_id && <Datum label="Indicación médica" value="Vinculada al expediente" />}
-        {necesidad.es_recurrente && <Datum label="Recurrencia" value="Recurrente" />}
-      </div>
-      {necesidad.descripcion && <section className="grid grid-cols-1 gap-1">
-        <h3 className="font-semibold wrap-anywhere">Descripción</h3>
-        <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere">{necesidad.descripcion}</p>
-      </section>}
-      {necesidad.motivo_resolucion && <section className="grid grid-cols-1 gap-1">
-        <h3 className="font-semibold wrap-anywhere">Motivo de resolución</h3>
-        <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere">{necesidad.motivo_resolucion}</p>
-      </section>}
-      {necesidad.envejeciente_estado !== 'activo' &&
-        <p className="text-sm text-ink-2 wrap-anywhere">Los cambios requieren un expediente activo.</p>}
-      {puedeEditar && !gestion && <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => fijarGestion('prioridad')}>Editar prioridad y responsable</Button>
-        <Button size="sm" disabled={!enLinea && !puedeSinConexion} onClick={() => fijarGestion('estado')}>Cambiar estado</Button>
-      </div>}
-    </Card>
-    {puedeEditar && gestion === 'prioridad' && <EditarNecesidad base={base} token={token} ruta={ruta} necesidad={necesidad}
-      cancelar={cerrar} guardada={() => { cerrar(); cambio() }} />}
-    {puedeEditar && gestion === 'estado' && <Formulario titulo="Cambiar estado de la necesidad" accion="Confirmar estado"
-      disabled={!enLinea && !puedeSinConexion} submitDisabled={!estado} cancelar={cerrar} campos={[]}
+  return <Formulario titulo="Cambiar estado de la necesidad" accion="Confirmar estado"
+      variante={secundaria ? 'pagina' : 'tarjeta'} contexto={secundaria ? titulo : undefined}
+      disabled={!enLinea && !puedeSinConexion} submitDisabled={!estado} cancelar={cancelar} campos={[]}
       enviar={async (datos) => {
         const motivo = campo(datos, 'motivo')
         if (cierre && motivo.length < 3) throw new Error('Escribe el motivo del cierre.')
@@ -180,37 +257,86 @@ function DetalleNecesidad({ base, token, cuenta, id, reciente, cola, revision, c
             await encolar('No se pudo confirmar el cambio con el servidor. Quedó pendiente en esta pestaña y se sincronizará solo.')
           }
         }
-        cerrar()
-        cambio()
+        hecho()
       }}>
-      <SelectField label="Nuevo estado" required value={estado} placeholder="Selecciona el estado"
-        options={TRANSICIONES[necesidad.estado].map((value) => ({ value, label: ESTADOS[value].nombre }))}
-        onChange={(event) => fijarEstado(event.currentTarget.value)} />
-      {cierre && <TextareaField label="Motivo del cierre" name="motivo" required minLength={3} maxLength={500} />}
-    </Formulario>}
-    <HistorialNecesidad ruta={ruta} token={token} revision={revision} />
+      {!secundaria && <p className="text-tarjeta text-ink wrap-anywhere">{titulo}</p>}
+      <p className="inline-flex flex-wrap items-center gap-x-1.5 text-ayuda text-muted">Estado actual:
+        <span className="inline-flex items-center gap-1.5 text-ink"><Punto clase={ESTADOS[necesidad.estado].punto} />{ESTADOS[necesidad.estado].nombre}</span>
+      </p>
+      <Elegir name="estado" legend="Nuevo estado" variante="lista" required value={estado} onChange={fijarEstado}
+        options={TRANSICIONES[necesidad.estado].map((value) => ({ value, label: ESTADOS[value].nombre, punto: ESTADOS[value].punto }))} />
+      {cierre && <TextareaField label="Motivo del cierre" name="motivo" required minLength={3} maxLength={500} rows={3}
+        placeholder="Ej.: Se entregó la caja el 27 de noviembre." hint="Obligatorio al resolver o cancelar." />}
+    </Formulario>
+}
+
+function DetalleNecesidad({ base, token, cuenta, id, reciente, cola, revision, cambio, adultoActivo, gestion, fijarGestion, secundaria }: OperacionProps & {
+  id: string; reciente?: Necesidad; cola: ColaOperaciones; revision: number; cambio: () => void; adultoActivo?: boolean
+  gestion?: Gestion; fijarGestion: (gestion?: Gestion) => void; secundaria: boolean
+}) {
+  const enLinea = useConexionReal()
+  const ruta = `${base}/necesidades/${idRuta(id)}`
+  const consulta = useDatos<Necesidad>(ruta, token, revision)
+  const puedeSinConexion = cuenta.permisos.includes('sync:usar')
+  const necesidad = consulta.datos ?? (!enLinea && !consulta.error && puedeSinConexion ? reciente : undefined)
+  if (!necesidad) return <Estado consulta={consulta} />
+
+  const pendiente = cola.capturas.some((c) => c.cuentaId === cuenta.cuenta_id
+    && c.operacion.entidad === 'necesidad' && c.operacion.registro_id === id)
+  const puedeEditar = adultoActivo !== false && cuenta.permisos.includes('necesidades:actualizar')
+    && necesidad.envejeciente_estado === 'activo' && TRANSICIONES[necesidad.estado].length > 0 && !pendiente
+  const cerrar = () => fijarGestion(undefined)
+  const titulo = `${necesidad.tipo_necesidad_nombre} · ${necesidad.necesidad_nombre}`
+  // En pantalla completa el formulario reemplaza al detalle (Figma); dentro del expediente se muestra debajo de la ficha.
+  const soloFormulario = secundaria && puedeEditar && !!gestion
+  return <>
+    {!soloFormulario && <>
+      <header className="flex items-center gap-4">
+        <BaldosaTipo nombre={necesidad.tipo_necesidad_nombre} tamano={56} />
+        <div className="grid min-w-0 gap-1">
+          <h2 className="text-seccion text-ink wrap-anywhere">{titulo}</h2>
+          <EstadoPrioridad necesidad={{ estado: necesidad.estado, prioridad: necesidad.prioridad }} />
+        </div>
+      </header>
+      {necesidad.descripcion && <BloqueTexto titulo="Descripción" texto={necesidad.descripcion} />}
+      {necesidad.motivo_resolucion && <BloqueTexto titulo="Motivo de resolución" texto={necesidad.motivo_resolucion} />}
+      <Panel aria-label="Datos de la necesidad">
+        <FilaDato icono="elderly" etiqueta="Adulto mayor" valor={necesidad.envejeciente_nombre} />
+        <FilaDato icono="person" etiqueta="Responsable" valor={necesidad.responsable ?? 'Sin asignar'} />
+        <FilaDato icono="event" etiqueta="Registrada" valor={fechaHora(necesidad.fecha_necesidad)} />
+        {necesidad.cantidad !== null && <FilaDato icono="medication" etiqueta="Cantidad" valor={`${necesidad.cantidad} ${necesidad.unidad_medida ?? ''}`.trim()} />}
+        <FilaDato icono="swap_horiz" etiqueta="Recurrencia" valor={necesidad.es_recurrente ? 'Recurrente' : 'No se repite'} />
+        {necesidad.fecha_resolucion && <FilaDato icono="check_circle" tono="verde" etiqueta="Fecha de resolución" valor={fechaHora(necesidad.fecha_resolucion)} />}
+        {necesidad.indicacion_medica_id && <FilaDato icono="assignment" etiqueta="Indicación médica" valor="Vinculada al expediente" />}
+      </Panel>
+      {necesidad.envejeciente_estado !== 'activo' &&
+        <Aviso tipo="info">Los cambios requieren un expediente activo.</Aviso>}
+      {puedeEditar && !gestion && <div className="flex flex-col gap-3 md:max-w-md">
+        <Button fullWidth disabled={!enLinea && !puedeSinConexion} onClick={() => fijarGestion('estado')}>Cambiar estado</Button>
+        <Button variant="outline" fullWidth disabled={!enLinea} onClick={() => fijarGestion('prioridad')}>Editar prioridad y responsable</Button>
+      </div>}
+    </>}
+    {puedeEditar && gestion === 'prioridad' && <EditarNecesidad base={base} token={token} ruta={ruta} necesidad={necesidad} titulo={titulo}
+      secundaria={secundaria} cancelar={cerrar} guardada={() => { cerrar(); cambio() }} />}
+    {puedeEditar && gestion === 'estado' && <CambiarEstado token={token} cuenta={cuenta} cola={cola} id={id} ruta={ruta} necesidad={necesidad}
+      titulo={titulo} secundaria={secundaria} cancelar={cerrar} hecho={() => { cerrar(); cambio() }} />}
+    {!soloFormulario && <HistorialNecesidad ruta={ruta} token={token} revision={revision} />}
   </>
 }
 
 function TarjetaNecesidad({ necesidad, abrir }: { necesidad: Necesidad; abrir: (id: string) => void }) {
   return (
-    <Card className="grid h-full min-w-0 grid-cols-1 gap-3 sm:flex sm:items-start sm:justify-between">
-      <div className="flex min-w-0 flex-1 items-start gap-3">
-        <IconTile size={40}><HandHelping size={20} aria-hidden /></IconTile>
-        <div className="grid grid-cols-1 min-w-0 gap-1">
-          <p className="text-xs text-muted wrap-anywhere">{necesidad.tipo_necesidad_nombre}</p>
-          <h3 className="font-semibold text-ink wrap-anywhere">{necesidad.necesidad_nombre}</h3>
-          <p className="text-sm text-ink-2 wrap-anywhere">{necesidad.envejeciente_nombre}</p>
-          <div className="flex flex-wrap gap-1.5">
-            <EstadoNecesidad valor={necesidad.estado} />
-            <Badge>Prioridad {necesidad.prioridad}</Badge>
-          </div>
-          <time dateTime={necesidad.fecha_necesidad} className="text-xs text-muted">{fechaHora(necesidad.fecha_necesidad)}</time>
-        </div>
-      </div>
-      <Button variant="ghost" size="sm" className="justify-self-start" icon={<ChevronRight size={18} aria-hidden />} aria-label={`Ver necesidad: ${necesidad.necesidad_nombre}, ${necesidad.envejeciente_nombre}`}
-        onClick={() => abrir(necesidad.envejeciente_necesidad_id)}>Ver necesidad</Button>
-    </Card>
+    <button type="button" aria-label={`Ver necesidad: ${necesidad.necesidad_nombre}, ${necesidad.envejeciente_nombre}`}
+      onClick={() => abrir(necesidad.envejeciente_necesidad_id)}
+      className="flex h-full min-h-[76px] w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-blue-100/40 md:rounded-2xl">
+      <BaldosaTipo nombre={necesidad.tipo_necesidad_nombre} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-tarjeta text-ink wrap-anywhere">{necesidad.tipo_necesidad_nombre} · {necesidad.necesidad_nombre}</span>
+        <span className="text-ayuda text-muted wrap-anywhere">{necesidad.envejeciente_nombre} · {necesidad.responsable ?? 'Sin responsable'}</span>
+        <EstadoPrioridad necesidad={necesidad} />
+      </span>
+      <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
+    </button>
   )
 }
 
@@ -246,8 +372,8 @@ function Indicaciones({ base, token, adulto }: Pick<OperacionProps, 'base' | 'to
   </div>
 }
 
-function EditarNecesidad({ base, token, ruta, necesidad, cancelar, guardada }: Pick<OperacionProps, 'base' | 'token'> & {
-  ruta: string; necesidad: Necesidad; cancelar: () => void; guardada: () => void
+function EditarNecesidad({ base, token, ruta, necesidad, titulo, secundaria, cancelar, guardada }: Pick<OperacionProps, 'base' | 'token'> & {
+  ruta: string; necesidad: Necesidad; titulo: string; secundaria: boolean; cancelar: () => void; guardada: () => void
 }) {
   const enLinea = useConexionReal()
   const prioridades = useDatos<Prioridad[]>('/catalogos/prioridades', token)
@@ -256,6 +382,7 @@ function EditarNecesidad({ base, token, ruta, necesidad, cancelar, guardada }: P
     nombre: necesidad.responsable ?? 'Responsable actual',
   } : undefined
   return <Formulario titulo="Prioridad y responsable" campos={[]} accion="Guardar cambios" cancelar={cancelar}
+    variante={secundaria ? 'pagina' : 'tarjeta'} contexto={secundaria ? titulo : undefined}
     disabled={!enLinea} submitDisabled={!prioridades.datos?.length}
     enviar={async (datos) => {
       const prioridad = Number(campo(datos, 'prioridad'))
@@ -268,15 +395,17 @@ function EditarNecesidad({ base, token, ruta, necesidad, cancelar, guardada }: P
       await api(ruta, token, 'PATCH', cuerpo)
       guardada()
     }}>
+    {!secundaria && <p className="text-tarjeta text-ink wrap-anywhere">{titulo}</p>}
+    <p className="-mt-3 text-cuerpo text-ink wrap-anywhere">{necesidad.envejeciente_nombre}</p>
     <Estado consulta={prioridades} vacio={prioridades.datos?.length === 0 ? 'No hay prioridades disponibles.' : undefined} />
-    {!!prioridades.datos?.length && <SelectField label="Prioridad" name="prioridad" required defaultValue={String(necesidad.prioridad_id)}
-      options={prioridades.datos.map((item) => ({ value: String(item.prioridad_id), label: item.nombre }))} />}
+    {!!prioridades.datos?.length && <Elegir name="prioridad" legend="Prioridad" variante="fila" required defaultValue={String(necesidad.prioridad_id)}
+      options={opcionesPrioridad(prioridades.datos)} />}
     <Responsables base={base} token={token} adulto={necesidad.envejeciente_id} inicial={responsable} />
   </Formulario>
 }
 
-function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, registrada, adultos, tipos, items, prioridades }: OperacionProps & {
-  cola: ColaOperaciones; adultoId?: string; cancelar: () => void; registrada: (nueva?: Necesidad) => void
+function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, registrada, adultos, tipos, items, prioridades, secundaria }: OperacionProps & {
+  cola: ColaOperaciones; adultoId?: string; cancelar: () => void; registrada: (nueva?: Necesidad) => void; secundaria: boolean
   adultos: ReturnType<typeof usePagina<AdultoNombre>>
   tipos: ReturnType<typeof useDatos<TipoNecesidad[]>>
   items: ReturnType<typeof useDatos<ItemNecesidad[]>>
@@ -288,6 +417,8 @@ function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, reg
   const [prioridad, fijarPrioridad] = useState('')
   const [cantidad, fijarCantidad] = useState('')
   const [unidadSeleccionada, fijarUnidad] = useState('')
+  const [recurrente, fijarRecurrente] = useState(false)
+  const idRecurrente = useId()
   const enLinea = useConexionReal()
   const necesidades = items.datos?.filter((item) => String(item.tipo_necesidad_id) === tipo)
   const opcionesAdulto = adultos.datos?.data ?? []
@@ -295,6 +426,7 @@ function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, reg
     ? [adulto, ...opcionesAdulto] : opcionesAdulto
   const id = adultoId ?? adulto?.envejeciente_id
   return <Formulario titulo="Registrar necesidad" campos={[]} accion="Registrar necesidad" cancelar={cancelar}
+    variante={secundaria ? 'pagina' : 'tarjeta'}
     disabled={!enLinea && !cuenta.permisos.includes('sync:usar')}
     submitDisabled={!id || !necesidad || !prioridad}
     enviar={async (datos) => {
@@ -312,10 +444,11 @@ function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, reg
         ...(cantidad && { cantidad: numero, unidad_medida: unidad }),
         ...(responsable && { usuario_responsable_id: responsable }),
         ...(indicacion && { indicacion_medica_id: indicacion }),
-        ...(datos.has('recurrente') && { es_recurrente: true }),
+        ...(recurrente && { es_recurrente: true }),
       }
       if (cantidad && !(numero > 0 && numero <= 10000)) throw new Error('Indica una cantidad mayor que 0 y de hasta 10 000.')
       if (cantidad && !unidad) throw new Error('Indica la unidad de medida.')
+      if (!cantidad && unidadSeleccionada) throw new Error('Indica la cantidad o quita la unidad.')
       if (!navigator.onLine) {
         await cola.agregar(cuenta.cuenta_id, {
           entidad: 'necesidad', tipo: 'registrar', registro_id: crypto.randomUUID(),
@@ -342,39 +475,44 @@ function RegistrarNecesidad({ base, token, cuenta, cola, adultoId, cancelar, reg
       </>}
     </>}
     <Estado consulta={tipos} vacio={tipos.datos?.length === 0 ? 'El catálogo de categorías no tiene opciones.' : undefined} />
-    {tipos.datos && <SelectField label="Categoría de la necesidad" required placeholder="Selecciona la categoría" value={tipo}
-      onChange={(event) => { fijarTipo(event.currentTarget.value); fijarNecesidad('') }}
-      options={tipos.datos.map((item) => ({ value: String(item.tipo_necesidad_id), label: item.nombre }))} />}
+    {!!tipos.datos?.length && <Elegir name="tipo" legend="Categoría" variante="tarjetas" required value={tipo}
+      onChange={(valor) => { fijarTipo(valor); fijarNecesidad('') }}
+      options={tipos.datos.map((item) => ({ value: String(item.tipo_necesidad_id), label: item.nombre, ...visualTipo(item.nombre) }))} />}
     {tipo && <Estado consulta={items} vacio={necesidades?.length === 0 ? 'Esta categoría no tiene necesidades disponibles.' : undefined} />}
-    {tipo && necesidades && <SelectField label="Necesidad del catálogo" required placeholder="Selecciona la necesidad" value={necesidad}
+    {tipo && necesidades && <SelectField label="Necesidad" required placeholder="Selecciona la necesidad" value={necesidad}
       onChange={(event) => fijarNecesidad(event.currentTarget.value)}
       options={necesidades.map((item) => ({ value: String(item.necesidad_id), label: item.nombre }))} />}
     <Estado consulta={prioridades} vacio={prioridades.datos?.length === 0 ? 'No hay prioridades disponibles.' : undefined} />
-    {prioridades.datos && <SelectField label="Prioridad" required placeholder="Selecciona la prioridad" value={prioridad}
-      onChange={(event) => fijarPrioridad(event.currentTarget.value)}
-      options={prioridades.datos.map((item) => ({ value: String(item.prioridad_id), label: item.nombre }))} />}
-    <TextareaField label="Descripción" name="descripcion" required minLength={5} maxLength={500} rows={2}
-      abreviaturas procesarAbreviaturas={false} hint="Admite abreviaturas." />
-    <details className="rounded-sm border border-line-soft px-3 sm:col-span-2"
-      onInvalid={(event) => { event.currentTarget.open = true }}>
-      <summary className="min-h-12 cursor-pointer py-3 font-semibold">Datos opcionales</summary>
-      <div className="grid grid-cols-1 gap-3 pb-3 sm:grid-cols-2">
-        <TextField label="Cantidad (opcional)" type="number" value={cantidad} step="any" inputMode="decimal"
-          hint="Si indicas una cantidad, selecciona su unidad."
-          onChange={(event) => {
-            const valor = event.currentTarget.value
-            fijarCantidad(valor)
-            if (!valor) fijarUnidad('')
-          }} />
-        {cantidad && <SelectField label="Unidad de medida" required placeholder="Selecciona la unidad" value={unidadSeleccionada}
-          options={[...UNIDADES.map((value) => ({ value, label: value })), { value: 'otra', label: 'Otra unidad' }]}
-          onChange={(event) => fijarUnidad(event.currentTarget.value)} />}
-        {cantidad && unidadSeleccionada === 'otra' && <TextField label="Otra unidad de medida" name="otra_unidad" required maxLength={64} />}
-        {id && <Responsables key={`responsables-${id}`} base={base} token={token} adulto={id} />}
-        {id && cuenta.permisos.includes('indicaciones:ver') && <Indicaciones key={`indicaciones-${id}`} base={base} token={token} adulto={id} />}
-        <Checkbox label="Es recurrente" name="recurrente" />
+    {!!prioridades.datos?.length && <Elegir name="prioridad" legend="Prioridad" variante="fila" required value={prioridad} onChange={fijarPrioridad}
+      options={opcionesPrioridad(prioridades.datos)} />}
+    <TextareaField label="Descripción" name="descripcion" required minLength={5} maxLength={500} rows={3}
+      abreviaturas procesarAbreviaturas={false} placeholder="Ej.: Penicilina de 500 mg, 10 días" hint="Puedes usar abreviaturas." />
+    <div className="grid grid-cols-2 items-start gap-x-3 gap-y-5">
+      <TextField label="Cantidad (opcional)" type="number" value={cantidad} step="any" inputMode="decimal" placeholder="1"
+        onChange={(event) => {
+          const valor = event.currentTarget.value
+          fijarCantidad(valor)
+          if (!valor) fijarUnidad('')
+        }} />
+      <SelectField label="Unidad" required={!!cantidad} placeholder="Unidad" value={unidadSeleccionada}
+        options={[...UNIDADES.map((value) => ({ value, label: value })), { value: 'otra', label: 'Otra unidad' }]}
+        onChange={(event) => fijarUnidad(event.currentTarget.value)} />
+      {cantidad && unidadSeleccionada === 'otra' && <div className="col-span-2">
+        <TextField label="Otra unidad de medida" name="otra_unidad" required maxLength={64} />
+      </div>}
+    </div>
+    {id && <Responsables key={`responsables-${id}`} base={base} token={token} adulto={id} />}
+    {id && cuenta.permisos.includes('indicaciones:ver') && <Indicaciones key={`indicaciones-${id}`} base={base} token={token} adulto={id} />}
+    <div className="flex items-center justify-between gap-3 rounded-2xl border border-surface-2 bg-surface px-4 py-3">
+      <div className="min-w-0">
+        <label htmlFor={idRecurrente} className="block text-cuerpo font-semibold text-ink">Es recurrente</label>
+        <p className="text-ayuda text-muted">Se repite cada cierto tiempo.</p>
       </div>
-    </details>
+      <div className="flex flex-none items-center gap-2">
+        <span aria-hidden className="text-ayuda text-ink-2">{recurrente ? 'Sí' : 'No'}</span>
+        <Switch id={idRecurrente} checked={recurrente} onChange={fijarRecurrente} />
+      </div>
+    </div>
   </Formulario>
 }
 
@@ -384,7 +522,7 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
   const [estado, fijarEstado] = useState('activas')
   const [prioridad, fijarPrioridad] = useState('')
   const [tipo, fijarTipo] = useState('')
-  const [orden, fijarOrden] = useState('-fecha_necesidad')
+  const [orden, fijarOrden] = useState('prioridad')
   const tipos = useDatos<TipoNecesidad[]>('/catalogos/tipos-necesidad', token)
   const prioridades = useDatos<Prioridad[]>('/catalogos/prioridades', token)
   const consulta = usePagina<Necesidad>(`${base}/necesidades`, token, revision, {
@@ -396,37 +534,53 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
       ...(tipo && { tipo_necesidad_id: tipo }),
     },
   })
+  const necesidades = consulta.datos?.data ?? []
 
-  return <section className="grid grid-cols-1 gap-3" aria-label="Listado de necesidades">
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <SelectField label="Estado de la necesidad" value={estado} onChange={(event) => fijarEstado(event.currentTarget.value)}
-        options={[{ value: 'activas', label: 'Activas' }, { value: '', label: 'Todos los estados' }, ...OPCIONES_ESTADO]} />
-      <SelectField label="Tipo de necesidad" value={tipo} onChange={(event) => fijarTipo(event.currentTarget.value)}
-        options={[{ value: '', label: 'Todos los tipos' }, ...(tipos.datos ?? []).map((item) => ({ value: String(item.tipo_necesidad_id), label: item.nombre }))]} />
+  return <section className="grid grid-cols-1 gap-4" aria-label="Listado de necesidades">
+    <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Estado de la necesidad">
+      {FILTROS_ESTADO.map((filtro) => <Chip key={filtro.valor || 'todas'} active={estado === filtro.valor}
+        onClick={() => fijarEstado(filtro.valor)}>{filtro.etiqueta}</Chip>)}
+    </div>
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:max-w-3xl">
+      <div className="col-span-2 md:col-span-1">
+        <SelectField label="Tipo de necesidad" value={tipo} onChange={(event) => fijarTipo(event.currentTarget.value)}
+          options={[{ value: '', label: 'Todos los tipos' }, ...(tipos.datos ?? []).map((item) => ({ value: String(item.tipo_necesidad_id), label: item.nombre }))]} />
+      </div>
       <SelectField label="Prioridad" value={prioridad} onChange={(event) => fijarPrioridad(event.currentTarget.value)}
-        options={[{ value: '', label: 'Todas las prioridades' }, ...(prioridades.datos ?? []).map((item) => ({ value: String(item.prioridad_id), label: item.nombre }))]} />
-      <SelectField label="Orden" value={orden} onChange={(event) => fijarOrden(event.currentTarget.value)}
-        options={[{ value: '-fecha_necesidad', label: 'Más recientes primero' }, { value: 'prioridad', label: 'Mayor prioridad primero' }]} />
+        options={[{ value: '', label: 'Todas' }, ...(prioridades.datos ?? []).map((item) => ({ value: String(item.prioridad_id), label: item.nombre }))]} />
+      <SelectField label="Orden" value={orden} onChange={(event) => fijarOrden(event.currentTarget.value)} options={ORDENES} />
     </div>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin necesidades que coincidan con los filtros.' : undefined} />
-    {!!consulta.datos?.data.length && <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-      {consulta.datos.data.map((necesidad) => <li key={necesidad.envejeciente_necesidad_id} className="min-w-0">
-        <TarjetaNecesidad necesidad={necesidad} abrir={() => abrir(necesidad)} />
-      </li>)}
-    </ul>}
+    {!!necesidades.length && <>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-seccion text-ink wrap-anywhere">{ORDENES.find((item) => item.value === orden)?.titulo}</h2>
+        <span className="flex-none text-seccion text-muted" aria-label={`${consulta.datos?.meta.total ?? necesidades.length} en total`}>{consulta.datos?.meta.total ?? necesidades.length}</span>
+      </div>
+      <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:gap-3 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:grid-cols-2 lg:grid-cols-3" aria-label="Necesidades">
+        {necesidades.map((necesidad) => <li key={necesidad.envejeciente_necesidad_id}
+          className="min-w-0 border-b border-surface-2 last:border-b-0 md:rounded-2xl md:border md:bg-surface md:last:border-b">
+          <TarjetaNecesidad necesidad={necesidad} abrir={() => abrir(necesidad)} />
+        </li>)}
+      </ul>
+    </>}
     {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}
   </section>
 }
 
 export function Necesidades({ adultoId, adultoActivo, alCambiar, cola, ...props }: OperacionProps & ExpedienteNecesidad & { cola: ColaOperaciones }) {
   const { base, token, cuenta } = props
-  const [detalle, abrir] = useState<Necesidad>()
+  const [detalle, abrirDetalle] = useState<Necesidad>()
   const [registrar, mostrarRegistro] = useState(false)
+  const [gestion, fijarGestion] = useState<Gestion>()
   const [revisionLocal, actualizar] = useState(0)
   const panel = useRef<HTMLDivElement>(null)
   const lista = useRef<HTMLDivElement>(null)
   const revision = revisionLocal + cola.revision
   const enLinea = useConexionReal()
+  // Como módulo de la cuenta, el detalle y los formularios son pantallas secundarias (barra con «volver»); dentro de la
+  // pestaña del expediente se quedan en la propia pestaña, porque la barra secundaria ya la usa el expediente.
+  const secundaria = !adultoId
+  const abrir = (necesidad?: Necesidad) => { fijarGestion(undefined); abrirDetalle(necesidad) }
   const puedeRegistrar = cuenta.permisos.includes('necesidades:registrar') && (!adultoId || adultoActivo)
   const tipos = useDatos<TipoNecesidad[]>(puedeRegistrar ? '/catalogos/tipos-necesidad' : null, token)
   const items = useDatos<ItemNecesidad[]>(puedeRegistrar ? '/catalogos/necesidades' : null, token)
@@ -442,37 +596,50 @@ export function Necesidades({ adultoId, adultoActivo, alCambiar, cola, ...props 
     actualizar((n) => n + 1)
     alCambiar?.()
   }
-  const vista = detalle ? 'detalle' : registrar ? 'registro' : 'lista'
+  const vista = detalle ? (gestion ? 'gestion' : 'detalle') : registrar ? 'registro' : 'lista'
+  usePantallaSecundaria(secundaria && vista !== 'lista' ? {
+    titulo: vista === 'registro' ? 'Registrar necesidad' : gestion === 'estado' ? 'Cambiar estado' : gestion === 'prioridad' ? 'Prioridad y responsable' : 'Necesidad',
+    volver: () => {
+      if (vista === 'registro') mostrarRegistro(false)
+      else if (gestion) fijarGestion(undefined)
+      else abrir(undefined)
+    },
+  } : null)
   const vistaAnterior = useRef(vista)
   useEffect(() => {
     if (vista === vistaAnterior.current) return
     vistaAnterior.current = vista
+    if (secundaria) window.scrollTo({ top: 0 })
     const destino = vista === 'lista' ? lista.current : panel.current
     destino?.focus({ preventScroll: true })
     destino?.scrollIntoView({ block: 'nearest' })
-  }, [vista])
+  }, [vista, secundaria])
 
-  return <section className="grid grid-cols-1 gap-3">
-    {(pendientes.length > 0 || mensaje) && <div className="grid grid-cols-1 gap-2 rounded-sm border border-blue bg-blue-100 p-3">
-      <p role="status" className="text-sm font-semibold">{pendientes.length} necesidad(es) pendiente(s) de sincronización. {mensaje}</p>
+  const encabezado: ReactNode = (pendientes.length > 0 || mensaje) && <Aviso tipo="info" icono="cloud_sync" role="none">
+    <div className="grid grid-cols-1 gap-2">
+      <p role="status" className="font-semibold">{pendientes.length} necesidad(es) pendiente(s) de sincronización. {mensaje}</p>
       {pendientes.length > 0 && <>
-        <p className="text-sm wrap-anywhere">Las capturas se conservan mientras esta pestaña siga abierta.</p>
+        <p className="text-ayuda wrap-anywhere">Las capturas se conservan mientras esta pestaña siga abierta.</p>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => cola.reintentar(cuenta.cuenta_id, 'necesidad')}>Reintentar sincronización</Button>
           {pendientes.some((captura) => captura.rechazada) && <Button size="sm" variant="outline" onClick={() => cola.quitarRechazadas(cuenta.cuenta_id, 'necesidad')}>Descartar capturas rechazadas</Button>}
         </div>
       </>}
-    </div>}
-    <div ref={lista} tabIndex={-1} hidden={vista !== 'lista'} className="space-y-3 outline-none">
-      {puedeRegistrar && <Button size="sm" icon={<Plus size={18} aria-hidden />} disabled={!enLinea && !puedeRegistrarOffline} onClick={() => mostrarRegistro(true)}>
+    </div>
+  </Aviso>
+
+  return <section className="grid grid-cols-1 gap-4">
+    {encabezado}
+    <div ref={lista} tabIndex={-1} hidden={vista !== 'lista'} className="space-y-4 outline-none">
+      {puedeRegistrar && <Button disabled={!enLinea && !puedeRegistrarOffline} onClick={() => mostrarRegistro(true)}>
         Registrar necesidad
       </Button>}
       {puedeRegistrar && !enLinea && !puedeRegistrarOffline &&
         <p className="text-sm text-ink-2 wrap-anywhere">Conéctate para consultar expedientes y catálogos antes de registrar sin conexión.</p>}
       <ListaNecesidades base={base} token={token} adultoId={adultoId} abrir={abrir} revision={revision} />
     </div>
-    {vista !== 'lista' && <div ref={panel} tabIndex={-1} className="grid grid-cols-1 gap-3 outline-none">
-      {registrar && puedeRegistrar && <RegistrarNecesidad {...props} cola={cola} adultoId={adultoId}
+    {vista !== 'lista' && <div ref={panel} tabIndex={-1} className="grid w-full min-w-0 max-w-2xl grid-cols-1 gap-4 outline-none">
+      {registrar && puedeRegistrar && <RegistrarNecesidad {...props} cola={cola} adultoId={adultoId} secundaria={secundaria}
         adultos={adultos} tipos={tipos} items={items} prioridades={prioridades}
         cancelar={() => mostrarRegistro(false)} registrada={(nueva) => {
           mostrarRegistro(false)
@@ -480,9 +647,9 @@ export function Necesidades({ adultoId, adultoActivo, alCambiar, cola, ...props 
           abrir(nueva)
         }} />}
       {detalle && <>
-        <div><Button variant="outline" size="sm" onClick={() => abrir(undefined)}>Volver a necesidades</Button></div>
+        {!secundaria && <div><Button variant="outline" size="sm" onClick={() => abrir(undefined)}>Volver a necesidades</Button></div>}
         <DetalleNecesidad {...props} id={detalle.envejeciente_necesidad_id} reciente={detalle} cola={cola}
-          adultoActivo={adultoActivo} revision={revision} cambio={cambio} />
+          adultoActivo={adultoActivo} revision={revision} cambio={cambio} gestion={gestion} fijarGestion={fijarGestion} secundaria={secundaria} />
       </>}
     </div>}
   </section>

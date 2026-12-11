@@ -86,3 +86,45 @@ export function leerVentana(datos: FormData) {
   if (!hora || hora_fin_programada <= hora) throw new Error('La hora de fin debe ser posterior a la de inicio, en el mismo día.')
   return { fecha: campo(datos, 'fecha'), hora, hora_fin_programada }
 }
+
+/* Fechas y horas con el estilo del diseño («Jueves 26 de noviembre», «Sáb 28 nov · 10:00 a. m.»). */
+const DIAS_LARGO = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+const DIAS_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+const MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
+const MESES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+
+function partesFecha(iso: string) {
+  const [anio = 0, mes = 1, dia = 1] = iso.slice(0, 10).split('-').map(Number)
+  return { dia, mes, semana: new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay() }
+}
+
+/** `2026-11-26` → «Jueves 26 de noviembre». */
+export function fechaConDia(iso: string) {
+  const { dia, mes, semana } = partesFecha(iso)
+  return `${DIAS_LARGO[semana]} ${dia} de ${MESES_LARGO[mes - 1]}`
+}
+
+/** `2026-11-28` → «Sáb 28 nov». */
+export function fechaBreve(iso: string) {
+  const { dia, mes, semana } = partesFecha(iso)
+  return `${DIAS_CORTO[semana]} ${dia} ${MESES_CORTO[mes - 1]}`
+}
+
+/** `14:00` o `14:00:00` → `{ hora: '2:00', meridiano: 'p. m.' }`. */
+export function partesHora(hhmm: string) {
+  const [h = 0, m = 0] = hhmm.split(':').map(Number)
+  return { hora: `${h % 12 || 12}:${String(m).padStart(2, '0')}`, meridiano: h >= 12 ? 'p. m.' : 'a. m.' }
+}
+
+/** `14:00` → «2:00 p. m.». */
+export function horaCorta(hhmm: string) {
+  const { hora, meridiano } = partesHora(hhmm)
+  return `${hora} ${meridiano}`
+}
+
+/** «Hoy, 2:00 p. m.» · «Mañana, 9:00 a. m.» · «Sáb 28 nov, 10:00 a. m.» (sin hora, solo el día). */
+export function cuando(fecha: string, hhmm?: string | null) {
+  const dia = fecha.slice(0, 10)
+  const nombre = dia === fechaDominicana() ? 'Hoy' : dia === fechaDominicana(1) ? 'Mañana' : fechaBreve(dia)
+  return hhmm ? `${nombre}, ${horaCorta(hhmm)}` : nombre
+}

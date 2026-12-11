@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { API, cuentaActiva, iniciarSesion, simular, type CuentaSim } from './ayudas-fase2'
-import { montarReportes, prefijoApi, ruta, SIN_FILTROS, type OpcionesReportes } from './ayudas-reportes'
+import { abrirFiltros, entrarEnAvanzado, entrarEnReporte, montarReportes, prefijoApi, ruta, SIN_FILTROS, volverALaPortada, type OpcionesReportes } from './ayudas-reportes'
 
 const PERMISOS = ['adultos:ver', 'adultos:ver-sensible', 'visitas:ver', 'resumen:ver', 'reportes:ver', 'cuenta:suscripcion']
 const cuentaDe = (datos: Partial<CuentaSim> = {}) => cuentaActiva({
@@ -20,7 +20,7 @@ async function abrir(page: Page, opciones: OpcionesReportes = {}) {
   const api = await montarReportes(page, cuenta, opciones)
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/reportes`)
-  await expect(page.getByRole('heading', { level: 2, name: 'Adultos mayores registrados' })).toBeVisible()
+  await entrarEnReporte(page, 'Adultos mayores registrados')
   return api
 }
 
@@ -39,6 +39,8 @@ test('si el generador del PDF no carga, no se registra ninguna exportación aunq
     await expect(exportarPdf).toBeEnabled()
   }
   // El análisis avanzado sigue la misma regla.
+  await volverALaPortada(page)
+  await entrarEnAvanzado(page)
   await page.getByRole('button', { name: 'Análisis en PDF' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'no se registró ninguna exportación' })).toBeVisible()
   await page.waitForTimeout(500)
@@ -62,7 +64,8 @@ test('«Este mes» incluye el día nuevo si la pantalla queda abierta pasada la 
   await page.clock.install({ time: inicio })
   const { de } = await abrir(page)
   const ultima = () => de(/^\/reportes\/adultos$/).at(-1)?.consulta
-  await page.getByLabel('Período').selectOption('mes')
+  await abrirFiltros(page)
+  await page.getByRole('button', { name: 'Este mes' }).click()
   await expect.poll(() => ultima()?.get('filter[hasta]')).toBe(diaRD(inicio))
   expect(ultima()?.get('filter[desde]')).toBe(`${diaRD(inicio).slice(0, 8)}01`)
 
@@ -70,7 +73,7 @@ test('«Este mes» incluye el día nuevo si la pantalla queda abierta pasada la 
   await expect.poll(() => ultima()?.get('filter[hasta]')).toBe(diaRD(despues))
   expect(ultima()?.get('filter[desde]')).toBe(`${diaRD(despues).slice(0, 8)}01`)
   // El máximo del rango personalizado también es el día nuevo.
-  await page.getByLabel('Período').selectOption('personalizado')
+  await page.getByRole('button', { name: 'Personalizado' }).click()
   await expect(page.getByLabel('Hasta')).toHaveAttribute('max', diaRD(despues))
 })
 
@@ -86,6 +89,7 @@ test('el análisis avanzado sin datos se exporta explicando que no hay datos', a
   } } }))
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/reportes`)
+  await entrarEnAvanzado(page)
   await expect(page.getByText('No hay datos para el análisis avanzado con los filtros seleccionados.')).toBeVisible()
   const [descarga] = await Promise.all([page.waitForEvent('download', { timeout: 45_000 }), page.getByRole('button', { name: 'Análisis en PDF' }).click()])
   const pdf = readFileSync((await descarga.path())!).toString('latin1')

@@ -27,6 +27,7 @@ interface Opciones {
   alertas?: Alerta[]
   adultos?: Array<typeof juana>
   avisos?: Json[]
+  casos?: Json[]
   /** Errores que se devuelven, en orden, a los siguientes POST de resolver o de iniciar atención. */
   fallos?: Fallo[]
 }
@@ -78,7 +79,7 @@ async function montar(page: Page, cuenta: CuentaSim, opciones: Opciones = {}) {
     const metodo = peticion.method()
     llamadas.push({ metodo, ruta: sub, consulta: url.searchParams, cuerpo: metodo === 'GET' ? undefined : (peticion.postDataJSON() ?? {}) as Json })
     if (sub === '/contexto') return req.fulfill({ json: { data: cuenta } })
-    if (sub === '/casos-prioritarios') return req.fulfill({ json: paginar([], url.searchParams) })
+    if (sub === '/casos-prioritarios') return req.fulfill({ json: paginar(opciones.casos ?? [], url.searchParams) })
     if (sub === '/notificaciones-alerta') return req.fulfill({ json: paginar(opciones.avisos ?? [], url.searchParams) })
     if (sub === '/envejecientes') return req.fulfill({ json: paginar(adultos, url.searchParams) })
     const adulto = sub.match(/^\/envejecientes\/([^/]+)(\/historial)?$/)
@@ -117,6 +118,8 @@ async function montar(page: Page, cuenta: CuentaSim, opciones: Opciones = {}) {
 
 const llamadasA = (llamadas: Llamada[], metodo: string, patron: RegExp) =>
   llamadas.filter((llamada) => llamada.metodo === metodo && patron.test(llamada.ruta))
+/** Consultas del listado de alertas (sin las de una sola fila con las que la cabecera cuenta las abiertas). */
+const listados = (llamadas: Llamada[]) => llamadasA(llamadas, 'GET', /^\/alertas$/).filter((llamada) => llamada.consulta.get('limit') !== '1')
 
 test('RF-04: el Cuidador resuelve una alerta con acción registrada, pero no puede ponerla en atención', async ({ page }) => {
   const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Cuenta de prueba', tipo: 'organizacion', rol: 'cuidador',
@@ -152,6 +155,9 @@ test('RF-04: filtra el listado por tipo de alerta y vuelve a mostrar todas al qu
   const lista = page.getByRole('region', { name: 'Listado de alertas' })
   await expect(lista.getByRole('button', { name: /Ver alerta: Riesgo alto/ })).toBeVisible()
   await expect(lista.getByRole('button', { name: /Ver alerta: Seguimiento familiar/ })).toBeVisible()
+  // Tipo y adulto están plegados bajo «Filtrar por tipo o adulto».
+  await expect(page.getByLabel('Tipo de alerta')).toBeHidden()
+  await page.getByRole('button', { name: 'Filtrar por tipo o adulto' }).click()
 
   const filtrada = page.waitForRequest((r) => {
     const url = new URL(r.url())
@@ -164,7 +170,7 @@ test('RF-04: filtra el listado por tipo de alerta y vuelve a mostrar todas al qu
 
   await page.getByLabel('Tipo de alerta').selectOption('')
   await expect(lista.getByRole('button', { name: /Ver alerta: Riesgo alto/ })).toBeVisible()
-  const ultima = llamadasA(llamadas, 'GET', /^\/alertas$/).at(-1)
+  const ultima = listados(llamadas).at(-1)
   expect(ultima?.consulta.has('filter[tipo]')).toBe(false)
 })
 
@@ -179,6 +185,7 @@ test('RF-04: filtra por adulto mayor desde el listado y desde su expediente', as
   await page.goto(`${ruta}/alertas?bandeja=alertas`)
   const lista = page.getByRole('region', { name: 'Listado de alertas' })
   await expect(lista.getByRole('listitem')).toHaveCount(3)
+  await page.getByRole('button', { name: 'Filtrar por tipo o adulto' }).click()
   const filtro = page.getByRole('combobox', { name: 'Adulto mayor' })
   await expect(filtro.locator('option')).toHaveText(['Todos los adultos', 'Juana Prueba', 'Pedro Ejemplo'])
 
@@ -201,13 +208,13 @@ test('RF-04: filtra por adulto mayor desde el listado y desde su expediente', as
   await expect(page.getByRole('combobox', { name: 'Adulto mayor' })).toHaveValue(juana.envejeciente_id)
   await expect(lista.getByRole('listitem')).toHaveCount(2)
   await expect(lista.getByRole('listitem').getByText('Pedro Ejemplo')).toHaveCount(0)
-  expect(llamadasA(llamadas, 'GET', /^\/alertas$/).at(-1)?.consulta.get('filter[envejeciente_id]')).toBe(juana.envejeciente_id)
+  expect(listados(llamadas).at(-1)?.consulta.get('filter[envejeciente_id]')).toBe(juana.envejeciente_id)
 
   // Un identificador que no es UUID en la dirección se ignora en lugar de enviarse al servidor.
-  const antes = llamadasA(llamadas, 'GET', /^\/alertas$/).length
+  const antes = listados(llamadas).length
   await page.goto(`${ruta}/alertas?bandeja=alertas&adulto=no-es-un-uuid`)
   await expect(lista.getByRole('listitem')).toHaveCount(3)
-  const nuevas = llamadasA(llamadas, 'GET', /^\/alertas$/).slice(antes)
+  const nuevas = listados(llamadas).slice(antes)
   expect(nuevas.length).toBeGreaterThan(0)
   expect(nuevas.every((llamada) => !llamada.consulta.has('filter[envejeciente_id]'))).toBe(true)
 })
@@ -248,7 +255,7 @@ test('RF-04: pagina el listado de alertas y vuelve a la primera página al cambi
   await expect(lista.getByRole('listitem')).toHaveCount(1)
   await expect(lista.getByText('Persona21 Prueba')).toBeVisible()
   await expect(lista.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
-  expect(llamadasA(llamadas, 'GET', /^\/alertas$/).at(-1)?.consulta.get('page')).toBe('2')
+  expect(listados(llamadas).at(-1)?.consulta.get('page')).toBe('2')
 
   await lista.getByRole('button', { name: 'Anterior' }).click()
   await expect(lista.getByText('Página 1 de 2')).toBeVisible()
@@ -256,10 +263,10 @@ test('RF-04: pagina el listado de alertas y vuelve a la primera página al cambi
   await expect(lista.getByText('Página 2 de 2')).toBeVisible()
 
   // Con otro filtro la consulta vuelve a la página 1 y, al caber en una sola, desaparece el paginador.
-  await page.getByLabel('Estado de la alerta').selectOption('resuelta')
+  await page.getByRole('group', { name: 'Estado de la alerta' }).getByRole('button', { name: 'Resueltas' }).click()
   await expect(lista.getByRole('listitem')).toHaveCount(1)
   await expect(lista.getByRole('navigation', { name: 'Páginas del listado' })).toHaveCount(0)
-  const ultima = llamadasA(llamadas, 'GET', /^\/alertas$/).at(-1)
+  const ultima = listados(llamadas).at(-1)
   expect(ultima?.consulta.get('page')).toBe('1')
   expect(ultima?.consulta.get('filter[estado]')).toBe('resuelta')
 })
@@ -351,7 +358,7 @@ for (const caso of CASOS_CAMPANA) {
     }
     if (!caso.permisos.includes('alertas:ver')) return
 
-    // La bandeja de notificaciones solo existe para quien las recibe; el resto cae en Casos prioritarios.
+    // La bandeja de notificaciones solo existe para quien las recibe; el resto cae en la lista de Alertas.
     await page.goto(`${ruta}/alertas?bandeja=avisos`)
     const bandejas = page.getByRole('group', { name: 'Bandeja de alertas' })
     await expect(bandejas.getByRole('button', { name: 'Alertas', exact: true })).toBeVisible()
@@ -360,9 +367,116 @@ for (const caso of CASOS_CAMPANA) {
       await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toBeVisible()
     } else {
       await expect(bandejas.getByRole('button', { name: 'Notificaciones', exact: true })).toHaveCount(0)
-      await expect(page.getByRole('region', { name: 'Casos prioritarios' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Listado de alertas' })).toBeVisible()
       await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toHaveCount(0)
       expect(llamadasA(llamadas, 'GET', /^\/notificaciones-alerta$/)).toHaveLength(0)
     }
   })
 }
+
+const haceMin = (minutos: number) => new Date(Date.now() - minutos * 60_000).toISOString()
+
+test('Rediseño: la lista agrupa las alertas por día, cuenta las abiertas y filtra por estado con chips', async ({ page }) => {
+  const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Cuenta de prueba', tipo: 'organizacion', rol: 'coordinador',
+    permisos: ['adultos:ver', 'alertas:ver', 'alertas:gestionar'] })
+  const sim = await simular(page, { cuentas: [cuenta] })
+  const alertas = [
+    crearAlerta(1, juana, TIPOS.riesgo_alto, { fecha_alerta: haceMin(10) }),
+    crearAlerta(2, pedro, TIPOS.ausencia_visitas, { fecha_alerta: haceMin(60 * 24 * 3), estado: 'en_proceso' }),
+    crearAlerta(3, pedro, TIPOS.riesgo_alto, { fecha_alerta: haceMin(60 * 24 * 40), estado: 'resuelta' }),
+  ]
+  const { llamadas } = await montar(page, cuenta, { alertas })
+
+  await iniciarSesion(page, sim.correo)
+  await page.goto(`${ruta}/alertas`)
+  // La bandeja abre en Alertas (Figma 01) y la cabecera cuenta las abiertas (pendientes + en atención) y las pendientes.
+  await expect(page.getByRole('heading', { level: 2, name: 'Alertas' })).toBeVisible()
+  await expect(page.getByText('2 abiertas · 1 pendiente', { exact: true })).toBeVisible()
+  const bandejas = page.getByRole('group', { name: 'Bandeja de alertas' })
+  await expect(bandejas.getByRole('button', { name: 'Alertas', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const lista = page.getByRole('region', { name: 'Listado de alertas' })
+  await expect(lista.getByRole('region', { name: 'Hoy' }).getByRole('button', { name: /Ver alerta: Riesgo alto, Juana Prueba/ })).toBeVisible()
+  await expect(lista.getByRole('region', { name: 'Esta semana' }).getByRole('button', { name: /Ver alerta: Seguimiento familiar, Pedro Ejemplo, En atención/ })).toBeVisible()
+  await expect(lista.getByRole('region', { name: 'Hace 5 semanas' }).getByRole('button', { name: /Ver alerta: Riesgo alto, Pedro Ejemplo, Resuelta/ })).toBeVisible()
+  await expect(lista.getByText('Prioridad alta · hace 10 min')).toBeVisible()
+
+  const filtros = page.getByRole('group', { name: 'Estado de la alerta' })
+  await expect(filtros.getByRole('button')).toHaveText(['Todas', 'Pendientes', 'En atención', 'Resueltas'])
+  await filtros.getByRole('button', { name: 'En atención' }).click()
+  await expect(lista.getByRole('listitem')).toHaveCount(1)
+  expect(listados(llamadas).at(-1)?.consulta.get('filter[estado]')).toBe('en_proceso')
+  await filtros.getByRole('button', { name: 'Todas' }).click()
+  await expect(lista.getByRole('listitem')).toHaveCount(3)
+})
+
+test('Rediseño: Casos prioritarios agrupa por adulto con sus alertas y lleva al detalle', async ({ page }) => {
+  const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Cuenta de prueba', tipo: 'organizacion', rol: 'coordinador',
+    permisos: ['adultos:ver', 'alertas:ver', 'alertas:gestionar'] })
+  const sim = await simular(page, { cuentas: [cuenta] })
+  const primera = crearAlerta(1)
+  const segunda = crearAlerta(2, pedro, TIPOS.riesgo_alto)
+  const casos = [
+    { envejeciente_id: juana.envejeciente_id, nombres: 'Juana', apellidos: 'Prueba', fecha_alerta: fecha, total_alertas: 2, alertas: [primera, { ...primera, alerta_envejeciente_id: '00000000-0000-4000-8000-000000000009' }] },
+    { envejeciente_id: pedro.envejeciente_id, nombres: 'Pedro', apellidos: 'Ejemplo', fecha_alerta: fecha, total_alertas: 1, alertas: [segunda] },
+  ]
+  await montar(page, cuenta, { alertas: [primera, segunda], casos })
+
+  await iniciarSesion(page, sim.correo)
+  await page.goto(`${ruta}/alertas?bandeja=casos`)
+  await expect(page.getByText('2 adultos con casos prioritarios', { exact: true })).toBeVisible()
+  await expect(page.getByText('Adultos con alertas prioritarias abiertas: riesgo alto, medicamentos pendientes o necesidades prioritarias.')).toBeVisible()
+  const region = page.getByRole('region', { name: 'Casos prioritarios' })
+  await expect(region.getByRole('heading', { level: 3 })).toHaveText(['Juana Prueba', 'Pedro Ejemplo'])
+  await expect(region.getByText('2 alertas abiertas')).toBeVisible()
+  await expect(region.getByText('1 alerta abierta', { exact: true })).toBeVisible()
+  await expect(region.getByRole('button', { name: /Ver alerta: Riesgo alto, Pedro Ejemplo/ })).toBeVisible()
+  await region.getByRole('button', { name: /Ver alerta: Riesgo alto, Pedro Ejemplo/ }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Riesgo alto' })).toBeVisible()
+})
+
+test('Rediseño: el detalle es una pantalla secundaria; Iniciar atención se confirma en un diálogo y Volver regresa a la bandeja', async ({ page }) => {
+  const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Cuenta de prueba', tipo: 'organizacion', rol: 'coordinador',
+    permisos: ['adultos:ver', 'alertas:ver', 'alertas:gestionar'] })
+  const sim = await simular(page, { cuentas: [cuenta] })
+  const alerta = crearAlerta(1, juana, TIPOS.riesgo_alto, { fuente: { tipo: 'necesidad', referencia_id: 'x' }, descripcion: 'Presión arterial alta en dos controles seguidos.' })
+  const { llamadas } = await montar(page, cuenta, { alertas: [alerta] })
+
+  await iniciarSesion(page, sim.correo)
+  await page.goto(`${ruta}/alertas?alerta=${alerta.alerta_envejeciente_id}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Alerta' }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: /principal/i })).toHaveCount(0)
+  const detalle = page.getByRole('heading', { level: 2, name: 'Riesgo alto' })
+  await expect(detalle).toBeVisible()
+  await expect(page.getByText('Prioridad alta', { exact: false }).filter({ visible: true }).first()).toBeVisible()
+  await expect(page.getByText('¿Qué pasó?', { exact: true })).toBeVisible()
+  await expect(page.getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
+  await expect(page.getByText('Necesidad registrada', { exact: true })).toBeVisible()
+  await expect(page.getByText('Sin asignar', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Adulto mayor.*Juana Prueba/ })).toHaveAttribute('href', `${ruta}/envejecientes?adulto=${juana.envejeciente_id}`)
+
+  // La confirmación es un diálogo: Esc y Cancelar lo cierran sin tocar la alerta.
+  await page.getByRole('button', { name: 'Iniciar atención' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Iniciar atención' })
+  await expect(dialogo.getByText('La alerta «Riesgo alto» de Juana Prueba pasará a En atención.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialogo).toHaveCount(0)
+  await page.getByRole('button', { name: 'Iniciar atención' }).click()
+  await dialogo.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(dialogo).toHaveCount(0)
+  expect(llamadasA(llamadas, 'POST', /en-atencion$/)).toHaveLength(0)
+
+  await page.getByRole('button', { name: 'Iniciar atención' }).click()
+  await dialogo.getByRole('button', { name: 'Confirmar inicio' }).click()
+  await expect(page.getByText('Alerta en atención.')).toBeVisible()
+  expect(llamadasA(llamadas, 'POST', /en-atencion$/)).toHaveLength(1)
+
+  // «Resolver alerta» es otra pantalla secundaria: su Volver regresa al detalle y el del detalle, a la bandeja.
+  await page.getByRole('button', { name: 'Resolver alerta' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Resolver alerta' }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByText('Cuéntale al equipo qué se hizo. Máximo 500 caracteres.')).toBeVisible()
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(detalle).toBeVisible()
+  await page.getByRole('link', { name: 'Volver' }).click()
+  await expect(page.getByRole('region', { name: 'Listado de alertas' })).toBeVisible()
+  await expect(detalle).toHaveCount(0)
+})
