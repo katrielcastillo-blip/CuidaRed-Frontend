@@ -1,5 +1,6 @@
 /*
- * errores.ts — Mensajes claros en español para los códigos públicos de la API de cuentas y miembros (fase 2).
+ * errores.ts — Mensajes claros en español para los códigos públicos de la API de cuentas y miembros (fase 2) y para los
+ * errores de Supabase Auth (inicio de sesión, códigos y contraseñas).
  * Módulo: access-real.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  *
@@ -26,7 +27,8 @@ const POR_CODIGO: Record<string, string> = {
   OWNER_PROTECTED: 'La persona titular de la cuenta debe conservar un rol gestor: no se puede desactivar ni pasar a un rol que no gestione la cuenta.',
   LAST_MANAGER: 'La cuenta debe conservar al menos una persona gestora activa. Nombra a otra antes de hacer este cambio.',
   INVALID_STATE: 'Este cambio ya no es posible en el estado actual de la persona. Actualiza la lista e intenta de nuevo.',
-  RATE_LIMITED: 'Hiciste demasiadas invitaciones seguidas. Espera unos minutos e intenta de nuevo.',
+  // El limitador general de la API usa el mismo código: el texto de invitaciones solo lo pide `mensajeDeError(…, 'invitar')`.
+  RATE_LIMITED: 'Hiciste muchas solicitudes seguidas. Espera un momento e intenta de nuevo.',
   SUBSCRIPTION_INACTIVE: 'La cuenta no tiene una prueba o un plan vigente. Puedes consultar la cuenta y su suscripción.',
   SANDBOX_UNAVAILABLE: 'Los pagos de prueba no están disponibles ahora. Intenta más tarde.',
   CHECKOUT_IN_PROGRESS: 'Ya hay un pago de prueba en curso. Actualiza el estado y retómalo desde la misma oferta.',
@@ -51,14 +53,55 @@ const POR_CODIGO: Record<string, string> = {
   FORBIDDEN: 'No tienes permiso para realizar esta acción en esta cuenta.',
 }
 
-/** Mensaje para mostrar al usuario ante cualquier fallo de la API; nunca el texto técnico del proveedor. */
-export function mensajeDeError(error: unknown): string {
+/** Textos propios de una acción cuando el mismo código significa algo más concreto en ella. */
+const POR_ACCION: Record<'invitar', Record<string, string>> = {
+  invitar: { RATE_LIMITED: 'Hiciste demasiadas invitaciones seguidas. Espera unos minutos e intenta de nuevo.' },
+}
+
+/**
+ * Mensaje para mostrar al usuario ante cualquier fallo de la API; nunca el texto técnico del proveedor. `accion` da el
+ * texto propio de un flujo (p. ej. «invitar» al crear o reenviar una invitación).
+ */
+export function mensajeDeError(error: unknown, accion?: keyof typeof POR_ACCION): string {
   if (error instanceof ApiError) {
-    const propio = error.code ? POR_CODIGO[error.code] : undefined
+    const propio = error.code ? ((accion && POR_ACCION[accion][error.code]) ?? POR_CODIGO[error.code]) : undefined
     if (propio) return propio
     // `client.ts` arma el 409 pensando en el perfil; en cuentas y miembros es un conflicto de estado.
     if (error.status === 409) return 'La operación no se pudo completar porque entra en conflicto con los datos actuales. Actualiza e intenta de nuevo.'
     return error.message
   }
   return 'No se pudo completar la operación. Revisa tu conexión e intenta de nuevo.'
+}
+
+/* ───────────── Supabase Auth ───────────── */
+
+/** Error de Supabase Auth (`AuthError`): `status` 0 o ausente cuando no hubo respuesta. */
+type FalloAuth = { status?: number; code?: string }
+
+/**
+ * Fallos de Supabase Auth que no dependen de lo que escribió la persona: sin conexión, demasiados intentos o servicio
+ * caído. Devuelve undefined para un rechazo normal (credenciales o código incorrectos), que cada pantalla explica a su modo.
+ */
+export function falloDelServicioAuth(error: FalloAuth): string | undefined {
+  if (!error.status) return 'No se pudo conectar con CuidaRed. Revisa tu conexión e intenta de nuevo.'
+  if (error.status === 429 || /^over_.*_rate_limit$/.test(error.code ?? '')) {
+    return 'Se hicieron demasiados intentos seguidos. Espera unos minutos e intenta de nuevo.'
+  }
+  if (error.status >= 500) return 'El servicio de acceso no está disponible en este momento. Intenta de nuevo en unos minutos.'
+  return undefined
+}
+
+/**
+ * Mensaje para un error de Supabase Auth: primero los fallos del servicio, después los códigos que la persona puede
+ * resolver y, si no, `porDefecto` (el rechazo genérico de cada pantalla). Nunca muestra el texto del proveedor.
+ */
+export function mensajeDeAuth(error: FalloAuth, porDefecto: string): string {
+  const servicio = falloDelServicioAuth(error)
+  if (servicio) return servicio
+  if (error.code === 'email_not_confirmed') {
+    return 'Todavía no confirmas tu correo. Vuelve a «Crear cuenta» con el mismo correo y escribe el código que te enviaremos.'
+  }
+  if (error.code === 'same_password') return 'La contraseña nueva debe ser distinta de la que ya usabas.'
+  if (error.code === 'weak_password') return 'La contraseña no cumple los requisitos de seguridad. Elige otra más robusta.'
+  return porDefecto
 }

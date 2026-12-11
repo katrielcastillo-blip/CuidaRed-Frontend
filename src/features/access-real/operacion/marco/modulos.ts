@@ -42,6 +42,7 @@ export const PANTALLAS_MARCO = {
   soporte: 'Contactar soporte',
   tema: 'Modo claro u oscuro',
   accesibilidad: 'Accesibilidad',
+  instalar: 'Instalar la app',
 } as const
 export type PantallaMarco = keyof typeof PANTALLAS_MARCO
 export const esPantallaMarco = (id: string): id is PantallaMarco => Object.hasOwn(PANTALLAS_MARCO, id)

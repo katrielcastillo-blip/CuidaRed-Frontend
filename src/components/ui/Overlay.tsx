@@ -12,7 +12,11 @@ import { Icono, type NombreIcono } from './Icono'
 
 /* ───────────── Modal / Sheet ─────────────
  * Sheet: panel inferior en móvil, diálogo centrado en tablet/escritorio. Cierra con Esc y clic en el fondo.
+ * Es modal: Tab y Mayús+Tab no salen del panel, y al cerrar el foco vuelve a donde estaba. `onClose` puede ser una
+ * función nueva en cada render (se guarda en una ref): el panel solo toma el foco al abrirse.
  */
+const ENFOCABLES = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+
 export function Sheet({
   open,
   onClose,
@@ -27,12 +31,36 @@ export function Sheet({
   footer?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const cerrar = useRef(onClose)
+  useEffect(() => {
+    cerrar.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     ref.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        cerrar.current()
+        return
+      }
+      if (e.key !== 'Tab') return
+      const panel = ref.current
+      const items = [...(panel?.querySelectorAll<HTMLElement>(ENFOCABLES) ?? [])]
+      if (!panel || items.length === 0) return
+      const primero = items[0]!
+      const ultimo = items[items.length - 1]!
+      const activo = document.activeElement
+      const fuera = !panel.contains(activo)
+      if (e.shiftKey && (activo === primero || activo === panel || fuera)) {
+        e.preventDefault()
+        ultimo.focus()
+      } else if (!e.shiftKey && (activo === ultimo || fuera)) {
+        e.preventDefault()
+        primero.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -41,7 +69,7 @@ export function Sheet({
       document.body.style.overflow = overflow
       prev?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
   return createPortal(

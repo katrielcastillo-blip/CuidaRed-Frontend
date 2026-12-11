@@ -25,7 +25,7 @@ import { BarraInferior, HojaMas, MenuLateral } from './marco/menu'
 import { esPantallaMarco, idsPestanas, mas, PANTALLAS_MARCO, repartirModulos, secciones } from './marco/modulos'
 import { ContextoPantallaSecundaria, type PantallaSecundaria } from './marco/pantalla-secundaria'
 import { PantallaNotificaciones } from './marco/notificaciones'
-import { PantallaAccesibilidad, PantallaAprende, PantallaIdioma, PantallaPreguntas, PantallaSoporte, PantallaTema } from './marco/pantallas-ayuda'
+import { PantallaAccesibilidad, PantallaAprende, PantallaIdioma, PantallaInstalar, PantallaPreguntas, PantallaSoporte, PantallaTema } from './marco/pantallas-ayuda'
 import { Necesidades } from './necesidades'
 import { Reportes } from './reportes'
 import { ResumenCasos } from './resumen-casos'
@@ -33,15 +33,30 @@ import { SolicitudesVisita } from './solicitudes-visita'
 import { SuscripcionCuenta } from './suscripcion'
 import { Visitas } from './visitas'
 
+/** Contexto de la cuenta y campana: cada 30 s y al volver a la app. */
+const CADA_CONTEXTO = 30_000
+/** Panel de Inicio (≈10 consultas): cada 2 min, o al volver a la app si pasaron 30 s. Al entrar a Inicio se consulta de nuevo. */
+const CADA_PANEL = 120_000
+const PANEL_AL_VOLVER = 30_000
+
 export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones }) {
   const { cuentaId, seccion = 'cuenta' } = useParams()
   const { key: navegacion } = useLocation()
   const navigate = useNavigate()
   const [revision, setRevision] = useState(0)
-  const [masLocal, setMasLocal] = useState(false)
+  // El límite del servidor es por IP (120 por minuto), compartido por quienes trabajan en la misma red: el panel se
+  // refresca con menos frecuencia que el contexto (ver CADA_PANEL).
+  const [revisionPanel, setRevisionPanel] = useState(0)
+  // Clave de la ubicación en la que se abrió la hoja «Más»: al navegar (también con Atrás del navegador o de Android) se cierra.
+  const [masLocal, setMasLocal] = useState<string | null>(null)
+  if (masLocal !== null && masLocal !== navegacion) setMasLocal(null)
   // Subvista de un módulo (detalle o formulario) que pide Barra secundaria: ver marco/pantalla-secundaria.tsx.
   const [subvista, fijarSubvista] = useState<PantallaSecundaria | null>(null)
   const actualizarContexto = useCallback(() => setRevision((n) => n + 1), [])
+  const actualizarTodo = useCallback(() => {
+    setRevision((n) => n + 1)
+    setRevisionPanel((n) => n + 1)
+  }, [])
   const enLinea = useConexionReal()
   const contenido = useRef<HTMLElement>(null)
   const masRef = useRef<HTMLButtonElement>(null)
@@ -49,12 +64,30 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
   const raiz = `/operacion/${idRuta(cuentaId ?? '')}`
   const contexto = useDatos<CuentaMe>(base ? `${base}/contexto` : null, token, revision)
   useEffect(() => {
-    const actualizar = () => { if (document.visibilityState === 'visible') setRevision((n) => n + 1) }
-    const timer = window.setInterval(actualizar, 30_000)
-    window.addEventListener('focus', actualizar)
+    let ultimo = 0
+    let ultimoPanel = Date.now()
+    const refrescar = (alVolver: boolean) => {
+      if (document.visibilityState !== 'visible') return
+      const ahora = Date.now()
+      // `focus` y `visibilitychange` llegan juntos al volver a la app: una sola consulta.
+      if (alVolver && ahora - ultimo < 2_000) return
+      ultimo = ahora
+      setRevision((n) => n + 1)
+      // Margen de 1 s: el intervalo no es exacto y el panel no debe saltarse una vuelta.
+      if (ahora - ultimoPanel >= (alVolver ? PANEL_AL_VOLVER : CADA_PANEL - 1_000)) {
+        ultimoPanel = ahora
+        setRevisionPanel((n) => n + 1)
+      }
+    }
+    const periodico = () => refrescar(false)
+    const alVolver = () => refrescar(true)
+    const timer = window.setInterval(periodico, CADA_CONTEXTO)
+    window.addEventListener('focus', alVolver)
+    document.addEventListener('visibilitychange', alVolver)
     return () => {
       window.clearInterval(timer)
-      window.removeEventListener('focus', actualizar)
+      window.removeEventListener('focus', alVolver)
+      document.removeEventListener('visibilitychange', alVolver)
     }
   }, [])
   const seccionAnterior = useRef(seccion)
@@ -88,9 +121,9 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
   const idsPrincipales = cuenta ? idsPestanas(cuenta.rol) : ['cuenta']
   const principal = !subvista && !pantalla && !suscripcion && (seccion === 'mas' || (!!actual && idsPrincipales.includes(actual.id)))
   const vista = actual?.id === 'mas' ? 'cuenta' : actual?.id
-  const masAbierto = !!cuenta && (seccion === 'mas' || masLocal)
+  const masAbierto = !!cuenta && (seccion === 'mas' || masLocal === navegacion)
   const cerrarMas = useCallback(() => {
-    setMasLocal(false)
+    setMasLocal(null)
     if (seccion === 'mas') navigate(`${raiz}/cuenta`, { replace: true })
     requestAnimationFrame(() => masRef.current?.focus())
   }, [navigate, raiz, seccion])
@@ -108,36 +141,33 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
   const conDatosCuenta = !!cuenta && datosCuentaAparte(cuenta)
   const hayMas = adicionales.length > 0 || seccion === 'mas' || (!!cuenta && tienePanelGestion(cuenta) && (conSuscripcion || conDatosCuenta))
   const barraInferior = cuenta && principal ? <BarraInferior raiz={raiz} pestanas={pestanas} hayMas={hayMas}
-    masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(true)} masRef={masRef} /> : null
+    masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(navegacion)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
     {barraInferior}
     <AyudaFlotante raiz={raiz} />
     <HojaMas abierta={masAbierto} cerrar={cerrarMas} raiz={raiz} modulos={adicionales.length ? adicionales : visible.filter((modulo) => modulo.id !== 'cuenta')}
-      conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(false)}
+      conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(null)}
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
   </>
-
-  if (props && actual?.id === 'miembros') {
-    return <>
-      <div className={cn(principal && 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-0')}>
-        <PantallaMiembros token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />
-      </div>
-      {complementos}
-    </>
-  }
+  // Miembros trae su propio encabezado (volver + título); en tablet y escritorio queda junto al menú lateral como el resto.
+  const miembros = !!props && actual?.id === 'miembros'
 
   return <ContextoPantallaSecundaria value={fijarSubvista}><div className={cn('min-h-dvh bg-bg', cuenta && 'md:grid md:grid-cols-[80px_minmax(0,1fr)] lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]')}>
-    <a href="#contenido-operativo" className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Saltar al contenido</a>
+    <a href={miembros ? '#contenido-miembros' : '#contenido-operativo'} className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Saltar al contenido</a>
     {cuenta && <MenuLateral raiz={raiz} cuenta={cuenta} modulos={visible} conSuscripcion={puedeConsultarSuscripcion(cuenta)} conDatosCuenta={conDatosCuenta} />}
-    <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+12px)] md:pb-0')}>
+    {miembros ? <div className={cn('min-w-0', principal && 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-0')}>
+      <PantallaMiembros token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />
+    </div> : <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+12px)] md:pb-0')}>
       {principal ? <BarraSuperior titulo={titulo} {...datosCabecera} /> : <BarraSecundaria titulo={titulo} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
       <CabeceraEscritorio titulo={titulo} {...datosCabecera}
         volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />} />
       <main ref={contenido} id="contenido-operativo" tabIndex={-1} className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 focus:outline-none sm:py-6">
-        {!base ? <p role="alert">No se encontró la cuenta.</p> : <Estado consulta={contexto} />}
+        {/* El contexto solo bloquea la primera carga: si un refresco falla (señal débil) se siguen usando los últimos datos y
+            los módulos no se desmontan (formularios a medio llenar). Solo un fallo definitivo (sin acceso) lo descarta. */}
+        {!base ? <p role="alert">No se encontró la cuenta.</p> : !cuenta && <Estado consulta={contexto} />}
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">
           {!actual && !suscripcion && !datosCuenta && <p role="alert" className="rounded-md border border-line-soft bg-surface p-4">No tienes acceso a este módulo de la cuenta.</p>}
-          {vista === 'cuenta' && <Inicio {...props} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} />}
+          {vista === 'cuenta' && <Inicio {...props} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revisionPanel} actualizar={actualizarTodo} />}
           {vista === 'configuracion' && <GestionCuenta {...props} vista="configuracion" actualizar={() => setRevision((n) => n + 1)} />}
           {vista === 'envejecientes' && <Envejecientes {...props} cola={cola} />}
           {vista === 'visitas' && <Visitas {...props} cola={cola} />}
@@ -157,10 +187,11 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola }: { token: 
           {pantalla === 'idioma' && <PantallaIdioma />}
           {pantalla === 'tema' && <PantallaTema />}
           {pantalla === 'accesibilidad' && <PantallaAccesibilidad />}
+          {pantalla === 'instalar' && <PantallaInstalar />}
           {pantalla === 'soporte' && <PantallaSoporte cuenta={props.cuenta.nombre} volver={() => navigate(`${raiz}/cuenta`)} />}
         </div>}
       </main>
-    </div>
+    </div>}
     {cuenta && !principal && (pantalla === 'notificaciones' || pantalla === 'conexion') && <AyudaFlotante raiz={raiz} sinBarraInferior />}
     {complementos}
   </div></ContextoPantallaSecundaria>

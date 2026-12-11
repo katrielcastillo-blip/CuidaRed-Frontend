@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { ArrowLeft, CalendarDays, CalendarPlus, CircleUserRound, Frown, Meh, Smile, WifiOff, X } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, Checkbox, CheckboxGroup, IconTile, Segmented, SelectField, TextareaField, TextField, type Tone } from '@/components/ui'
+import { Aviso, Badge, Button, Card, Checkbox, CheckboxGroup, IconTile, Segmented, SelectField, TextareaField, TextField, type Tone } from '@/components/ui'
 import { ASPECTOS_VISITA } from '@/domain/catalogos'
 import { fechaCorta, hhmmA12 } from '@/domain/dates'
 import { fechasDeSerie, MAX_OCURRENCIAS, type Repeticion } from '@/domain/recurrencia'
@@ -13,11 +13,11 @@ import { DIAS_SEMANA } from '@/features/agenda/lib/fechas'
 import type { CollectionQuery } from '@/lib/api-contract'
 import { api, type CuentaMe, type RolCuenta } from '../client'
 import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina, type Campo } from './controles'
-import type { ColaOperaciones } from './cola-operaciones'
+import { altaSinDuplicar, esFalloDeConexion, type ColaOperaciones } from './cola-operaciones'
 import { Evidencias } from './visitas-evidencias'
 import { CalendarioVisitas, VentanaVisita } from './calendario-visitas'
 import { SolicitudesExternas } from './solicitudes-externas'
-import { fechaDominicana, leerVentana } from './visitas-fechas'
+import { fechaDominicana, horasRealizacion, inicioRecordado, instanteActual, leerVentana, olvidarInicio, recordarInicio } from './visitas-fechas'
 import { avisoPerfilCuidador, responsablesVisita } from './visitas-responsables'
 
 export interface AdultoNombre { envejeciente_id: string; nombres: string; apellidos: string }
@@ -85,7 +85,7 @@ function SeleccionMultiple({ titulo, opciones, seleccionadas, maximo, pagina, ca
       <legend className="px-1 text-sm font-semibold">{titulo} ({seleccionadas.length}/{maximo})</legend>
       {!!seleccionadas.length && <ul aria-label={`${titulo} seleccionados`} className="flex flex-wrap gap-1.5">
         {seleccionadas.map((opcion) => <li key={opcion.id} className="min-w-0 max-w-full">
-          <button type="button" aria-label={`Quitar ${opcion.etiqueta}`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-pill bg-blue-100 px-3 text-left text-sm font-semibold text-navy hover:bg-blue-200"
+          <button type="button" aria-label={`Quitar ${opcion.etiqueta}`} className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-pill bg-blue-100 px-3 text-left text-sm font-semibold text-navy hover:brightness-95"
             onClick={() => cambiar(seleccionadas.filter((seleccionada) => seleccionada.id !== opcion.id))}>
             <span className="wrap-anywhere">{opcion.etiqueta}</span><X size={16} className="shrink-0" aria-hidden />
           </button>
@@ -130,7 +130,8 @@ function Programar({ base, token, cuenta, listo, volver }: Pick<OperacionProps, 
         participante_ids: seleccionPersonas.map((persona) => persona.id),
       }
       if (frecuencia === 'ninguna') {
-        listo(await api<Visita>(`${base}/visitas`, token, 'POST', { ...entrada, autorizar: false }))
+        listo(await altaSinDuplicar(api<Visita>(`${base}/visitas`, token, 'POST', { ...entrada, autorizar: false }),
+          'la programación de la visita', 'el listado de visitas'))
         return
       }
       const hasta = campo(datos, 'hasta')
@@ -139,10 +140,10 @@ function Programar({ base, token, cuenta, listo, volver }: Pick<OperacionProps, 
       if (!fechas.length || fechas.length > MAX_OCURRENCIAS) {
         throw new Error(`Elige un intervalo de 1 a ${MAX_OCURRENCIAS} visitas.`)
       }
-      const serie = await api<{ visitas: Visita[] }>(`${base}/visitas/recurrentes`, token, 'POST', {
+      const serie = await altaSinDuplicar(api<{ visitas: Visita[] }>(`${base}/visitas/recurrentes`, token, 'POST', {
         ...entrada,
         repeticion: { frecuencia, hasta, ...(frecuencia === 'semanal' ? { dias_semana: diasSemana.map((dia) => dia || 7) } : {}) },
-      })
+      }), 'la programación de la serie', 'el listado de visitas')
       const primera = serie.visitas[0]
       if (!primera) throw new Error('No se recibió la serie programada.')
       listo(primera, serie.visitas.length)
@@ -331,21 +332,47 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const abrir = (visitaId: string, panel?: string) => setParams({ visita: visitaId, ...(panel ? { accion: panel } : {}) })
   const volver = () => setParams({})
   const cambiarVista = (nueva: Vista) => { setVista(nueva); setAviso('') }
+  // Iniciar y registrar en línea o, sin conexión (o si el servidor no responde), en la cola del dispositivo. Iniciar no
+  // admite datos: la hora del toque se recuerda y viaja con el registro (hora_inicio/hora_fin), para que una
+  // sincronización tardía no ponga la hora de llegada como inicio y fin de la visita.
   const enviar = async (tipo: 'iniciar' | 'registrar', datos: object = {}) => {
     if (!visita || !ruta || !puedeRegistrar) return
-    if (!navigator.onLine && permite(cuenta, 'sync:usar')) {
+    const tocado = instanteActual()
+    const puedeEncolar = permite(cuenta, 'sync:usar')
+    const inicioLocal = tipo === 'registrar' ? inicioRecordado(usuarioId, visita.visita_id)
+      ?? accionesPendientes.find((captura) => !captura.rechazada && captura.operacion.tipo === 'iniciar')?.operacion.actualizado_en : undefined
+    const encolar = async (aviso?: string) => {
       await cola.agregar(cuenta.cuenta_id, {
-        entidad: 'visita', registro_id: visita.visita_id, tipo, datos,
+        entidad: 'visita', registro_id: visita.visita_id, tipo,
+        datos: tipo === 'registrar' ? { ...datos, ...horasRealizacion(visita.fecha, inicioLocal, tocado, visita.hora_inicio) } : datos,
         base_actualizado_en: new Date(visita.fecha_actualizacion).toISOString(),
-      })
-    } else {
-      await api(`${ruta}/${tipo}`, token, 'POST', datos)
-      actualizar()
+      }, aviso)
+      if (tipo === 'iniciar') recordarInicio(usuarioId, visita.visita_id, tocado)
     }
-    if (tipo === 'registrar') abrir(visita.visita_id)
+    if (!navigator.onLine && puedeEncolar) {
+      await encolar()
+    } else {
+      try {
+        // En línea, el servidor pone sus horas; solo se envían las del dispositivo si el inicio quedó en la cola.
+        await api(`${ruta}/${tipo}`, token, 'POST', tipo === 'registrar' && inicioLocal
+          ? { ...datos, ...horasRealizacion(visita.fecha, inicioLocal, tocado) } : datos)
+        actualizar()
+      } catch (error) {
+        if (!puedeEncolar || !esFalloDeConexion(error)) throw error
+        // Iniciar y registrar son idempotentes por visita: si el primer envío llegó, la sincronización no lo duplica.
+        await encolar('No se pudo confirmar con el servidor. La captura quedó guardada en este dispositivo y se sincronizará sola.')
+      }
+    }
+    if (tipo === 'registrar') {
+      olvidarInicio(usuarioId, visita.visita_id)
+      abrir(visita.visita_id)
+    }
   }
 
   return <section className="grid grid-cols-1 gap-4" aria-label="Visitas y seguimiento">
+    {cola.almacenamientoNoDisponible && permite(cuenta, 'sync:usar') && <Aviso tipo="advertencia" role="status">
+      No pudimos abrir el almacenamiento de este teléfono. Por ahora las visitas no se pueden guardar sin conexión; lo seguimos intentando.
+    </Aviso>}
     {(pendientes.length > 0 || cola.mensaje(cuenta.cuenta_id, 'visita')) && <div className="grid grid-cols-1 gap-2 rounded-sm border border-blue bg-blue-100 p-3" role="status">
       <p className="text-sm font-semibold wrap-anywhere">{pendientes.length} pendiente(s) en esta cuenta. {cola.mensaje(cuenta.cuenta_id, 'visita')}</p>
       {pendientes.length > 0 && <p className="text-sm wrap-anywhere">Las capturas se guardan en este dispositivo y se sincronizan al recuperar la conexión.</p>}

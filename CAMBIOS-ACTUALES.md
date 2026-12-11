@@ -1,5 +1,13 @@
 # Cambios actuales
 
+## 11/12/2026 — Revisión completa, correcciones y 30 casos de uso nuevos
+
+- Revisión del modo conectado por áreas (API y contrato con el backend, acceso, marco, módulos, PWA y pruebas): 37 fallos confirmados, 36 corregidos y 1 corregido en parte. Detalle en `docs/pruebas/revision-2026-12-11/INFORME-FALLOS-CORREGIDOS.md`.
+- Lo más importante: las pantallas ya no se borran (ni se pierde lo escrito) cuando falla un refresco o se renueva la sesión; el teléfono con guiones se normaliza; las visitas sin conexión conservan su hora real y no se pierden con una conexión «muerta»; las capturas de cuentas sin acceso se pueden descartar; las solicitudes institucionales se pueden autorizar; menos consultas en segundo plano; opción «Instalar la app».
+- 30 casos de uso nuevos (CU-N01 a CU-N30) automatizados en `tests/access/cu-*.spec.ts` y documentados uno por uno en `docs/pruebas/revision-2026-12-11/casos-de-uso/`. CU-N06 encontró un fallo («Volver» en Mi perfil regresaba a la cuenta anterior), ya corregido.
+- `dev-dist/` deja de versionarse y CI ejecuta `verificar:cache` después del build.
+- Pasaron la comprobación de tipos, el lint (0 errores), 244 pruebas de componentes, la compilación de producción y la suite de acceso completa en móvil y escritorio (531 pasan, 0 fallan).
+
 ## 25/11/2026 — Revisión de suscripciones y pagos
 
 - En `src/features/access-real/operacion/suscripcion.tsx`, las tarjetas muestran los términos de un pago iniciado, distinguen la oferta nueva del contrato vigente y permiten actualizar los planes. Los mensajes de cotización y pago aparecen junto a su oferta y las acciones esperan a que termine la actualización de los datos.

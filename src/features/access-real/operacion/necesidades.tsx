@@ -5,7 +5,7 @@ import { Badge, Button, Card, Checkbox, Datum, IconTile, SelectField, TextField,
 import { UNIDADES } from '@/domain/catalogos'
 import { fechaHora } from '@/domain/dates'
 import { api, ApiError } from '../client'
-import type { ColaOperaciones } from './cola-operaciones'
+import { esFalloDeConexion, type ColaOperaciones } from './cola-operaciones'
 import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
 import type { AdultoNombre, OperacionProps } from './visitas'
 
@@ -60,7 +60,8 @@ interface Prioridad { prioridad_id: number; nombre: string }
 interface Responsable { usuario_id: string; nombre: string }
 interface Indicacion { indicacion_medica_id: string; titulo: string; estado: 'activa' | 'suspendida' | 'finalizada' }
 const ESTADO_INDICACION = { activa: 'Activa', suspendida: 'Suspendida', finalizada: 'Finalizada' }
-interface ExpedienteNecesidad { adultoId?: string; adultoActivo?: boolean }
+/** Dentro del expediente: el adulto y `alCambiar`, que actualiza los contadores de su cabecera. */
+interface ExpedienteNecesidad { adultoId?: string; adultoActivo?: boolean; alCambiar?: () => void }
 
 const OPCIONES_ESTADO = Object.entries(ESTADOS).map(([value, info]) => ({ value, label: info.nombre }))
 const TRANSICIONES: Record<Necesidad['estado'], Necesidad['estado'][]> = {
@@ -163,13 +164,21 @@ function DetalleNecesidad({ base, token, cuenta, id, reciente, cola, revision, c
         const motivo = campo(datos, 'motivo')
         if (cierre && motivo.length < 3) throw new Error('Escribe el motivo del cierre.')
         const cuerpo = { estado, ...(cierre && { motivo }) }
+        const encolar = (aviso?: string) => cola.agregar(cuenta.cuenta_id, {
+          entidad: 'necesidad', tipo: 'cambiar_estado', registro_id: id, datos: cuerpo,
+          base_actualizado_en: new Date(necesidad.fecha_actualizacion).toISOString(),
+        }, aviso)
         if (!navigator.onLine) {
-          await cola.agregar(cuenta.cuenta_id, {
-            entidad: 'necesidad', tipo: 'cambiar_estado', registro_id: id, datos: cuerpo,
-            base_actualizado_en: new Date(necesidad.fecha_actualizacion).toISOString(),
-          })
+          await encolar()
         } else {
-          await api(`${ruta}/estado`, token, 'POST', cuerpo)
+          try {
+            await api(`${ruta}/estado`, token, 'POST', cuerpo)
+          } catch (error) {
+            // Sin respuesta del servidor: el cambio pasa a la cola. Si el primer envío llegó, la sincronización compara
+            // versiones y el servidor conserva una sola.
+            if (!puedeSinConexion || !esFalloDeConexion(error)) throw error
+            await encolar('No se pudo confirmar el cambio con el servidor. Quedó pendiente en esta pestaña y se sincronizará solo.')
+          }
         }
         cerrar()
         cambio()
@@ -409,7 +418,7 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
   </section>
 }
 
-export function Necesidades({ adultoId, adultoActivo, cola, ...props }: OperacionProps & ExpedienteNecesidad & { cola: ColaOperaciones }) {
+export function Necesidades({ adultoId, adultoActivo, alCambiar, cola, ...props }: OperacionProps & ExpedienteNecesidad & { cola: ColaOperaciones }) {
   const { base, token, cuenta } = props
   const [detalle, abrir] = useState<Necesidad>()
   const [registrar, mostrarRegistro] = useState(false)
@@ -429,7 +438,10 @@ export function Necesidades({ adultoId, adultoActivo, cola, ...props }: Operacio
     && (!!adultoId || !!adultos.datos?.data.length)
   const pendientes = cola.capturas.filter((item) => item.cuentaId === cuenta.cuenta_id && item.operacion.entidad === 'necesidad')
   const mensaje = cola.mensaje(cuenta.cuenta_id, 'necesidad')
-  const cambio = () => actualizar((n) => n + 1)
+  const cambio = () => {
+    actualizar((n) => n + 1)
+    alCambiar?.()
+  }
   const vista = detalle ? 'detalle' : registrar ? 'registro' : 'lista'
   const vistaAnterior = useRef(vista)
   useEffect(() => {

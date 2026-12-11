@@ -1,5 +1,6 @@
 # ci.yml — Integración continua del frontend CuidaRed: tipos, lint, pruebas de componentes (Vitest),
-# pruebas unitarias del dominio y del acceso conectado (Playwright, servicios interceptados) y compilación.
+# pruebas unitarias del dominio y del acceso conectado (Playwright, servicios interceptados), compilación y
+# verificación de la PWA compilada (precache ≤ 50 MB, shell sin conexión, RS-018 y manifest).
 # © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
 name: CI
 
@@ -33,3 +34,6 @@ jobs:
         run: npm run test:access
       - name: Compilación de producción
         run: npm run build
+      # Revisa dist/ (sw.js y manifest): un archivo fuera del precache, una caché sin expiración o la API en caché fallan aquí.
+      - name: PWA compilada (precache, sin conexión y RS-018)
+        run: npm run verificar:cache

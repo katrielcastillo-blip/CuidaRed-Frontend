@@ -147,9 +147,12 @@ test('la portada permite seguir una visita sin sesión y observarla después de 
   await page.getByLabel('Hora propuesta').fill('10:30')
   await page.getByLabel('Motivo de la visita').fill('Visita de compañía')
   await page.getByRole('checkbox', { name: /He leído la/ }).check()
+  // Con todo escrito (cédula y teléfono incluidos), la solicitud pública vive solo en memoria: nada queda en el navegador.
+  const guardado = await page.evaluate(() => Object.entries(sessionStorage).concat(Object.entries(localStorage)))
+  expect(guardado.filter(([clave]) => clave.startsWith('cuidared:borrador:'))).toEqual([])
+  expect(guardado.map(([, valor]) => valor).join(' ')).not.toMatch(/00123456780|8095550100|Teresa Prueba/)
   await page.getByRole('button', { name: 'Enviar solicitud' }).click()
   await expect(page.getByText(codigo, { exact: true })).toBeVisible()
-  expect(await page.evaluate(() => sessionStorage.getItem('cuidared:borrador:solicitud-visita'))).toBeNull()
   await page.locator('#solicitar-visita').getByRole('link', { name: 'Consultar mi solicitud', exact: true }).last().click()
   await page.getByLabel('Código de seguimiento').fill(codigo)
   await page.getByRole('button', { name: 'Consultar solicitud' }).click()

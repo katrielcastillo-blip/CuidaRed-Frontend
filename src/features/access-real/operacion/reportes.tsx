@@ -6,15 +6,17 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  *
  * Sin la funcionalidad `dashboard_metricas` no se consulta nada: se explica el bloqueo. El CSV lo entrega el servidor
- * (auditado); para PDF y Excel primero se registra la exportación y solo si el servidor la acepta se genera el archivo.
+ * (auditado); para PDF y Excel primero se cargan los generadores, después se registra la exportación y solo si el servidor
+ * la acepta se genera el archivo. Así, si el código del generador no carga (p. ej. tras publicar una versión nueva de la
+ * app), no queda registrada una exportación por cada intento.
  */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BriefcaseMedical, ChartLine, FileDown, FileSpreadsheet, FileText, HandHelping, Lock, PersonStanding, RefreshCw, SearchX, TriangleAlert } from 'lucide-react'
 import { Button, RiesgoBadge, SelectField, TextField } from '@/components/ui'
 import { fechaHora } from '@/domain/dates'
 import { PanelGrafico } from '@/features/gestion/components/reportes/PanelGrafico'
-import type { ImagenGrafico } from '@/features/gestion/components/reportes/tipos'
+import type { ContextoExportacion, ImagenGrafico } from '@/features/gestion/components/reportes/tipos'
 import { useImagenesGraficos } from '@/features/gestion/components/reportes/useImagenesGraficos'
 import { descargarBlob, type AnalisisAvanzado, type TablaReporte } from '@/features/gestion/lib/reportes-comun'
 import { cn } from '@/lib/cn'
@@ -68,10 +70,59 @@ const ICONO_TIPO: Record<TipoReporte, typeof PersonStanding> = {
   casos_prioritarios: TriangleAlert,
 }
 const FILAS_POR_TRAMO = 100
-/** La exportación quedó registrada, pero el navegador no pudo armar el archivo (el mensaje ya es para la persona). */
+/** El navegador no pudo preparar o armar el archivo (el mensaje ya es para la persona). */
 class FalloGeneracion extends Error {}
 type Mensaje = { error: boolean; texto: string }
 interface TipoNecesidad { tipo_necesidad_id: number; nombre: string }
+type Generador = (contexto: ContextoExportacion, archivo: string) => Promise<number>
+
+const nombreFormato = (formato: FormatoRegistrado) => (formato === 'pdf' ? 'PDF' : 'archivo de Excel')
+
+/**
+ * Carga todo el código que arma el archivo (el generador y las bibliotecas que este importa al ejecutarse) antes de
+ * registrar la exportación. Si falla, no se registró nada y se puede reintentar sin duplicar el registro de auditoría.
+ */
+async function cargarGenerador(formato: FormatoRegistrado): Promise<Generador> {
+  try {
+    if (formato === 'pdf') {
+      const [modulo] = await Promise.all([import('@/features/gestion/components/reportes/exportarPdf'), import('jspdf'), import('jspdf-autotable')])
+      return modulo.exportarPdf
+    }
+    const [modulo] = await Promise.all([import('@/features/gestion/components/reportes/exportarExcel'), import('write-excel-file/browser')])
+    return modulo.exportarExcel
+  } catch {
+    throw new FalloGeneracion(`No se pudo preparar el ${nombreFormato(formato)} y no se registró ninguna exportación. Revisa tu conexión o recarga la página e intenta de nuevo.`)
+  }
+}
+
+/** Genera el archivo con la exportación ya registrada. */
+async function generarArchivo(generar: Generador, formato: FormatoRegistrado, contexto: ContextoExportacion, archivo: string) {
+  try {
+    await generar(contexto, archivo)
+  } catch {
+    throw new FalloGeneracion(`El registro de la exportación se guardó, pero no se pudo generar el ${nombreFormato(formato)}. Intenta de nuevo.`)
+  }
+}
+
+/**
+ * Fecha de hoy en Santo Domingo. Se vuelve a calcular al volver a la pestaña y cada minuto, para que «Este mes», «Este
+ * año» y el máximo de «Hasta» incluyan el día nuevo si la pantalla quedó abierta pasada la medianoche.
+ */
+function useHoyRD() {
+  const [hoy, setHoy] = useState(hoyRD)
+  useEffect(() => {
+    const revisar = () => setHoy(hoyRD())
+    const reloj = window.setInterval(revisar, 60_000)
+    window.addEventListener('focus', revisar)
+    document.addEventListener('visibilitychange', revisar)
+    return () => {
+      window.clearInterval(reloj)
+      window.removeEventListener('focus', revisar)
+      document.removeEventListener('visibilitychange', revisar)
+    }
+  }, [])
+  return hoy
+}
 
 /* ───────────── Piezas ───────────── */
 /** Tabla con desplazamiento propio; muestra las filas por tramos para no pintar miles de filas de una vez. */
@@ -141,16 +192,12 @@ function SeccionAvanzada({ base, token, cuenta, filtros, revision, enLinea, ocup
   const { asegurar } = useImagenesGraficos(graficos)
   const exportar = (formato: FormatoRegistrado) => ejecutar(`avanzado-${formato}`, async () => {
     if (!datos || !analisis) return ''
+    const generar = await cargarGenerador(formato)
     const exportacion = await registrarExportacion(token, base, 'analisis_avanzado', formato, filtrosDeRespuesta(datos.filtros))
     const imagenes: Record<string, ImagenGrafico> = formato === 'pdf' ? await asegurar() : {}
-    const contexto = contextoDeExportacion({ exportacion, reporte: reporteAvanzado(), filtros: describirFiltros(datos.filtros, null, nombresFiltro), tipoCuenta: cuenta.tipo, imagenes, avanzado: analisis, soloAvanzado: true })
-    const archivo = nombreDeArchivo('analisis-avanzado', hoyRD(), formato)
-    try {
-      if (formato === 'pdf') await (await import('@/features/gestion/components/reportes/exportarPdf')).exportarPdf(contexto, archivo)
-      else await (await import('@/features/gestion/components/reportes/exportarExcel')).exportarExcel(contexto, archivo)
-    } catch {
-      throw new FalloGeneracion(`El registro de la exportación se guardó, pero no se pudo generar el ${formato === 'pdf' ? 'PDF' : 'archivo de Excel'}. Intenta de nuevo.`)
-    }
+    // Sin datos, el archivo explica que no hay datos con esos filtros, igual que el reporte básico.
+    const contexto = contextoDeExportacion({ exportacion, reporte: reporteAvanzado(datos.vacio), filtros: describirFiltros(datos.filtros, null, nombresFiltro), tipoCuenta: cuenta.tipo, imagenes, avanzado: analisis, soloAvanzado: true })
+    await generarArchivo(generar, formato, contexto, nombreDeArchivo('analisis-avanzado', hoyRD(), formato))
     return `Análisis avanzado descargado en formato ${formato === 'pdf' ? 'PDF' : 'Excel'}.`
   })
   const listo = !!datos && enLinea && ocupado === null
@@ -186,7 +233,7 @@ function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps &
   const disponibles = tiposDisponibles(cuenta)
   const [elegido, setElegido] = useState<TipoReporte>(disponibles[0] ?? 'adultos')
   const tipo = disponibles.includes(elegido) ? elegido : (disponibles[0] ?? 'adultos')
-  const [hoy] = useState(hoyRD)
+  const hoy = useHoyRD()
   const [seleccion, setSeleccion] = useState<SeleccionFiltros>(SELECCION_INICIAL)
   const [revision, setRevision] = useState(0)
   const [ocupado, setOcupado] = useState<string | null>(null)
@@ -229,17 +276,13 @@ function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps &
   })
   const exportar = (formato: FormatoRegistrado) => ejecutar(formato, async () => {
     if (!datos || !reporte) return ''
-    // Primero se registra la exportación: si el servidor la rechaza (permiso, plan o cuenta vencida) no se genera nada.
+    // El generador se carga antes del registro: si no carga, no queda una exportación registrada sin archivo.
+    const generar = await cargarGenerador(formato)
+    // Después se registra la exportación: si el servidor la rechaza (permiso, plan o cuenta vencida) no se genera nada.
     const exportacion: ExportacionApi = await registrarExportacion(token, base, tipo, formato, filtrosDeRespuesta(datos.filtros))
     const imagenes: Record<string, ImagenGrafico> = formato === 'pdf' ? await asegurar() : {}
     const contexto = contextoDeExportacion({ exportacion, reporte, filtros: filtrosTexto, tipoCuenta: cuenta.tipo, imagenes })
-    const archivo = nombreDeArchivo(RUTA_DE_TIPO[tipo], hoyRD(), formato)
-    try {
-      if (formato === 'pdf') await (await import('@/features/gestion/components/reportes/exportarPdf')).exportarPdf(contexto, archivo)
-      else await (await import('@/features/gestion/components/reportes/exportarExcel')).exportarExcel(contexto, archivo)
-    } catch {
-      throw new FalloGeneracion(`El registro de la exportación se guardó, pero no se pudo generar el ${formato === 'pdf' ? 'PDF' : 'archivo de Excel'}. Intenta de nuevo.`)
-    }
+    await generarArchivo(generar, formato, contexto, nombreDeArchivo(RUTA_DE_TIPO[tipo], hoyRD(), formato))
     return `Reporte descargado en formato ${formato === 'pdf' ? 'PDF' : 'Excel'}.`
   })
 
@@ -310,7 +353,7 @@ function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps &
           </p>}
         </div>
       </div>
-      {mensaje && <p role={mensaje.error ? 'alert' : 'status'} className={mensaje.error ? 'rounded-md bg-danger-100 p-3 text-danger-700' : 'rounded-md bg-success-100 p-3 text-success-700'}>{mensaje.texto}</p>}
+      {mensaje && <p role={mensaje.error ? 'alert' : 'status'} className={mensaje.error ? 'rounded-md bg-danger-100 p-3 text-danger' : 'rounded-md bg-success-100 p-3 text-success-700'}>{mensaje.texto}</p>}
 
       {reporte.vacio ? <div className="flex flex-col items-center gap-3 rounded-md bg-surface px-4 py-10 text-center shadow-1" role="status">
         <SearchX size={40} className="text-muted" aria-hidden />

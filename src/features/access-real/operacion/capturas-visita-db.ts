@@ -9,7 +9,8 @@ export type OperacionVisita = {
   base_actualizado_en: string
 }
 
-export type CapturaVisita = { cuentaId: string; operacion: OperacionVisita; rechazada?: true }
+/** `motivo`: código del rechazo (el del servidor o `SIN_ACCESO` / `ACCOUNT_DISABLED` cuando se rechaza la cuenta entera). */
+export type CapturaVisita = { cuentaId: string; operacion: OperacionVisita; rechazada?: true; motivo?: string }
 type Fila = CapturaVisita & { usuarioId: string }
 const almacen = 'capturas'
 

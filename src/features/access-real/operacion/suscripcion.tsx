@@ -187,7 +187,7 @@ function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocup
         aria-label={`Solicitar cotización para ${plan.nombre} (${periodicidad})`}
         onClick={() => solicitar(cotizacion.codigo)}>Solicitar cotización</Button>}
       {avisoPlan && varianteAviso && <p role={avisoPlan.error ? 'alert' : 'status'}
-        className={avisoPlan.error ? 'rounded-sm bg-danger-100 p-2 text-sm text-danger-700' : 'rounded-sm bg-info-100 p-2 text-sm text-ink'}>
+        className={avisoPlan.error ? 'rounded-sm bg-danger-100 p-2 text-sm text-danger' : 'rounded-sm bg-info-100 p-2 text-sm text-ink'}>
         {varianteAviso.periodicidad !== periodicidad && <strong>{varianteAviso.periodicidad === 'mensual' ? 'Mensual. ' : 'Anual. '}</strong>}
         {avisoPlan.texto}
       </p>}
@@ -424,7 +424,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan.
       </p>}
       {aviso && <p role="status" className="rounded-md bg-info-100 p-3 text-ink">{aviso}</p>}
-      {error && !confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{error}</p>}
+      {error && !confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger">{error}</p>}
       <Estado consulta={consulta} />
       {gestion && <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
         <DatoSuscripcion etiqueta="Estado" valor={suscripcionTexto(gestion.estado)} />
@@ -473,7 +473,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
           : condicionesCambio(confirmacion.oferta, actual)}</p>
       </>}
       {confirmacion?.tipo === 'cancelacion' && <p className="text-sm text-ink-2 wrap-anywhere">La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.</p>}
-      {error && confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger-700">{error}</p>}
+      {error && confirmacion && <p role="alert" className="rounded-md bg-danger-100 p-3 text-danger">{error}</p>}
     </Sheet>
   </>
 }

@@ -1,10 +1,11 @@
 /*
  * pantallas-ayuda.tsx — Pantallas de la ayuda flotante: Aprende a usar CuidaRed (y su guía), Preguntas frecuentes,
- * Cambiar idioma, Modo claro u oscuro, Accesibilidad y Contactar soporte (contenido fijo, ver datos-ayuda.ts).
+ * Cambiar idioma, Modo claro u oscuro, Accesibilidad, Contactar soporte (contenido fijo, ver datos-ayuda.ts) e Instalar la app.
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { PasosInstalacionIOS, useInstalarApp, type ResultadoInstalacion } from '@/components/pwa'
 import { Aviso, Button, Chip, FilaLista, Icono, SearchInput, TextField, TextareaField, type NombreIcono } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { guardarTamanoTexto, leerTamanoTexto, TAMANOS_TEXTO, type TamanoTexto } from './accesibilidad'
@@ -221,6 +222,45 @@ export function PantallaAccesibilidad() {
     <p className="rounded-md border border-surface-2 bg-surface p-4 text-cuerpo text-ink-2" aria-live="polite">
       Así se verá el texto: visitas, necesidades y alertas de las personas que acompañas.
     </p>
+  </div>
+}
+
+/* ───────────── Instalar la app ───────────── */
+
+/**
+ * Android, Chrome y Edge: botón que abre el cuadro de instalación del navegador (el evento lo guarda public/pwa-instalacion.js).
+ * iPhone y iPad: pasos de Safari. El menú de ayuda solo ofrece esta pantalla cuando se puede instalar; si se llega por
+ * enlace directo, explica que ya está instalada o cómo hacerlo desde el menú del navegador.
+ */
+export function PantallaInstalar() {
+  const { estado, instalar } = useInstalarApp()
+  const [instalando, setInstalando] = useState(false)
+  const [resultado, setResultado] = useState<ResultadoInstalacion>()
+  const pulsar = async () => {
+    setInstalando(true)
+    setResultado(await instalar())
+    setInstalando(false)
+  }
+  const instalada = estado === 'instalada' || resultado === 'aceptada'
+  return <div className="grid gap-5">
+    <div className={cn(TARJETA, 'flex items-start gap-3 p-4')}>
+      <span aria-hidden className="grid size-12 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre="download" /></span>
+      <div className="grid min-w-0 gap-1">
+        <h2 className="text-tarjeta text-ink wrap-anywhere">Instala CuidaRed en tu dispositivo</h2>
+        <p className="text-cuerpo text-ink-2">Ábrela desde la pantalla de inicio, como cualquier app, y úsala también sin conexión.</p>
+      </div>
+    </div>
+    {instalada ? <Aviso tipo="exito" role="status">CuidaRed ya está instalada en este dispositivo. Ábrela desde la pantalla de inicio.</Aviso>
+      : resultado === 'rechazada' ? <Aviso tipo="info" role="status">No se instaló. Puedes hacerlo más tarde desde el menú del navegador con «Instalar aplicación».</Aviso>
+        : resultado === 'no-disponible' ? <Aviso tipo="error">No se pudo abrir la instalación. Usa el menú del navegador y elige «Instalar aplicación».</Aviso>
+          : estado === 'instalable' ? <Button fullWidth icon={<Icono nombre="download" tamano={20} />} loading={instalando} onClick={() => void pulsar()}>Instalar CuidaRed</Button>
+            : estado === 'ios' ? <section aria-labelledby="pasos-ios" className="grid gap-3">
+              <h2 id="pasos-ios" className="text-seccion text-ink">En iPhone y iPad: Compartir → Agregar a inicio</h2>
+              <PasosInstalacionIOS className={cn(TARJETA, 'gap-3 p-4 text-cuerpo text-ink')} />
+            </section>
+              : <Aviso tipo="info">
+                Este navegador no ofrece instalar CuidaRed desde aquí. Abre su menú y elige «Instalar aplicación» o «Agregar a la pantalla principal». En iPhone y iPad, usa Safari.
+              </Aviso>}
   </div>
 }
 

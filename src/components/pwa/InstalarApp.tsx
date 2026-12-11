@@ -13,6 +13,7 @@
  * Uso:
  *   <InstalarApp />                          // tarjeta lista para colocar en cualquier pantalla o menú
  *   const { estado, instalar } = useInstalarApp()   // estado: 'instalable' | 'ios' | 'instalada' | 'no-disponible'
+ *   <PasosInstalacionIOS />                  // solo los pasos de iPhone/iPad (los usa también la ayuda del modo conectado)
  */
 import { useCallback, useId, useState, useSyncExternalStore } from 'react'
 import { Download, Share, Smartphone, SquarePlus } from 'lucide-react'
@@ -151,34 +152,30 @@ export function InstalarApp({ className }: { className?: string }) {
       ) : (
         <div className="flex flex-col gap-2">
           <p className="font-semibold">En iPhone y iPad: Compartir → Agregar a inicio</p>
-          <ol className="flex flex-col gap-2 text-sm text-ink-2">
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                1
-              </span>
-              <span className="flex-1">
-                Toca el botón <strong>Compartir</strong> <Share size={16} className="inline align-text-bottom" aria-hidden /> de Safari (barra inferior o superior).
-              </span>
-            </li>
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                2
-              </span>
-              <span className="flex-1">
-                Elige <strong>Agregar a inicio</strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden />. Si no lo ves, desliza hacia arriba la lista de opciones.
-              </span>
-            </li>
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                3
-              </span>
-              <span className="flex-1">
-                Confirma con <strong>Agregar</strong>. CuidaRed aparecerá en tu pantalla de inicio.
-              </span>
-            </li>
-          </ol>
+          <PasosInstalacionIOS className="text-sm text-ink-2" />
         </div>
       )}
     </Card>
+  )
+}
+
+/** Pasos de Safari en iPhone y iPad, donde no hay cuadro de instalación: Compartir → Agregar a inicio → Agregar. */
+export function PasosInstalacionIOS({ className }: { className?: string }) {
+  const pasos = [
+    <>Toca el botón <strong>Compartir</strong> <Share size={16} className="inline align-text-bottom" aria-hidden /> de Safari (barra inferior o superior).</>,
+    <>Elige <strong>Agregar a inicio</strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden />. Si no lo ves, desliza hacia arriba la lista de opciones.</>,
+    <>Confirma con <strong>Agregar</strong>. CuidaRed aparecerá en tu pantalla de inicio.</>,
+  ]
+  return (
+    <ol className={cn('flex flex-col gap-2', className)}>
+      {pasos.map((paso, indice) => (
+        <li key={indice} className="flex min-h-12 items-center gap-3">
+          <span className="grid size-8 flex-none place-items-center rounded-pill bg-navy font-bold text-white" aria-hidden>
+            {indice + 1}
+          </span>
+          <span className="min-w-0 flex-1">{paso}</span>
+        </li>
+      ))}
+    </ol>
   )
 }

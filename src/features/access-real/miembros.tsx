@@ -77,7 +77,7 @@ function MarcoMiembros({ titulo, volver, children }: { titulo: string; volver: (
           <h1 ref={encabezado} tabIndex={-1} className="text-xl font-bold outline-none">{titulo}</h1>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-[clamp(24px,8.4vw,36px)] pb-[max(32px,calc(var(--safe-bottom)+24px))] pt-8">
+      <main id="contenido-miembros" className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-[clamp(24px,8.4vw,36px)] pb-[max(32px,calc(var(--safe-bottom)+24px))] pt-8">
         {children}
       </main>
     </div>
@@ -339,7 +339,7 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
         ? 'Verá la invitación al iniciar sesión.'
         : 'Recibirá un código por correo para activar su cuenta.'))
     } catch (issue) {
-      setError(mensajeDeError(issue))
+      setError(mensajeDeError(issue, 'invitar'))
     } finally {
       setInvitando(false)
     }
@@ -430,7 +430,7 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
           : nombre + ' puede iniciar sesión y aceptar la invitación en Mi cuenta.')
       }
     } catch (issue) {
-      setErrorAccion(mensajeDeError(issue))
+      setErrorAccion(mensajeDeError(issue, accion === 'reenviar' ? 'invitar' : undefined))
     } finally {
       setTrabajando(false)
     }

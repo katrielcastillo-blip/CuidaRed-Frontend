@@ -1,5 +1,7 @@
 /*
  * Agenda de cuidado y evidencias conectadas · RF-16, RS-013.
+ * El listado abre en «Hoy y próximas» (filter[desde] = hoy): con el orden ascendente del servidor, las tareas pasadas
+ * dejarían las de hoy en otra página. Las vencidas están en «Días anteriores», de la más reciente a la más antigua.
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useState } from 'react'
@@ -10,7 +12,7 @@ import { MAX_OCURRENCIAS, fechasDeSerie, type Repeticion } from '@/domain/recurr
 import { fechaCorta, hhmmA12 } from '@/domain/dates'
 import { VistaPreviaSerie } from '@/features/agenda/components/RepeticionCampos'
 import { sumarDias } from '@/features/agenda/lib/fechas'
-import { api } from '../client'
+import { api, ApiError } from '../client'
 import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
 import type { AdultoNombre, Candidato, OperacionProps } from './visitas'
 import { Evidencias } from './visitas-evidencias'
@@ -55,6 +57,18 @@ type Alcance = 'esta' | 'siguientes'
 const ALCANCES: Array<{ value: Alcance; label: string }> = [
   { value: 'esta', label: 'Solo esta tarea' }, { value: 'siguientes', label: 'Esta y las siguientes' },
 ]
+type Periodo = 'proximas' | 'anteriores' | 'dia' | 'todas'
+const PERIODOS: Array<{ value: Periodo; label: string }> = [
+  { value: 'proximas', label: 'Hoy y próximas' }, { value: 'anteriores', label: 'Días anteriores' },
+  { value: 'dia', label: 'Un día' }, { value: 'todas', label: 'Todas las fechas' },
+]
+/** Filtros de fecha y orden del listado según el período (campos y orden permitidos por `GET /tareas`). */
+function consultaDePeriodo(periodo: Periodo, fecha: string): { filtros: Record<string, string>; sort?: string[] } {
+  if (periodo === 'proximas') return { filtros: { desde: fechaDominicana() } }
+  if (periodo === 'anteriores') return { filtros: { hasta: fechaDominicana(-1) }, sort: ['-fecha_programada', '-hora_programada'] }
+  if (periodo === 'dia' && fecha) return { filtros: { desde: fecha, hasta: fecha } }
+  return { filtros: {} }
+}
 const abierta = (tarea: Tarea) => tarea.estado === 'pendiente' || tarea.estado === 'en_progreso'
 const fechaHora = (tarea: Tarea) => `${fechaCorta(tarea.fecha_programada)} · ${tarea.hora_programada ? hhmmA12(tarea.hora_programada) : 'Sin hora fija'}`
 
@@ -72,7 +86,7 @@ function SelectorPaginado({ label, opciones, seleccion, elegir, consulta, requir
   return <div className="grid grid-cols-1 min-w-0 gap-2">
     <SelectField label={label} value={seleccion?.value ?? ''} onChange={(evento) => elegir(actuales.find((opcion) => opcion.value === evento.currentTarget.value))}
       options={required ? actuales : [{ value: '', label: opcionVacia }, ...actuales]} required={required}
-      disabled={required && (!!consulta.error || !consulta.datos || actuales.length === 0)}
+      disabled={required && (!consulta.datos || actuales.length === 0)}
       placeholder={required ? 'Selecciona una opción' : undefined} />
     <Estado consulta={consulta} vacio={opciones.length === 0 ? vacio : undefined} />
     {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}
@@ -174,6 +188,12 @@ function FormularioTarea({ base, token, cuenta, tarea, listo, volver }: Pick<Ope
           ...datosComunes, envejeciente_id: adulto.value, fecha_programada: fecha,
           ...(visita ? { visita_id: visita.value } : {}),
           ...(repeticion === 'ninguna' ? {} : { repeticion: { frecuencia: repeticion, hasta, ...(repeticion === 'semanal' ? { dias_semana: dias.map(Number) } : {}) } }),
+        }).catch((error: unknown) => {
+          // Sin respuesta (red caída o tiempo agotado) el servidor pudo haberla creado: reintentar sin revisar la duplicaría.
+          if (error instanceof ApiError && error.code === 'CONNECTION_UNAVAILABLE') {
+            throw new Error('No se pudo confirmar si la tarea se guardó. Revisa tu conexión y comprueba si aparece en la agenda antes de volver a crearla.')
+          }
+          throw error
         })
         listo(resultado.tareas)
       }
@@ -244,6 +264,7 @@ function TarjetaTarea({ tarea, abrir }: { tarea: Tarea; abrir: () => void }) {
 export function Agenda({ base, token, cuenta }: OperacionProps) {
   const [params, setParams] = useSearchParams()
   const [revision, setRevision] = useState(0)
+  const [periodo, setPeriodo] = useState<Periodo>('proximas')
   const [fecha, setFecha] = useState('')
   const [estado, setEstado] = useState('')
   const [adultoFiltro, setAdultoFiltro] = useState<Opcion>()
@@ -258,10 +279,15 @@ export function Agenda({ base, token, cuenta }: OperacionProps) {
   const panel = params.get('accion')
   const nueva = panel === 'nueva' && gestionar
   const enListado = !id && !nueva
-  const listado = usePagina<Tarea>(enListado ? `${base}/tareas` : null, token, revision, { filters: {
-    ...(fecha ? { desde: fecha, hasta: fecha } : {}), ...(estado ? { estado } : {}),
+  const fechas = consultaDePeriodo(periodo, fecha)
+  const listado = usePagina<Tarea>(enListado ? `${base}/tareas` : null, token, revision, { ...(fechas.sort ? { sort: fechas.sort } : {}), filters: {
+    ...fechas.filtros, ...(estado ? { estado } : {}),
     ...(adultoFiltro ? { envejeciente_id: adultoFiltro.value } : {}), ...(cuidadorFiltro ? { cuidador_id: cuidadorFiltro.value } : {}),
   } })
+  const elegirPeriodo = (valor: Periodo) => {
+    setPeriodo(valor)
+    if (valor === 'dia' && !fecha) setFecha(fechaDominicana())
+  }
   const adultos = usePagina<AdultoNombre>(enListado && gestionar ? `${base}/envejecientes` : null, token)
   const cuidadores = usePagina<Candidato>(enListado && gestionar ? `${base}/candidatos/agenda` : null, token)
   const ruta = id ? `${base}/tareas/${idRuta(id)}` : null
@@ -292,14 +318,19 @@ export function Agenda({ base, token, cuenta }: OperacionProps) {
       <Card className="grid grid-cols-1 gap-3 bg-bg">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold wrap-anywhere">Filtrar tareas</h3>
-          <Button size="sm" variant="ghost" disabled={!fecha && !estado && !adultoFiltro && !cuidadorFiltro} onClick={() => {
-            setFecha(''); setEstado(''); setAdultoFiltro(undefined); setCuidadorFiltro(undefined)
+          <Button size="sm" variant="ghost" disabled={periodo === 'proximas' && !estado && !adultoFiltro && !cuidadorFiltro} onClick={() => {
+            setPeriodo('proximas'); setFecha(''); setEstado(''); setAdultoFiltro(undefined); setCuidadorFiltro(undefined)
           }}>Limpiar filtros</Button>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="grid grid-cols-1 gap-2">
-            <TextField label="Fecha programada" type="date" value={fecha} onChange={(evento) => setFecha(evento.currentTarget.value)} />
-            <Button variant="light" size="sm" icon={<CalendarDays size={18} aria-hidden />} onClick={() => setFecha(fechaDominicana())}>Hoy</Button>
+            <SelectField label="Período" value={periodo} onChange={(evento) => elegirPeriodo(evento.currentTarget.value as Periodo)} options={PERIODOS}
+              hint={periodo === 'proximas' ? 'Las tareas vencidas sin completar están en «Días anteriores».' : periodo === 'anteriores' ? 'De la más reciente a la más antigua.' : undefined} />
+            {periodo === 'dia' && <>
+              <TextField label="Fecha programada" type="date" value={fecha} onChange={(evento) => setFecha(evento.currentTarget.value)}
+                hint={fecha ? undefined : 'Elige el día que quieres ver.'} />
+              <Button variant="light" size="sm" icon={<CalendarDays size={18} aria-hidden />} onClick={() => setFecha(fechaDominicana())}>Hoy</Button>
+            </>}
           </div>
           <SelectField label="Estado" value={estado} onChange={(evento) => setEstado(evento.currentTarget.value)} options={[
             { value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, dato]) => ({ value, label: dato.texto })),
@@ -310,7 +341,9 @@ export function Agenda({ base, token, cuenta }: OperacionProps) {
           </>}
         </div>
       </Card>
-      <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay tareas para estos filtros.' : undefined} />
+      <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? (periodo === 'proximas'
+        ? 'No hay tareas de hoy en adelante con estos filtros. Para ver las de días anteriores, elige «Días anteriores» en Período.'
+        : 'No hay tareas para estos filtros.') : undefined} />
       {listado.datos && listado.datos.meta.total > 0 && <p className="text-sm font-semibold text-muted wrap-anywhere" role="status">{listado.datos.meta.total} {listado.datos.meta.total === 1 ? 'tarea' : 'tareas'}</p>}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {listado.datos?.data.map((item) => <TarjetaTarea key={item.tarea_id} tarea={item} abrir={() => abrir(item.tarea_id)} />)}

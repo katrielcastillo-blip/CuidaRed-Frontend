@@ -481,12 +481,15 @@ export function construirAvanzado(api: AnalisisAvanzadoApi): AnalisisAvanzado {
   }
 }
 
-/** Reporte «de relleno» para exportar solo el análisis avanzado con los mismos generadores de PDF y Excel. */
-export const reporteAvanzado = (): Reporte => ({
+/**
+ * Reporte «de relleno» para exportar solo el análisis avanzado con los mismos generadores de PDF y Excel. `vacio` viene
+ * del servidor: sin datos, el archivo dice que no hay datos con esos filtros (como el reporte básico) en vez de salir en blanco.
+ */
+export const reporteAvanzado = (vacio = false): Reporte => ({
   tipo: 'adultos',
   titulo: 'Análisis avanzado',
   descripcion: 'Comparativo por sector y por municipio, y tendencias mensuales de los adultos mayores que cumplen los filtros de ubicación y riesgo.',
-  vacio: false,
+  vacio,
   kpis: [],
   graficos: [],
   tabla: { titulo: 'Análisis avanzado', columnas: [], filas: [] },

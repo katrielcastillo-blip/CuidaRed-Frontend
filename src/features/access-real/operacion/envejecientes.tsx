@@ -14,7 +14,7 @@ import { AUTONOMIAS, CONDICIONES, PARENTESCOS } from '@/domain/catalogos'
 import { diasCalendario, edad, fechaCorta, fechaHora } from '@/domain/dates'
 import { cn } from '@/lib/cn'
 import { api } from '../client'
-import type { ColaOperaciones } from './cola-operaciones'
+import { altaSinDuplicar, type ColaOperaciones } from './cola-operaciones'
 import type { Municipio, Provincia } from '../api/catalogos'
 import { campo, Estado, Formulario, idRuta, OpcionesRadio, Paginador, useConexionReal, useDatos, usePagina, type Campo } from './controles'
 import { CabezaPersona, ESTADO_ADULTO, FilaDato, IndicadorEstado, IndicadorNivel, Panel, PestanasPerfil, TituloBloque, type EstadoAdulto } from './expediente-ui'
@@ -173,11 +173,11 @@ function Crear({ base, token, creado, cerrar }: Pick<OperacionProps, 'base' | 't
       contexto={<>Contacto principal<span className="mt-1 block text-ayuda font-normal text-muted">La persona a quien llamamos primero si algo pasa.</span></>}
       accion="Registrar adulto mayor" exito="" enviar={async (datos) => {
         const { provincia: _provincia, ...cuidado } = ubicacion
-        const perfil = await api<Perfil>(`${base}/envejecientes`, token, 'POST', {
+        const perfil = await altaSinDuplicar(api<Perfil>(`${base}/envejecientes`, token, 'POST', {
           ...identidad, ...cuidado,
           consentimiento: { otorgado: datos.get('otorgado') === 'on', otorgado_por: otorgante, representante: otorgante === 'representante' ? campo(datos, 'representante') : null },
           contactos: [{ ...datosContacto(datos), es_principal: true }],
-        })
+        }), 'el registro del adulto mayor', 'el listado de adultos mayores')
         creado(perfil.envejeciente_id)
       }}>
       <h4 className="text-seccion text-ink">Consentimiento informado</h4>
@@ -209,7 +209,8 @@ function Contactos({ base, ruta, token, perfil, refrescar, volver }: Pick<Operac
       <Formulario key={editado?.contacto_id ?? 'nuevo'} variante="pagina" titulo={editado ? 'Editar contacto' : 'Añadir contacto'} contexto={nombre(perfil)}
         accion="Guardar contacto" campos={camposContacto(editado)} cancelar={cerrar} exito="" enviar={async (datos) => {
           const contactoRuta = editado ? `${base}/contactos/${idRuta(String(editado.contacto_id))}` : `${ruta}/contactos`
-          await api(contactoRuta, token, editado ? 'PATCH' : 'POST', datosContacto(datos))
+          const guardar = api(contactoRuta, token, editado ? 'PATCH' : 'POST', datosContacto(datos))
+          await (editado ? guardar : altaSinDuplicar(guardar, 'el nuevo contacto', 'los contactos de emergencia'))
           guardado()
         }} />
       {editado && !editado.es_principal && <div className="grid grid-cols-1 gap-3">
@@ -318,10 +319,14 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
   const ultima = usePagina<{ fecha: string }>(visitasDisponibles ? `${base}/visitas` : null,
     token, revision, { limit: 1, filters: { envejeciente_id: id, estado: 'completada' } })
   const verNecesidades = permisos.includes('necesidades:ver')
-  const necesidades = usePagina<unknown>(verNecesidades ? `${base}/necesidades` : null, token, revision, { limit: 1, filters: { envejeciente_id: id, activas: true } })
+  // Los contadores de necesidades y alertas se vuelven a consultar al registrar o cambiar una necesidad desde la
+  // pestaña Necesidades y cuando la cola sincroniza una captura.
+  const [cambiosNecesidades, setCambiosNecesidades] = useState(0)
+  const revisionNecesidades = revision + cambiosNecesidades + props.cola.revision
+  const necesidades = usePagina<unknown>(verNecesidades ? `${base}/necesidades` : null, token, revisionNecesidades, { limit: 1, filters: { envejeciente_id: id, activas: true } })
   // Las alertas solo existen para expedientes activos (la API no lista las de un adulto inactivo).
   const verAlertas = permisos.includes('alertas:ver') && activo
-  const alertas = usePagina<unknown>(verAlertas ? `${base}/alertas` : null, token, revision, { limit: 1, filters: { envejeciente_id: id, estado: 'pendiente' } })
+  const alertas = usePagina<unknown>(verAlertas ? `${base}/alertas` : null, token, revisionNecesidades, { limit: 1, filters: { envejeciente_id: id, estado: 'pendiente' } })
   const vinculos = useDatos<DatosVinculos>(`${ruta}/asignaciones`, token, revision)
   const verIndicaciones = permisos.includes('indicaciones:ver')
   const indicaciones = usePagina<Indicacion>(verIndicaciones ? `${ruta}/indicaciones` : null, token, revision, { limit: 1, filters: { estado: 'activa' } })
@@ -456,7 +461,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
               <TituloBloque>Cuidado</TituloBloque>
               <Panel className="py-0">
                 <FilaDato icono="volunteer_activism" tono="verde" etiqueta="Cuidador asignado" onClick={() => setPantalla('asignar')}
-                  valor={vinculos.error ? 'Sin datos' : !vinculos.datos ? 'Consultando…' : cuidadores.join(', ') || 'Sin cuidador asignado'} />
+                  valor={vinculos.datos ? cuidadores.join(', ') || 'Sin cuidador asignado' : vinculos.error ? 'Sin datos' : 'Consultando…'} />
                 {voluntarios.length > 0 && <FilaDato icono="group" tono="verde" etiqueta="Voluntarios asignados" onClick={() => setPantalla('asignar')} valor={voluntarios.join(', ')} />}
                 <FilaDato icono="info" tono="azul" etiqueta="Condición general" valor={perfil.condicion_general ? ([
                   AUTONOMIAS.find((o) => o.value === perfil.condicion_general?.autonomia)?.label,
@@ -464,8 +469,8 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
                   perfil.condicion_general.nota,
                 ].filter(Boolean).join(' · ') || 'Sin información registrada') : 'Sin información registrada'} />
                 {verIndicaciones && <FilaDato icono="medication" tono="ambar" etiqueta="Indicación médica" onClick={() => setPantalla('indicaciones')}
-                  valor={indicaciones.error ? 'Sin datos' : !indicaciones.datos ? 'Consultando…' : indicacion
-                    ? [indicacion.titulo, indicacion.frecuencia_horario].filter(Boolean).join(' · ') : 'Sin indicaciones activas'} />}
+                  valor={indicaciones.datos ? (indicacion ? [indicacion.titulo, indicacion.frecuencia_horario].filter(Boolean).join(' · ') : 'Sin indicaciones activas')
+                    : indicaciones.error ? 'Sin datos' : 'Consultando…'} />}
               </Panel>
             </section>
           </div>
@@ -485,7 +490,8 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
           </section>
         </div>}
         {actual === 'historial' && <PanelHistorial {...seccion} />}
-        {actual === 'necesidades' && <Necesidades {...props} adultoId={id} adultoActivo={perfil.estado === 'activo'} />}
+        {actual === 'necesidades' && <Necesidades {...props} adultoId={id} adultoActivo={perfil.estado === 'activo'}
+          alCambiar={() => setCambiosNecesidades((n) => n + 1)} />}
         {actual === 'riesgo' && <PanelRiesgo cuenta={cuenta} adultoActivo={perfil.estado === 'activo'} consulta={riesgo}
           evaluar={() => abrir('evaluacion')} registrarFactor={() => abrir('factor')} resolver={(factor) => abrir({ tipo: 'resolver', factor })} />}
       </div>
@@ -530,6 +536,8 @@ export function Envejecientes(props: OperacionProps & { cola: ColaOperaciones })
   const listado = usePagina<Perfil>(`${base}/envejecientes`, token, revision, { filters: estado ? { estado } : undefined })
   const criterio = normaliza(busqueda.trim())
   const adultos = listado.datos?.data.filter((adulto) => !criterio || normaliza(`${nombre(adulto)} ${adulto.zona ?? ''}`).includes(criterio)) ?? []
+  // GET /envejecientes no admite búsqueda por nombre (solo estado y municipio): se filtra la página recibida.
+  const busquedaParcial = !!criterio && (listado.datos?.meta.totalPages ?? 0) > 1
   const refrescar = () => setRevision((n) => n + 1)
   const volver = () => {
     setVista({ tipo: 'lista' })
@@ -577,8 +585,9 @@ export function Envejecientes(props: OperacionProps & { cola: ColaOperaciones })
           onClick={() => { setEstado(valor); listado.cambiar(1) }}>{valor ? `${etiquetaEstado(valor)}s` : 'Todos'}</Chip>)}
       </div>
       <Estado consulta={listado} />
-      {listado.datos && adultos.length === 0 && <EmptyState title={busqueda || estado ? 'Sin coincidencias' : 'Sin perfiles disponibles'}
-        text={busqueda || estado ? 'Cambia la búsqueda o el estado seleccionado.' : 'Aquí aparecerán los adultos mayores a los que tienes acceso.'}
+      {listado.datos && adultos.length === 0 && <EmptyState title={busqueda || estado ? `Sin coincidencias${busquedaParcial ? ' en esta página' : ''}` : 'Sin perfiles disponibles'}
+        text={busquedaParcial ? 'La búsqueda solo recorre la página actual. Revisa las otras páginas o cambia la búsqueda o el estado.'
+          : busqueda || estado ? 'Cambia la búsqueda o el estado seleccionado.' : 'Aquí aparecerán los adultos mayores a los que tienes acceso.'}
         action={busqueda || estado ? <Button variant="outline" size="sm" onClick={() => { setBusqueda(''); setEstado(''); listado.cambiar(1) }}>Limpiar filtros</Button> : undefined} />}
       {adultos.length > 0 && <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:gap-3 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:grid-cols-2 lg:grid-cols-3" aria-label="Adultos mayores">
         {adultos.map((adulto) => <li key={adulto.envejeciente_id} className="min-w-0 border-b border-surface-2 last:border-b-0 md:rounded-2xl md:border md:bg-surface md:last:border-b">

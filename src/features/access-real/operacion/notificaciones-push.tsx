@@ -1,4 +1,7 @@
-/* Preferencia de avisos Web Push de este navegador · RF-18. © 2026 Equipo CuidaRed – INTEC. */
+/*
+ * Preferencia de avisos Web Push de este navegador · RF-18. Si la configuración no se pudo consultar, se avisa y se
+ * ofrece reintentar en lugar de ocultar el control. © 2026 Equipo CuidaRed – INTEC.
+ */
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui'
 import { api } from '../client'
@@ -95,6 +98,15 @@ export function NotificacionesPush({ token }: { token: string }) {
     }
   }
 
+  // Si no se pudo consultar la configuración, se avisa en vez de ocultar el control sin explicación.
+  if (configuracion.error && !configurada) {
+    return <section aria-label="Notificaciones en este dispositivo" className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">
+      <h2 className="font-semibold text-ink">Avisos en este dispositivo</h2>
+      <p role="status" className="text-sm text-ink-2">No se pudo comprobar las notificaciones. Revisa tu conexión e intenta de nuevo.</p>
+      <Button variant="outline" size="sm" className="justify-self-start" disabled={!enLinea}
+        onClick={configuracion.reintentar}>Reintentar</Button>
+    </section>
+  }
   if (!habilitado && !dispositivo?.activa) return null
   const bloqueadas = compatible && Notification.permission === 'denied' && !dispositivo?.activa
   return <section aria-label="Notificaciones en este dispositivo" className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">

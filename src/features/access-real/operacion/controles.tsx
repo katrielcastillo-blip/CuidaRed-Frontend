@@ -10,11 +10,20 @@ import { api, apiPage, ApiError } from '../client'
 import { mensajeDeError } from '../errores'
 import type { CollectionQuery, PaginatedResponse } from '@/lib/api-contract'
 
-type Consulta<T> = { clave: string; token: string; revision: number; datos?: T; error?: true; fallo?: unknown }
+type Consulta<T> = { clave: string; revision: number; datos?: T; error?: true; fallo?: unknown }
 
 const conexionReal = () => typeof navigator === 'undefined' || navigator.onLine
 export const useConexionReal = () => useSyncExternalStore(suscribirConectividad, conexionReal, conexionReal)
 
+/** Sesión vencida, sin permiso o recurso inexistente: la respuesta es definitiva y los datos anteriores ya no valen. */
+const falloDefinitivo = (fallo: unknown) => fallo instanceof ApiError && (fallo.status === 401 || fallo.status === 403 || fallo.status === 404)
+
+/**
+ * Consulta con «stale-while-revalidate»: mientras se vuelve a consultar la misma `clave` (otra revisión, el token renovado
+ * cada hora o un reintento) se siguen mostrando los últimos datos; si la nueva consulta falla por la red o el servidor,
+ * se conservan y `error` avisa del fallo sin desmontar la pantalla (ni los formularios a medio llenar). Cambiar de ruta o
+ * de filtros (otra `clave`) sí descarta los datos. Los datos no salen de la persona: el Portal se monta por usuario.
+ */
 function useConsulta<T>(ruta: string | null, token: string, revision: number, consulta?: string) {
   const enLinea = useConexionReal()
   const [resultado, setResultado] = useState<Consulta<T>>()
@@ -25,12 +34,18 @@ function useConsulta<T>(ruta: string | null, token: string, revision: number, co
     let vigente = true
     const respuesta = consulta === undefined ? api<T>(ruta, token) : apiPage(ruta, token, JSON.parse(consulta) as CollectionQuery)
     void respuesta.then(
-      (datos) => { if (vigente) setResultado({ clave, token, revision, datos: datos as T }) },
-      (fallo: unknown) => { if (vigente) setResultado({ clave, token, revision, error: true, fallo }) },
+      (datos) => { if (vigente) setResultado({ clave, revision, datos: datos as T }) },
+      (fallo: unknown) => {
+        if (!vigente) return
+        setResultado((previo) => ({
+          clave, revision, error: true, fallo,
+          datos: previo?.clave === clave && !falloDefinitivo(fallo) ? previo.datos : undefined,
+        }))
+      },
     )
     return () => { vigente = false }
   }, [ruta, clave, token, revision, reintento, consulta, enLinea])
-  const actual = clave && resultado?.clave === clave && resultado.token === token ? resultado : undefined
+  const actual = clave && resultado?.clave === clave ? resultado : undefined
   return { datos: actual?.datos, error: actual?.error, fallo: actual?.fallo, revisionConsultada: actual?.revision, sinConexion: !enLinea, reintentar: () => setReintento((n) => n + 1) }
 }
 
@@ -48,18 +63,24 @@ export function usePagina<T>(ruta: string | null, token: string, revision = 0, f
   return { ...consulta, pagina, cambiar }
 }
 
+/** El bloque de error solo aparece sin datos; con datos anteriores, una línea discreta avisa que no se pudieron actualizar. */
 export function Estado({ consulta, vacio }: { consulta: { datos?: unknown; error?: true; sinConexion?: boolean; reintentar: () => void }; vacio?: string }) {
   if (consulta.sinConexion && consulta.datos === undefined) {
     return <Aviso tipo="advertencia" icono="wifi_off" role="status">Sin conexión. Los datos se consultarán cuando vuelva Internet.</Aviso>
   }
-  if (consulta.error) {
+  if (consulta.error && consulta.datos === undefined) {
     return <div className="flex flex-col items-start gap-3">
       <Aviso tipo="error" className="w-full">No se pudo consultar. Comprueba tu acceso o conexión.</Aviso>
       <Button variant="outline" size="sm" onClick={consulta.reintentar}>Reintentar</Button>
     </div>
   }
   if (consulta.datos === undefined) return <p role="status" className="py-2 text-ayuda text-muted">Consultando…</p>
-  return vacio ? <p role="status" className="rounded-md border border-surface-2 bg-surface p-5 text-center text-cuerpo text-ink-2 wrap-anywhere">{vacio}</p> : null
+  const desactualizado = consulta.error && !consulta.sinConexion && <div role="status" className="flex flex-wrap items-center gap-x-3">
+    <p className="min-w-0 text-ayuda text-muted">No se pudo actualizar. Se muestran los últimos datos consultados.</p>
+    <Button variant="ghost" size="sm" onClick={consulta.reintentar}>Reintentar</Button>
+  </div>
+  const sinElementos = vacio && <p role="status" className="rounded-md border border-surface-2 bg-surface p-5 text-center text-cuerpo text-ink-2 wrap-anywhere">{vacio}</p>
+  return desactualizado || sinElementos ? <>{desactualizado}{sinElementos}</> : null
 }
 
 export function Paginador({ pagina, total, cambiar }: { pagina: number; total: number; cambiar: (n: number) => void }) {

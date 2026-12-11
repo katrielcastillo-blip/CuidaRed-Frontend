@@ -102,7 +102,7 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
   return <section aria-label="Preferencias de la cuenta" className="grid grid-cols-1 gap-4">
     <Estado consulta={config} vacio={config.datos && parametros.length === 0 ? 'Sin parámetros disponibles.' : undefined} />
     {parametros.length > 0 && <Formulario titulo="Preferencias de la cuenta" campos={[]} accion="Guardar preferencias"
-      submitDisabled={!Object.keys(borrador).length || config.error} exito="Preferencias guardadas."
+      submitDisabled={!Object.keys(borrador).length || (config.error && config.datos === undefined)} exito="Preferencias guardadas."
       cancelar={Object.keys(borrador).length ? () => setBorrador({}) : undefined}
       enviar={async () => {
         const valores = Object.fromEntries(Object.entries(borrador).map(([nombre, valor]) => {

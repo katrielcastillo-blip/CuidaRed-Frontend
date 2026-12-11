@@ -215,8 +215,11 @@ export const TEMAS_SOPORTE: TemaSoporte[] = [
   { id: 'otra', nombre: 'Otra cosa', icono: 'more_horiz' },
 ]
 
-export type IdAyuda = 'aprende' | 'preguntas' | 'idioma' | 'soporte' | 'tema' | 'accesibilidad'
+export type IdAyuda = 'aprende' | 'preguntas' | 'idioma' | 'soporte' | 'tema' | 'accesibilidad' | 'instalar'
 export interface OpcionAyuda { id: IdAyuda; nombre: string; icono: NombreIcono }
+
+/** Solo aparece en el menú cuando el navegador permite instalar la app (Android, Chrome, Edge) o en iPhone y iPad (instrucciones). */
+export const OPCION_INSTALAR: OpcionAyuda = { id: 'instalar', nombre: 'Instalar la app', icono: 'download' }
 
 /** Opciones del menú de ayuda flotante (Figma 01b); `id` es también el id de la sección (`/operacion/:cuenta/:id`). */
 export const OPCIONES_AYUDA: OpcionAyuda[] = [

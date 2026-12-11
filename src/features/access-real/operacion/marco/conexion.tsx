@@ -1,14 +1,15 @@
 /*
  * conexion.tsx — Pantalla «Conexión y sincronización» (Figma 08 y 11): estado de la red, lo guardado solo en este teléfono
  * y el espacio usado. La cola (cola-operaciones.ts) envía sola al volver la conexión y cada 30 s; aquí se puede forzar el
- * envío y reintentar o descartar las capturas rechazadas.
+ * envío y reintentar o descartar las capturas rechazadas. También lista lo guardado para otras cuentas (p. ej. una a la
+ * que se perdió el acceso), que solo se puede descartar desde aquí.
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useEffect, useState, type ReactNode } from 'react'
-import { Badge, Button, Icono, type NombreIcono } from '@/components/ui'
+import { Aviso, Badge, Button, Icono, type NombreIcono } from '@/components/ui'
 import { fechaHora } from '@/domain/dates'
 import { cn } from '@/lib/cn'
-import type { ColaOperaciones } from '../cola-operaciones'
+import { motivoRechazo, type ColaOperaciones } from '../cola-operaciones'
 
 type Captura = ColaOperaciones['capturas'][number]
 type Entidad = Captura['operacion']['entidad']
@@ -79,11 +80,36 @@ function EspacioUsado({ uso }: { uso: number | null | 'no-disponible' }) {
   </section>
 }
 
+function ListaCapturas({ capturas, etiqueta }: { capturas: Captura[]; etiqueta: string }) {
+  return <ul aria-label={etiqueta} className="divide-y divide-surface-2 overflow-hidden rounded-md border border-surface-2 bg-surface shadow-1">
+    {capturas.map((captura) => {
+      const visual = captura.rechazada ? { icono: 'error' as const, tono: 'bg-danger-100 text-danger' } : ENTIDAD_VISUAL[captura.operacion.entidad]
+      return <li key={captura.operacion.id_cliente} className="flex items-center gap-3 p-3">
+        <span aria-hidden className={cn('grid size-11 flex-none place-items-center rounded-md', visual.tono)}><Icono nombre={visual.icono} /></span>
+        <div className="grid min-w-0 flex-1">
+          <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{descripcion(captura)}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-ayuda text-muted">
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className={cn('size-2 rounded-full', captura.rechazada ? 'bg-danger' : 'bg-warning')} />
+              {captura.rechazada ? 'Rechazada por el servidor' : 'Pendiente de sincronización'}
+            </span>
+            <time dateTime={captura.operacion.actualizado_en}>{fechaHora(captura.operacion.actualizado_en)}</time>
+          </p>
+          {captura.rechazada && <p className="text-ayuda text-ink-2 wrap-anywhere">{motivoRechazo(captura.motivo)}</p>}
+        </div>
+        <Badge tone={captura.rechazada ? 'danger' : 'warning'}>{captura.rechazada ? 'Rechazada' : 'Pendiente'}</Badge>
+      </li>
+    })}
+  </ul>
+}
+
 export function PantallaConexion({ cola, cuentaId, enLinea }: { cola: ColaOperaciones; cuentaId: string; enLinea: boolean }) {
   const propias = cola.capturas.filter((captura) => captura.cuentaId === cuentaId)
+  const ajenas = cola.capturas.filter((captura) => captura.cuentaId !== cuentaId)
   const rechazadas = propias.filter((captura) => captura.rechazada)
-  const pendientes = propias.length - rechazadas.length
-  const uso = useEspacioUsado(propias.length)
+  // «Sincronizar ahora» envía las pendientes de todas las cuentas de este teléfono.
+  const pendientes = cola.capturas.filter((captura) => !captura.rechazada).length
+  const uso = useEspacioUsado(cola.capturas.length)
   const mensajes = ENTIDADES.flatMap((entidad) => {
     const texto = cola.mensaje(cuentaId, entidad)
     return texto ? [{ entidad, texto }] : []
@@ -91,40 +117,26 @@ export function PantallaConexion({ cola, cuentaId, enLinea }: { cola: ColaOperac
   return <div className="grid gap-5">
     {enLinea
       ? <Tarjeta icono="cloud_done" titulo="En línea">
-        <p className="text-cuerpo text-ink-2">{propias.length === 0 ? 'Todo está sincronizado. Tus cambios se envían automáticamente.' : 'Tus cambios se envían automáticamente.'}</p>
+        <p className="text-cuerpo text-ink-2">{cola.capturas.length === 0 ? 'Todo está sincronizado. Tus cambios se envían automáticamente.' : 'Tus cambios se envían automáticamente.'}</p>
       </Tarjeta>
       : <Tarjeta icono="wifi" titulo="Sin conexión" tono="aviso">
         <p className="text-cuerpo text-ink-2">Puedes seguir registrando visitas y necesidades: se guardan en este teléfono y se envían cuando vuelva Internet. La información mostrada puede no estar actualizada.</p>
       </Tarjeta>}
 
+    {cola.almacenamientoNoDisponible && <Aviso tipo="advertencia" role="status">
+      No pudimos abrir el almacenamiento de este teléfono. Por ahora las visitas no se pueden guardar sin conexión; lo seguimos intentando.
+    </Aviso>}
+
     {propias.length > 0 && <section aria-labelledby="pendientes-titulo" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="pendientes-titulo" className="text-tarjeta text-ink">Guardado solo en este teléfono · {propias.length}</h2>
       </div>
-      <ul className="divide-y divide-surface-2 overflow-hidden rounded-md border border-surface-2 bg-surface shadow-1">
-        {propias.map((captura) => {
-          const visual = captura.rechazada ? { icono: 'error' as const, tono: 'bg-danger-100 text-danger' } : ENTIDAD_VISUAL[captura.operacion.entidad]
-          return <li key={captura.operacion.id_cliente} className="flex items-center gap-3 p-3">
-            <span aria-hidden className={cn('grid size-11 flex-none place-items-center rounded-md', visual.tono)}><Icono nombre={visual.icono} /></span>
-            <div className="grid min-w-0 flex-1">
-              <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{descripcion(captura)}</p>
-              <p className="flex flex-wrap items-center gap-x-2 text-ayuda text-muted">
-                <span className="flex items-center gap-1.5">
-                  <span aria-hidden className={cn('size-2 rounded-full', captura.rechazada ? 'bg-danger' : 'bg-warning')} />
-                  {captura.rechazada ? 'Rechazada por el servidor' : 'Pendiente de sincronización'}
-                </span>
-                <time dateTime={captura.operacion.actualizado_en}>{fechaHora(captura.operacion.actualizado_en)}</time>
-              </p>
-            </div>
-            <Badge tone={captura.rechazada ? 'danger' : 'warning'}>{captura.rechazada ? 'Rechazada' : 'Pendiente'}</Badge>
-          </li>
-        })}
-      </ul>
+      <ListaCapturas capturas={propias} etiqueta="Capturas de esta cuenta" />
     </section>}
 
     <div className="grid gap-3">
       <Button fullWidth icon={<Icono nombre="sync" tamano={20} />} disabled={!enLinea || pendientes === 0} onClick={() => { void cola.sincronizar() }}>Sincronizar ahora</Button>
-      {propias.length > 0 && <p className="text-ayuda text-muted">Se enviará solo cuando vuelva la conexión. No borres los datos del navegador mientras haya registros pendientes.</p>}
+      {cola.capturas.length > 0 && <p className="text-ayuda text-muted">Se enviará solo cuando vuelva la conexión. No borres los datos del navegador mientras haya registros pendientes.</p>}
       {mensajes.map(({ entidad, texto }) => <p key={entidad} role="status" className="rounded-md bg-blue-100 p-3 text-ayuda text-ink">
         <strong>{ENTIDAD_TEXTO[entidad]}:</strong> {texto}
       </p>)}
@@ -139,6 +151,14 @@ export function PantallaConexion({ cola, cuentaId, enLinea }: { cola: ColaOperac
           <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => { void cola.reintentar(cuentaId, entidad) }}>Reintentar {ENTIDAD_TEXTO[entidad].toLowerCase()}</Button>
           <Button variant="ghost" onClick={() => { void cola.quitarRechazadas(cuentaId, entidad) }}>Descartar</Button>
         </div>)}
+    </section>}
+
+    {ajenas.length > 0 && <section aria-labelledby="otras-cuentas-titulo" className="grid gap-3">
+      <h2 id="otras-cuentas-titulo" className="text-tarjeta text-ink">De otras cuentas · {ajenas.length}</h2>
+      <p className="text-ayuda text-ink-2">Capturas guardadas en este teléfono para otras cuentas. Se envían solas; si ya no tienes acceso a esa cuenta, quedan rechazadas y puedes descartarlas aquí.</p>
+      <ListaCapturas capturas={ajenas} etiqueta="Capturas de otras cuentas" />
+      {ajenas.some((captura) => captura.rechazada) &&
+        <Button variant="outline" onClick={() => { void cola.quitarRechazadasDeOtrasCuentas(cuentaId) }}>Descartar las rechazadas de otras cuentas</Button>}
     </section>}
 
     <EspacioUsado uso={uso} />

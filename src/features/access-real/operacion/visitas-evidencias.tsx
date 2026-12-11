@@ -10,6 +10,43 @@ import { campo, Estado, Formulario, useConexionReal, useDatos } from './controle
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const MAX_BYTES = 5 * 1024 * 1024
+const LADO_MAXIMO = 1600
+const CALIDAD_JPEG = 0.8
+
+/**
+ * Las fotos del teléfono suelen pasar de 5 MB (o llegar en un formato que la API no admite, como HEIC). Si el navegador
+ * puede decodificarlas, se reducen a 1600 px por lado y se vuelven a codificar en JPEG antes de subirlas. Un archivo
+ * permitido y dentro del límite se envía tal cual; lo que no se puede leer vuelve sin cambios y lo frena la validación.
+ */
+async function prepararArchivo(archivo: File): Promise<File> {
+  if ((TIPOS.includes(archivo.type) && archivo.size <= MAX_BYTES) || !archivo.type.startsWith('image/')
+    || typeof createImageBitmap !== 'function') return archivo
+  let imagen: ImageBitmap
+  try {
+    imagen = await createImageBitmap(archivo)
+  } catch {
+    return archivo
+  }
+  try {
+    const escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.width, imagen.height))
+    const lienzo = document.createElement('canvas')
+    lienzo.width = Math.max(1, Math.round(imagen.width * escala))
+    lienzo.height = Math.max(1, Math.round(imagen.height * escala))
+    const contexto = lienzo.getContext('2d')
+    if (!contexto) return archivo
+    // JPEG no tiene transparencia: el fondo blanco evita que un PNG transparente salga negro.
+    contexto.fillStyle = '#ffffff'
+    contexto.fillRect(0, 0, lienzo.width, lienzo.height)
+    contexto.drawImage(imagen, 0, 0, lienzo.width, lienzo.height)
+    const reducida = await new Promise<Blob | null>((resolver) => lienzo.toBlob(resolver, 'image/jpeg', CALIDAD_JPEG))
+    if (!reducida) return archivo
+    const nombre = `${(archivo.name.replace(/\.[^.]*$/, '') || 'foto').slice(0, 140)}.jpg`
+    return new File([reducida], nombre, { type: 'image/jpeg', lastModified: archivo.lastModified })
+  } finally {
+    imagen.close()
+  }
+}
+
 const ESTADOS: Record<string, { texto: string; tono: Tone }> = {
   pendiente: { texto: 'Por validar', tono: 'warning' },
   validada: { texto: 'Validada', tono: 'success' },
@@ -41,9 +78,13 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
   const [rechazar, setRechazar] = useState<string>()
   const idArchivo = useId()
   const adjuntar = async (datos: FormData) => {
-    const archivo = datos.get('archivo')
-    if (!(archivo instanceof File) || archivo.size < 1 || archivo.size > MAX_BYTES || !TIPOS.includes(archivo.type)) {
-      throw new Error('Elige un archivo JPG, PNG, WebP o PDF de hasta 5 MB.')
+    const elegido = datos.get('archivo')
+    if (!(elegido instanceof File) || elegido.size < 1) throw new Error('Elige un archivo JPG, PNG, WebP o PDF de hasta 5 MB.')
+    const archivo = await prepararArchivo(elegido)
+    if (archivo.size > MAX_BYTES || !TIPOS.includes(archivo.type)) {
+      throw new Error(elegido.type.startsWith('image/')
+        ? 'No pudimos procesar esta foto en este navegador (por ejemplo, una foto HEIC). Elige una foto JPG, PNG o WebP, o un PDF de hasta 5 MB.'
+        : 'Elige un archivo JPG, PNG, WebP o PDF de hasta 5 MB.')
     }
     const meta = { nombre_archivo: archivo.name, tipo_mime: archivo.type, tamano_bytes: archivo.size }
     const destino = await api<{ ruta: string; bucket: string; token?: string }>(`${ruta}/evidencias/subida`, token, 'POST', meta)
@@ -78,7 +119,7 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
               <input id={idArchivo} name="archivo" type="file" accept={TIPOS.join(',')} required aria-describedby={`${idArchivo}-ayuda`}
                 className="min-h-12 w-full min-w-0 rounded-sm border border-line bg-bg p-2 text-sm file:mr-2 file:rounded-sm file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-navy" />
             </label>
-            <p id={`${idArchivo}-ayuda`} className="text-sm text-muted">JPG, PNG, WebP o PDF. Máximo 5 MB por archivo.</p>
+            <p id={`${idArchivo}-ayuda`} className="text-sm text-muted">JPG, PNG, WebP o PDF. Máximo 5 MB por archivo; las fotos más grandes se reducen antes de subirlas.</p>
             {tarea && <TextareaField label="Observación (opcional)" name="observacion" maxLength={300} rows={3} />}
           </div>
         </Formulario>
@@ -96,7 +137,7 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
                 {estado && <Badge tone={estado.tono}>{estado.texto}</Badge>}
               </div>
               {archivo.observacion && <p className="text-sm text-ink-2 whitespace-pre-line wrap-anywhere">{archivo.observacion}</p>}
-              {archivo.motivo_rechazo && <p className="text-sm text-danger-700 wrap-anywhere">Motivo de rechazo: {archivo.motivo_rechazo}</p>}
+              {archivo.motivo_rechazo && <p className="text-sm text-danger wrap-anywhere">Motivo de rechazo: {archivo.motivo_rechazo}</p>}
               {archivo.url_descarga
                 ? <a href={archivo.url_descarga} rel="noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 self-start text-sm font-semibold text-navy underline underline-offset-4">
                     Abrir archivo privado <ExternalLink size={16} aria-hidden />
