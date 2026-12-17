@@ -7,7 +7,7 @@
  * Reproduce el formato del contrato `reportes.md` (paginación y errores CR-162, filtros `filter[...]`, CSV con
  * `Content-Disposition`, registro previo de PDF y Excel). Este archivo no es una prueba: solo se ejecutan los `*.spec.ts`.
  */
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import type { MunicipioRef, PersonaAsignada } from '../../src/features/access-real/api/reportes'
 import { API, type CuentaSim, type Json } from './ayudas-fase2'
 
@@ -336,4 +336,26 @@ export async function montarReportes(page: Page, cuenta: CuentaSim, opciones: Op
     /** Llamadas GET a una ruta (sin el prefijo de la cuenta). */
     de: (patron: RegExp, metodo = 'GET') => llamadas.filter((l) => l.metodo === metodo && patron.test(l.ruta)),
   }
+}
+
+/* ───────────── Navegación de la pantalla de Reportes (portada «¿Qué quieres ver?» → un reporte) ───────────── */
+/** Abre un tipo de reporte desde la portada y espera su pantalla (el título pasa a ser el del reporte). */
+export async function entrarEnReporte(page: Page, nombre: string) {
+  await page.getByRole('list', { name: 'Tipos de reporte' }).getByRole('button', { name: nombre }).click()
+  await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible()
+}
+/** Abre el análisis avanzado desde la portada (esté o no incluido en el plan). */
+export async function entrarEnAvanzado(page: Page) {
+  await page.getByRole('list', { name: 'Análisis avanzado' }).getByRole('button').click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Análisis avanzado' })).toBeVisible()
+}
+/** Vuelve de un reporte a la portada con la flecha de la barra. */
+export async function volverALaPortada(page: Page) {
+  await page.getByRole('link', { name: 'Volver', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Tipos de reporte' })).toBeVisible()
+}
+/** Despliega «Más filtros» (portada) o «Período y filtros» (dentro de un reporte) si está plegado. */
+export async function abrirFiltros(page: Page) {
+  const resumen = page.locator('summary').filter({ hasText: /Más filtros|Período y filtros/ })
+  if (!(await resumen.evaluate((el) => (el.parentElement as HTMLDetailsElement).open))) await resumen.click()
 }

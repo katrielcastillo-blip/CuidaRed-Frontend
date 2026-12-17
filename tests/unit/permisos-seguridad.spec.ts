@@ -144,5 +144,10 @@ test.describe('Seguridad de contraseñas', () => {
     expect(validarPassword('SinNumeros!')).toBeTruthy()
     expect(validarPassword('Segura123')).toBeTruthy() // sin carácter especial (feedback LOGIN SCREEN)
     expect(validarPassword('Segura123!')).toBeUndefined()
+    // Misma regla que Supabase Auth: letras y símbolos ASCII (la Ñ, las tildes y la barra invertida no cuentan).
+    expect(validarPassword('Ñandú2024!')).toBeTruthy()
+    expect(validarPassword('Contraseña1')).toBeTruthy()
+    expect(validarPassword('Segura123\\')).toBeTruthy()
+    expect(validarPassword('Señora123!')).toBeUndefined()
   })
 })

@@ -1,13 +1,14 @@
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 /* Recuperación conectada: correo → código → contraseña, con sesión efímera. © 2026 Equipo CuidaRed – INTEC. */
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Button, Icono, PasswordField, ProgresoRegistro, TextField } from '@/components/ui'
+import { Button,Icono,PasswordField,ProgresoRegistro,TextField } from '@/components/ui'
+import { useEffect,useRef,useState,type FormEvent } from 'react'
+import { Navigate,useLocation,useNavigate } from 'react-router-dom'
 import { AuthScreen } from '../auth/components/AuthScreen'
 import { LogoBadge } from '../auth/components/LogoBadge'
-import { Aviso, RequisitosPassword, TITULO_PASO } from '../auth/components/Piezas'
-import { passwordError, temporaryClient } from './client'
+import { Aviso,RequisitosPassword,TITULO_PASO } from '../auth/components/Piezas'
+import { logout,passwordError,temporaryClient,type BrowserSession } from './client'
+import { falloDelServicioAuth, mensajeDeAuth } from './errores'
 
 const GENERIC_RECOVERY = 'Si el correo pertenece a una cuenta, recibirás un código para restablecer tu contraseña.'
 const ERROR_ENVIO = 'No se pudo enviar la solicitud. Espera un momento e intenta de nuevo.'
@@ -23,7 +24,7 @@ function correoDelEstado(state: unknown) {
 async function solicitarCodigo(correo: string) {
   const { error } = await temporaryClient().auth.resetPasswordForEmail(correo)
   // Respuesta genérica para no revelar si una dirección está registrada.
-  if (error && (!error.status || error.status === 429 || error.status >= 500)) throw new Error(ERROR_ENVIO)
+  if (error && falloDelServicioAuth(error)) throw new Error(mensajeDeAuth(error, ERROR_ENVIO))
 }
 
 export function RecoveryForm() {
@@ -53,14 +54,14 @@ export function RecoveryForm() {
     }
   }
   return (
-    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back="/inicio" backLabel="Volver al inicio de sesión" gradient="auth">
+    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back="/inicio" backLabel={tr("Volver al inicio de sesión")} gradient="auth">
       <LogoBadge className="md:hidden" />
       <ProgresoRegistro paso={1} total={3} className="mt-4" />
       <form className="mt-4 flex flex-col gap-4" onSubmit={submit} noValidate>
         <h2 className={TITULO_PASO}><Texto>{"¿Olvidaste tu contraseña?"}</Texto></h2>
         <p className="text-ayuda text-ink-2"><Texto>{"Escribe el correo de tu cuenta. Te enviaremos un código para crear una contraseña nueva."}</Texto></p>
         <TextField label={tr("Correo electrónico")} type="email" inputMode="email" autoComplete="email" required maxLength={254}
-          placeholder="ejemplo@correo.com" value={email} error={tr(fieldError)}
+          placeholder={tr("ejemplo@correo.com")} value={email} error={tr(fieldError)}
           onChange={(event) => { setEmail(event.target.value); setFieldError(''); setError('') }} />
         <p className="text-ayuda text-muted"><Texto>{"Revisa también la carpeta de spam. No necesitas crear otra cuenta."}</Texto></p>
         {error && <Aviso tono="error">{tr(error)}</Aviso>}
@@ -70,7 +71,7 @@ export function RecoveryForm() {
   )
 }
 
-export function ResetForm() {
+export function ResetForm({ sesion = null }: { sesion?: BrowserSession | null }) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const [email] = useState(() => correoDelEstado(state))
@@ -112,7 +113,9 @@ export function ResetForm() {
     try {
       const result = await client.auth.verifyOtp({ email, token: code, type: 'recovery' })
       if (result.error || !result.data.session) {
-        setCodeError('El código no es válido o ha vencido. Solicita uno nuevo.')
+        const servicio = result.error && falloDelServicioAuth(result.error)
+        if (servicio) setError(servicio)
+        else setCodeError('El código no es válido o ha vencido. Solicita uno nuevo.')
         return
       }
       setVerified(true)
@@ -155,7 +158,7 @@ export function ResetForm() {
       if (!verified && tokenHash) {
         const result = await client.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
         if (result.error || !result.data.session) {
-          setError('El enlace no es válido o ha vencido. Solicita un código nuevo.')
+          setError(result.error ? mensajeDeAuth(result.error, 'El enlace no es válido o ha vencido. Solicita un código nuevo.') : 'El enlace no es válido o ha vencido. Solicita un código nuevo.')
           return
         }
         setVerified(true)
@@ -163,7 +166,7 @@ export function ResetForm() {
       if (!passwordSaved) {
         const result = await client.auth.updateUser({ password })
         if (result.error) {
-          setError('No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.')
+          setError(mensajeDeAuth(result.error, 'No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.'))
           return
         }
         setPasswordSaved(true)
@@ -175,6 +178,10 @@ export function ResetForm() {
       }
       setPassword('')
       setConfirm('')
+      if (sesion) {
+        await logout(sesion, { contrasenaActualizada: true })
+        return
+      }
       navigate('/inicio', { replace: true, state: { contrasenaActualizada: true } })
     } catch {
       setError('No se pudo completar la recuperación. Intenta de nuevo.')
@@ -186,7 +193,7 @@ export function ResetForm() {
   if (!email && !tokenHash) return <Navigate to="/recuperar" replace />
 
   return (
-    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back={cambiarCorreo} backLabel="Volver a solicitar un código" gradient="auth">
+    <AuthScreen fitViewport title={tr("Recuperar contraseña")} back={cambiarCorreo} backLabel={tr("Volver a solicitar un código")} gradient="auth">
       <ProgresoRegistro paso={nuevaClave ? 3 : 2} total={3} />
       {!nuevaClave ? (
         <form className="mt-4 flex flex-col gap-4" onSubmit={verificarCodigo} noValidate>

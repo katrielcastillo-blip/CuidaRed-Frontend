@@ -1,5 +1,30 @@
 # Cambios actuales
 
+## 16/12/2026 — Integración de la rama de desarrollo en el PR #12
+
+- Se resuelven los conflictos con `Katriel-Cuidared-Desarrollo` (base `d4fb74f`) conservando el rediseño y las correcciones de sesión, datos consultados, agenda y captura sin conexión.
+- Se mantienen el asistente conversacional privado, una sola Ayuda flotante, los catálogos dinámicos, los planes de cuidados, las evidencias y los permisos por identidad y cuenta.
+- Se combinan las nuevas filas, asistentes de formularios y pantallas secundarias con el registro de visitantes individuales/institucionales, el horario completo, la confirmación de realización, los calendarios y tableros y la asignación de adultos al familiar invitado. Miembros sigue integrado en el marco del Portal y Auditoría conserva su tabla con filtros.
+- Se conserva la recuperación en pasos sin volver a pedir el correo y se incorpora el cierre completo de una sesión existente al cambiar su contraseña. Se restablecen confirmaciones temporales sin duplicar el aviso del guardado sin conexión.
+- Se ajustan pruebas y respuestas simuladas al flujo combinado: etiquetas actuales, invitaciones de tres pasos, calendario, campos obligatorios y espera tras HTTP 429, sin omitir los escenarios ni cambiar permisos.
+- Verificación local: tipos correctos, lint sin errores, 284 pruebas de componentes y 101 pruebas del dominio aprobadas; compilación y presupuesto de caché correctos (4,10 MB de 50 MB). Navegador: 804 variantes en móvil y escritorio, con 715 aprobadas y 88 omitidas por la configuración existente. Una expectativa anterior exigía otro título de Miembros; se adaptó al marco integrado y las cuatro pruebas de ese archivo pasaron al repetirlas. Total: 716 escenarios comprobados, sin presentar la primera ejecución como completamente limpia.
+
+## 11/12/2026 — Rediseño de Figma, fase 3 (módulos restantes)
+
+- Miembros, Alertas, Visitas, Necesidades, Agenda, Reportes (con Auditoría y Resumen de casos) y Organización y plan siguen el diseño de Natasha en Figma, con la misma funcionalidad, permisos y trabajo sin conexión. El Inicio del rol familiar ya coincidía.
+- Nuevas pantallas: Roles y permisos y Catálogos (solo lectura) en Organización; el asistente de nueva tarea en Agenda y la vista «Por validar».
+- Cambios de comportamiento: Agenda muestra «Atrasadas» y una tira con la semana; Necesidades abre por prioridad; Alertas abre en la lista y «Casos prioritarios» es una pestaña; las filas de chips pasan a otra línea en pantallas estrechas.
+- Se corrigió una tarea que podía aparecer duplicada en «Atrasadas» y se ajustaron objetivos táctiles y desbordes a 320 px.
+- Diferencias con el Figma por falta de soporte del backend: editar datos de un miembro, asignar adultos al invitar, necesidades de la organización y pago por transferencia o efectivo.
+- Pasaron la comprobación de tipos, el lint (0 errores), 244 pruebas de componentes, la compilación y la suite de acceso completa (546 pasan, 0 fallan).
+
+## 11/12/2026 — Revisión completa, correcciones y 30 casos de uso nuevos
+
+- Revisión del modo conectado por áreas (API y contrato con el backend, acceso, marco, módulos, PWA y pruebas): 37 fallos confirmados, 36 corregidos y 1 corregido en parte. Detalle en `docs/pruebas/revision-2026-12-11/INFORME-FALLOS-CORREGIDOS.md`.
+- Lo más importante: las pantallas ya no se borran (ni se pierde lo escrito) cuando falla un refresco o se renueva la sesión; el teléfono con guiones se normaliza; las visitas sin conexión conservan su hora real y no se pierden con una conexión «muerta»; las capturas de cuentas sin acceso se pueden descartar; las solicitudes institucionales se pueden autorizar; menos consultas en segundo plano; opción «Instalar la app».
+- 30 casos de uso nuevos (CU-N01 a CU-N30) automatizados en `tests/access/cu-*.spec.ts` y documentados uno por uno en `docs/pruebas/revision-2026-12-11/casos-de-uso/`. CU-N06 encontró un fallo («Volver» en Mi perfil regresaba a la cuenta anterior), ya corregido.
+- `dev-dist/` deja de versionarse y CI ejecuta `verificar:cache` después del build.
+- Pasaron la comprobación de tipos, el lint (0 errores), 244 pruebas de componentes, la compilación de producción y la suite de acceso completa en móvil y escritorio (531 pasan, 0 fallan).
 ## 08/12/2026 — Limpieza de material generado e histórico
 
 - Se retiran las 172 capturas históricas de `capturas/`, tres salidas generadas de `dev-dist/` y los documentos de diseño `MEJORAS-VISTAS-PWA.md` y `REDISENO-PWA.md`. Sus referencias históricas enlazan al contenido conservado en Git. No los consume la aplicación ni el manual vigente.

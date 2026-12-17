@@ -1,10 +1,10 @@
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 /* Consulta del registro de auditoría de la cuenta · RF-21. © 2026 Equipo CuidaRed – INTEC. */
-import { useState } from 'react'
-import { Aviso, Button, SelectField, TextField } from '@/components/ui'
+import { Aviso,Button,SelectField,TextField } from '@/components/ui'
 import { fechaHora } from '@/domain/dates'
-import { Estado, Paginador, usePagina } from './controles'
+import { useState } from 'react'
+import { Estado,Paginador,usePagina } from './controles'
 import type { OperacionProps } from './visitas'
 
 interface Evento {

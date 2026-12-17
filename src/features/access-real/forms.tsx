@@ -5,24 +5,38 @@ import { tr } from '@/i18n/traducir'
  * Módulo: access-real (ID01), sin contraseñas locales.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
+import { Button,ButtonLink,Checkbox,Icono,PasswordField,ProgresoRegistro,TextField } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { Session } from '@supabase/supabase-js'
-import { Button, ButtonLink, Checkbox, Icono, PasswordField, ProgresoRegistro, TextField } from '@/components/ui'
 import { useLogo } from '@/lib/marca'
+import type { Session } from '@supabase/supabase-js'
+import { useEffect,useState,type FormEvent } from 'react'
+import { Link,useLocation,useNavigate } from 'react-router-dom'
 import { AuthScreen } from '../auth/components/AuthScreen'
-import { Aviso, RequisitosPassword, TITULO_PASO, YaTienesCuenta } from '../auth/components/Piezas'
 import { LogoBadge } from '../auth/components/LogoBadge'
-import { api, guardarSesionDelNavegador, passwordError, temporaryClient, type BrowserSession, type CurrentUser } from './client'
+import { Aviso,RequisitosPassword,TITULO_PASO,YaTienesCuenta } from '../auth/components/Piezas'
+import {
+api,
+guardarSesionDelNavegador,
+normalizarTelefono,
+passwordError,
+telefonoError,
+temporaryClient,
+type BrowserSession,
+type CurrentUser
+} from './client'
+import { falloDelServicioAuth,mensajeDeAuth } from './errores'
 
 const GENERIC_CODE = 'El código no es válido o ha vencido. Solicita uno nuevo a la persona responsable.'
+const CLAVE_NO_GUARDADA = 'No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.'
+/** Parámetro con el que `logout` vuelve a /inicio tras restablecer la contraseña con la sesión abierta. */
+const AVISO_CONTRASENA = 'contrasena-actualizada'
 const normalEmail = (email: string) => email.trim().toLowerCase()
 const message = (error: unknown) => (error instanceof Error ? error.message : 'No se pudo completar la operación. Intenta de nuevo.')
 
 export function AccessForm({ notice, onSession }: { notice: string; onSession: (session: BrowserSession) => void }) {
   const [client] = useState(temporaryClient)
   const location = useLocation()
+  const navigate = useNavigate()
   const logo = useLogo()
   const [actualizada, setActualizada] = useState(() => (location.state as { contrasenaActualizada?: unknown } | null)?.contrasenaActualizada === true)
   useEffect(() => {
@@ -43,7 +57,8 @@ export function AccessForm({ notice, onSession }: { notice: string; onSession: (
       const { data, error: issue } = await client.auth.signInWithPassword({ email: normalEmail(email), password })
       setPassword('')
       if (issue || !data.session) {
-        setError('Correo o contraseña incorrectos.')
+        // Sin conexión, demasiados intentos o servicio caído no son «credenciales incorrectas».
+        setError(issue ? mensajeDeAuth(issue, 'Correo o contraseña incorrectos.') : 'Correo o contraseña incorrectos.')
         return
       }
       onSession(await guardarSesionDelNavegador(data.session))
@@ -53,6 +68,16 @@ export function AccessForm({ notice, onSession }: { notice: string; onSession: (
       setBusy(false)
     }
   }
+  // Tras restablecer la contraseña con la sesión abierta, `logout` recarga /inicio con ?aviso=…: se pasa al estado del historial.
+  useEffect(() => {
+    const consulta = new URLSearchParams(location.search)
+    if (consulta.get('aviso') !== AVISO_CONTRASENA) return
+    setActualizada(true)
+    consulta.delete('aviso')
+    const resto = consulta.toString()
+    const estado = location.state && typeof location.state === 'object' ? location.state : {}
+    navigate({ pathname: location.pathname, search: resto ? `?${resto}` : '' }, { replace: true, state: { ...estado, contrasenaActualizada: true } })
+  }, [location, navigate])
   return (
     <AuthScreen homeLink fitViewport>
       <div className="acceso-login flex flex-1 flex-col">
@@ -68,7 +93,7 @@ export function AccessForm({ notice, onSession }: { notice: string; onSession: (
               type="email"
               required
               autoComplete="username"
-              placeholder="ejemplo@correo.com"
+              placeholder={tr("ejemplo@correo.com")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -113,8 +138,13 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [data, setData] = useState({ cedula: '', nombres: '', apellidos: '', telefono: '' })
+  // El perfil de la invitación se precarga una sola vez: al volver del paso 2 al 1 no se pisa lo que la persona corrigió.
+  const [prefilled, setPrefilled] = useState(false)
+  const [phoneError, setPhoneError] = useState<string>()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  // Supabase rechaza repetir la misma contraseña (`same_password`): en un reintento ya no se vuelve a guardar.
+  const [passwordSaved, setPasswordSaved] = useState(false)
   const [accepted, setAccepted] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -129,24 +159,33 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
         if (!verifiedSession) {
           const result = await client.auth.verifyOtp({ email: normalEmail(email), token: code, type: 'invite' })
           if (result.error || !result.data.session) {
-            setError(GENERIC_CODE)
+            setError((result.error && falloDelServicioAuth(result.error)) || GENERIC_CODE)
             return
           }
           verifiedSession = result.data.session
           setSession(verifiedSession)
         }
-        const current = await api<CurrentUser>('/me', verifiedSession.access_token)
-        setData({
-          cedula: current.profile.cedula,
-          nombres: current.profile.nombres,
-          apellidos: current.profile.apellidos,
-          telefono: current.profile.telefono ?? '',
-        })
+        if (!prefilled) {
+          const current = await api<CurrentUser>('/me', verifiedSession.access_token)
+          setData({
+            cedula: current.profile.cedula,
+            nombres: current.profile.nombres,
+            apellidos: current.profile.apellidos,
+            telefono: current.profile.telefono ?? '',
+          })
+          setPrefilled(true)
+        }
         setCode('')
         setStep(2)
       } else if (step === 2) {
         if (!/^\d{11}$/.test(data.cedula) || !data.nombres.trim() || !data.apellidos.trim()) {
           setError('Completa cédula de 11 dígitos, nombres y apellidos.')
+          return
+        }
+        const problemaTelefono = telefonoError(data.telefono)
+        if (problemaTelefono) {
+          setPhoneError(problemaTelefono)
+          document.getElementById(ID_TELEFONO)?.focus()
           return
         }
         setStep(3)
@@ -160,16 +199,20 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
           setStep(1)
           return
         }
-        const changed = await client.auth.updateUser({ password })
-        if (changed.error) {
-          setError('No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.')
-          return
-        }
+        // Primero el perfil: si el servidor lo rechaza, la contraseña sigue sin cambiar y el reintento no choca con ella.
         await api('/me', session.access_token, 'PATCH', {
           nombres: data.nombres,
           apellidos: data.apellidos,
-          telefono: data.telefono.trim() || null,
+          telefono: normalizarTelefono(data.telefono) || null,
         })
+        if (!passwordSaved) {
+          const changed = await client.auth.updateUser({ password })
+          if (changed.error) {
+            setError(mensajeDeAuth(changed.error, CLAVE_NO_GUARDADA))
+            return
+          }
+          setPasswordSaved(true)
+        }
         const { data: latest } = await client.auth.getSession()
         if (!latest.session) throw new Error('Activa nuevamente tu invitación para continuar.')
         onSession(await guardarSesionDelNavegador(latest.session))
@@ -199,7 +242,7 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
               type="email"
               required
               disabled={!!session}
-              placeholder="ejemplo@correo.com"
+              placeholder={tr("ejemplo@correo.com")}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
@@ -218,7 +261,17 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
             />
           </>
         )}
-        {step === 2 && <div className="grid gap-4 md:grid-cols-2 md:items-end"><PersonalFields data={data} setData={setData} showCedula /></div>}
+        {step === 2 && (
+          <PersonalFields
+            data={data}
+            setData={(value) => {
+              if (value.telefono !== data.telefono) setPhoneError(undefined)
+              setData(value)
+            }}
+            phoneError={phoneError}
+            showCedula
+          />
+        )}
         {step === 3 && (
           <>
             <div className="grid gap-4 md:grid-cols-2 md:items-end">
@@ -226,6 +279,8 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
               label={tr("Contraseña")}
               autoComplete="new-password"
               required
+              disabled={passwordSaved}
+              hint={passwordSaved ? 'Tu contraseña ya quedó guardada; solo falta terminar la activación.' : undefined}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
@@ -233,6 +288,7 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
               label={tr("Confirmar contraseña")}
               autoComplete="new-password"
               required
+              disabled={passwordSaved}
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
             />
@@ -263,7 +319,7 @@ export function InvitationForm({ onSession }: { onSession: (session: BrowserSess
   )
 }
 
-export { RecoveryForm, ResetForm } from './recuperacion-cuenta'
+export { RecoveryForm,ResetForm } from './recuperacion-cuenta'
 
 interface PersonalData {
   cedula: string
@@ -271,13 +327,16 @@ interface PersonalData {
   apellidos: string
   telefono: string
 }
+const ID_TELEFONO = 'activacion-telefono'
 function PersonalFields({
   data,
   setData,
+  phoneError,
   showCedula,
 }: {
   data: PersonalData
   setData: (value: PersonalData) => void
+  phoneError?: string
   showCedula: boolean
 }) {
   return (
@@ -288,7 +347,7 @@ function PersonalFields({
           inputMode="numeric"
           readOnly
           value={data.cedula}
-          help="Registrada al invitarte; para corregirla contacta a la persona responsable."
+          help={tr("Registrada al invitarte; para corregirla contacta a la persona responsable.")}
         />
       )}
       <TextField
@@ -308,11 +367,14 @@ function PersonalFields({
         onChange={(event) => setData({ ...data, apellidos: event.target.value })}
       />
       <TextField
+        id={ID_TELEFONO}
         label={tr("Teléfono (opcional)")}
         type="tel"
         maxLength={20}
         autoComplete="tel"
+        placeholder="809 555 1234"
         value={data.telefono}
+        error={phoneError}
         onChange={(event) => setData({ ...data, telefono: event.target.value })}
       />
     </>

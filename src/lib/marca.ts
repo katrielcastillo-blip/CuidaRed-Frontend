@@ -1,5 +1,6 @@
 /*
- * marca.ts — Configuración de marca de CuidaRed para la PWA y los reportes.
+ * marca.ts — Configuración de marca de CuidaRed para la PWA y los reportes (el PDF pide el logotipo remoto con su propia
+ * URL para recibir una respuesta CORS y no la copia opaca de la caché).
  * Módulo: app.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
@@ -103,6 +104,19 @@ export function useLogo(variante: Variante = 'completo_claro') {
   return url
 }
 
+/**
+ * URL del logotipo para dibujarlo en un PDF. La marca remota se pide con CORS (`crossOrigin`) para poder pasarla al lienzo,
+ * pero el Service Worker guarda la misma URL como respuesta opaca cuando la app la muestra con <img> (sin CORS) y se la
+ * devolvería a esta petición, que fallaría. Un parámetro propio le da su propia entrada de caché con respuesta CORS. Los
+ * archivos del propio origen no lo necesitan (no son opacos) y así siguen saliendo del precache sin conexión.
+ */
+function urlParaReporte(url: string) {
+  const destino = new URL(url, window.location.href)
+  if (destino.origin === window.location.origin) return url
+  destino.searchParams.set('uso', 'reporte')
+  return destino.href
+}
+
 export async function logoParaReporte(): Promise<HTMLImageElement | null> {
   await actualizarMarca()
   return new Promise((resolve) => {
@@ -110,6 +124,6 @@ export async function logoParaReporte(): Promise<HTMLImageElement | null> {
     img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = leerMarca('completo_oscuro')
+    img.src = urlParaReporte(leerMarca('completo_oscuro'))
   })
 }

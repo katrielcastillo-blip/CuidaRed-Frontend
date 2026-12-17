@@ -1,11 +1,11 @@
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 /* Preferencia de avisos Web Push de este navegador · RF-18. © 2026 Equipo CuidaRed – INTEC. */
-import { useMensajeAccion } from '../avisos-acciones'
-import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui'
+import { useEffect,useState } from 'react'
+import { useMensajeAccion } from '../avisos-acciones'
 import { api } from '../client'
-import { useConexionReal, useDatos } from './controles'
+import { useConexionReal,useDatos } from './controles'
 
 const rutaPush = '/notificaciones-push'
 
@@ -98,6 +98,15 @@ export function NotificacionesPush({ token }: { token: string }) {
     }
   }
 
+  // Si no se pudo consultar la configuración, se avisa en vez de ocultar el control sin explicación.
+  if (configuracion.error && !configurada) {
+    return <section aria-label={tr("Notificaciones en este dispositivo")} className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">
+      <h2 className="font-semibold text-ink">{tr("Avisos en este dispositivo")}</h2>
+      <p role="status" className="text-sm text-ink-2">{tr("No se pudo comprobar las notificaciones. Revisa tu conexión e intenta de nuevo.")}</p>
+      <Button variant="outline" size="sm" className="justify-self-start" disabled={!enLinea}
+        onClick={configuracion.reintentar}>{tr("Reintentar")}</Button>
+    </section>
+  }
   if (!habilitado && !dispositivo?.activa) return null
   const bloqueadas = compatible && Notification.permission === 'denied' && !dispositivo?.activa
   return <section aria-label={tr("Notificaciones en este dispositivo")} className="grid grid-cols-1 gap-2 rounded-md border border-line bg-surface p-4">

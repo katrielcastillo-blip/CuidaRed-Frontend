@@ -141,6 +141,6 @@ describe('Protección del cliente ante RATE_LIMITED', () => {
   it('el mensaje del límite no afirma que se enviaron invitaciones', async () => {
     const { ApiError } = await import('../../src/features/access-real/client')
     const { mensajeDeError } = await import('../../src/features/access-real/errores')
-    expect(mensajeDeError(new ApiError(429, 'No debe usarse este texto', 'RATE_LIMITED'))).toBe('Espera un momento antes de intentar de nuevo.')
+    expect(mensajeDeError(new ApiError(429, 'No debe usarse este texto', 'RATE_LIMITED'))).toBe('Hiciste muchas solicitudes seguidas. Espera un momento e intenta de nuevo.')
   })
 })

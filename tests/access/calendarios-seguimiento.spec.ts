@@ -66,7 +66,7 @@ test('el calendario de tareas conserva adulto, rango y ejecución al abrir y vol
   await page.getByRole('button', { name: 'Completar', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Tarea completada.' })).toBeVisible()
   expect(datos.cambios.some(c => c.path.endsWith(`/tareas/${id}/completar`))).toBe(true)
-  await page.getByRole('button', { name: 'Volver a la agenda', exact: true }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Volver', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Calendario', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByLabel('Filtrar por adulto mayor')).toHaveValue(id)
   await expect(page.getByLabel('Fecha del calendario')).toHaveValue(dia)

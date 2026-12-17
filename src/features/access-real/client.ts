@@ -4,6 +4,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { createClient, type Session } from '@supabase/supabase-js'
+import { cumplePoliticaPassword } from '../../domain/seguridad'
 import { collectionSearch, readPaginatedResponse, type CollectionQuery, type PaginatedResponse } from '../../lib/api-contract'
 import { reportarFallo } from './telemetria'
 
@@ -271,10 +272,21 @@ export interface CurrentUser {
   profile: Profile
 }
 
+/** Misma regla que la lista en vivo de requisitos (`REGLAS_PASSWORD`), alineada con la política de Supabase Auth. */
 export function passwordError(value: string) {
-  return value.length < 8 || !/[A-Z]/.test(value) || !/[a-z]/.test(value) || !/\d/.test(value) || !/[^a-zA-Z0-9\s]/.test(value)
-    ? 'Usa al menos 8 caracteres con mayúscula, minúscula, número y símbolo.'
-    : undefined
+  return cumplePoliticaPassword(value) ? undefined : 'Usa al menos 8 caracteres con mayúscula, minúscula, número y símbolo.'
+}
+
+/**
+ * Teléfono de una persona o una cuenta. La base exige `^\+?[0-9]{10,15}$`: se quitan espacios, guiones, puntos y
+ * paréntesis («(809) 555-1234» → «8095551234») antes de validar y de enviar.
+ */
+export const normalizarTelefono = (telefono: string) => telefono.trim().replace(/[\s().-]/g, '')
+
+/** Mensaje para un teléfono opcional que no cumple la regla de la base, o undefined si está vacío o es válido. */
+export function telefonoError(telefono: string) {
+  const valor = normalizarTelefono(telefono)
+  return valor && !/^\+?[0-9]{10,15}$/.test(valor) ? 'Escribe un teléfono de 10 a 15 dígitos, por ejemplo 809-555-1234.' : undefined
 }
 
 export async function obtenerSuscripcionPush() {
@@ -283,7 +295,12 @@ export async function obtenerSuscripcionPush() {
   return registro?.pushManager ? registro.pushManager.getSubscription() : null
 }
 
-export async function logout(session: Pick<BrowserSession, 'access_token'>) {
+/**
+ * Cierra la sesión del navegador (servidor, Supabase, cookie y avisos push) y recarga /inicio.
+ * `contrasenaActualizada`: se llama tras restablecer la contraseña, cuando el cierre global de Supabase ya revocó todas
+ * las sesiones; por eso un fallo de /session/logout no se anuncia como cierre pendiente y /inicio muestra el aviso.
+ */
+export async function logout(session: Pick<BrowserSession, 'access_token'>, opciones: { contrasenaActualizada?: boolean } = {}) {
   let revoked = true
   const suscripcion = await obtenerSuscripcionPush().catch(() => null)
   if (suscripcion) {
@@ -308,7 +325,11 @@ export async function logout(session: Pick<BrowserSession, 'access_token'>) {
   } finally {
     window.sessionStorage.removeItem(LEGACY_KEY)
     window.sessionStorage.removeItem('cuidared.cuenta.activa')
-    window.location.assign(revoked ? '/inicio' : '/inicio?cierre=pendiente')
+    const consulta = new URLSearchParams()
+    if (opciones.contrasenaActualizada) consulta.set('aviso', 'contrasena-actualizada')
+    else if (!revoked) consulta.set('cierre', 'pendiente')
+    const texto = consulta.toString()
+    window.location.assign(texto ? `/inicio?${texto}` : '/inicio')
   }
 }
 import { avisarCambioCuenta, ERRORES_CUIDADOS } from './eventos-cuenta'

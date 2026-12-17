@@ -79,7 +79,7 @@ test('el administrador envía una solicitud y conserva su código de seguimiento
 
 test('la ficha inactiva abre el formulario con el miembro seleccionado y recibe respuestas', async ({ page }) => {
   const sim = await preparar(page)
-  await page.getByRole('button', { name: 'Ver más de Gloria Inactiva', exact: true }).click()
+  await page.getByRole('button', { name: /Gloria Inactiva/ }).click()
   await page.getByRole('button', { name: 'Solicitar eliminación a soporte', exact: true }).click()
   await expect(page.getByLabel('Usuario que solicitas eliminar')).toHaveValue('5')
   await page.getByLabel(/^Asunto/).fill('Eliminar el acceso antiguo de Gloria')

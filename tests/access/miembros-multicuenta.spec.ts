@@ -8,11 +8,13 @@ const organizacion = () => cuentaActiva({ cuenta_id: '92', nombre: 'Fundación M
 
 async function formulario(page: Page) {
   await page.goto('/cuenta/miembros?vista=invitar')
-  await page.getByLabel(/^Nombres de la persona/).fill('Persona')
-  await page.getByLabel(/^Apellidos de la persona/).fill('Existente')
-  await page.getByLabel(/^Correo electrónico de la persona/).fill(correo)
-  await page.getByLabel(/^Cédula de la persona/).fill('001-0002100-3')
-  await page.getByLabel(/^Rol en la cuenta/).selectOption('coordinador')
+  await page.getByLabel(/^Nombre/).fill('Persona')
+  await page.getByLabel(/^Apellido/).fill('Existente')
+  await page.getByLabel(/^Correo electrónico/).fill(correo)
+  await page.getByLabel(/^Cédula/).fill('001-0002100-3')
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
+  await page.getByRole('radio', { name: /^Coordinador/ }).check()
+  await page.getByRole('button', { name: 'Continuar', exact: true }).click()
 }
 
 test('invita el correo existente a otra cuenta sin pedirle activar otra identidad', async ({ page }) => {
@@ -29,8 +31,8 @@ test('invita el correo existente a otra cuenta sin pedirle activar otra identida
   await formulario(page)
   await expect(page.getByText(/Puedes invitar a un correo que ya usa CuidaRed/)).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await expect(page.getByLabel(/^Correo electrónico de la persona/)).toHaveValue(correo)
-  await page.getByRole('button', { name: 'Guardar y enviar invitación' }).click()
+  await expect(page.getByText(correo, { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Agregar miembro' }).click()
   await expect(page.getByText(`Invitación enviada a ${correo}. Verá la invitación al iniciar sesión.`, { exact: true })).toBeVisible()
   expect(cuerpo).toEqual({ correo, cedula, nombres: 'Persona', apellidos: 'Existente', rol: 'coordinador' })
 })
@@ -43,11 +45,14 @@ test('un correo y cédula que no coinciden muestran una sola ayuda y conservan l
   })
   await iniciarSesion(page, sim.correo)
   await formulario(page)
-  await page.getByRole('button', { name: 'Guardar y enviar invitación' }).click()
+  await page.getByRole('button', { name: 'Agregar miembro' }).click()
   await expect(page.getByRole('alert')).toHaveCount(1)
   await expect(page.getByRole('alert')).toContainText('pídele la cédula que aparece en Mi perfil')
-  await expect(page.getByLabel(/^Correo electrónico de la persona/)).toHaveValue(correo)
-  await expect(page.getByLabel(/^Cédula de la persona/)).toHaveValue(cedula)
+  await expect(page.getByText(correo, { exact: true })).toBeVisible()
+  await page.getByRole('banner').getByRole('link', { name: 'Volver', exact: true }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Volver', exact: true }).click()
+  await expect(page.getByLabel(/^Correo electrónico/)).toHaveValue(correo)
+  await expect(page.getByLabel(/^Cédula/)).toHaveValue(cedula)
   await expect(page.locator('body')).not.toContainText('mensaje_privado')
 })
 

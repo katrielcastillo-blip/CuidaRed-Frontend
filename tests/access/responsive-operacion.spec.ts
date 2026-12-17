@@ -8,7 +8,8 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
-import { ANCHOS, abrirOperacion, cuentaCompleta, esperarCarga, juanaId, recorrerAnchos, ruta, tareaId, visitaCursoId, visitaId, type OpcionesAuditoria, type OpcionesMontaje } from './ayudas-responsive'
+import { entrarEnAvanzado, entrarEnReporte, volverALaPortada } from './ayudas-reportes'
+import { ANCHOS, abrirOperacion, cuentaCompleta, esperarCarga, juanaId, recorrerAnchos, ruta, tareaId, uuid, visitaCursoId, visitaId, type OpcionesAuditoria, type OpcionesMontaje } from './ayudas-responsive'
 
 test.beforeEach(({ browserName: _navegador }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'La matriz de anchos fija su propio viewport.')
@@ -65,6 +66,7 @@ test('Configuración: datos, preferencias, titularidad y perfiles de cuidadores'
   await page.getByRole('button', { name: 'Editar datos' }).click()
   await expect(page.getByRole('heading', { name: 'Datos de contacto institucional' })).toBeVisible()
   await a.paso('formulario')
+  await page.getByRole('button', { name: 'Cancelar' }).click()
   await page.getByRole('button', { name: 'Transferir titularidad' }).click()
   await a.paso('titularidad')
   a.verificar()
@@ -175,11 +177,11 @@ test('Expediente: informe médico generado y formularios de indicaciones y asign
 /* ───────────── Visitas ───────────── */
 test('Visitas: resumen, pestañas de período y listado paginado', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visitas', 'visitas')
-  await expect(page.getByRole('heading', { name: 'Mis visitas', level: 2 })).toBeVisible()
-  await a.paso('hoy', { visibles: [boton(page, 'Programar visita'), boton(page, 'Solicitudes externas'), page.getByRole('tab', { name: 'Calendario', exact: true })] })
-  await page.getByRole('tab', { name: 'Próximas' }).click()
+  await expect(page.getByRole('heading', { name: 'Visitas', level: 2 })).toBeVisible()
+  await a.paso('hoy', { visibles: [boton(page, 'Programar visita'), page.getByRole('tab', { name: 'Solicitudes' }), page.getByRole('tab', { name: 'Calendario', exact: true })] })
+  await boton(page, 'Próximas').click()
   await a.paso('proximas')
-  await page.getByRole('tab', { name: 'Historial' }).click()
+  await boton(page, 'Historial').click()
   await a.paso('historial')
   a.verificar()
 })
@@ -191,20 +193,20 @@ test('Visitas: programar visita con serie recurrente', async ({ page }, testInfo
   await a.paso('contacto', { visibles: [boton(page, 'Continuar con el horario')] })
   await boton(page, 'Continuar con el horario').click()
   await expect(page.getByRole('heading', { name: 'Paso 2 de 2 · Horario y coordinación', level: 3 })).toBeVisible()
-  await expect(page.getByText('Adultos de la visita (0/4)')).toBeVisible()
+  await expect(page.getByText('0 de 4 elegidos.')).toBeVisible()
   await a.paso('formulario', { visibles: [boton(page, 'Programar y autorizar visita')] })
-  await page.getByRole('combobox', { name: 'Repetición' }).selectOption('semanal')
+  await page.getByRole('radio', { name: 'Semanal' }).check()
   await a.paso('serie-semanal', { visibles: [boton(page, 'Programar y autorizar serie')] })
   a.verificar()
 })
 
 test('Visitas: solicitudes externas y calendario', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visitas-solicitudes', 'visitas?accion=solicitudes')
-  await expect(page.getByRole('heading', { name: /Solicitudes externas/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Solicitudes externas' })).toBeVisible()
   await a.paso('lista')
-  await boton(page, 'Revisar y autorizar').first().click()
-  await expect(page.getByRole('heading', { name: 'Autorizar solicitud de visita' })).toBeVisible()
-  await a.paso('autorizar', { visibles: [boton(page, 'Autorizar y agendar')] })
+  await boton(page, 'Autorizar').first().click()
+  await expect(page.getByRole('heading', { name: 'Autorizar solicitud', level: 3 })).toBeVisible()
+  await a.paso('autorizar', { visibles: [boton(page, 'Autorizar y programar')] })
   await page.goto(`${ruta}/visitas?accion=calendario`)
   await expect(page.getByRole('region', { name: 'Calendario de visitas', exact: true })).toBeVisible()
   await a.paso('calendario')
@@ -213,7 +215,7 @@ test('Visitas: solicitudes externas y calendario', async ({ page }, testInfo) =>
 
 test('Visita: detalle programada con autorización, evidencias y acciones', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visita-detalle', `visitas?visita=${visitaId}`)
-  await expect(page.getByRole('heading', { name: 'Detalle de visita' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
   await a.paso('detalle', { visibles: [boton(page, 'Reprogramar visita'), boton(page, 'Cancelar visita')] })
   await boton(page, 'Reprogramar visita').click()
   await expect(page.getByRole('heading', { name: 'Reprogramar visita', level: 3 })).toBeVisible()
@@ -229,15 +231,15 @@ test('Visita en curso: evidencias, revisión y registro de la realización', asy
   await expect(boton(page, 'Registrar realización')).toBeVisible()
   await a.paso('detalle', { visibles: [boton(page, 'Registrar realización')] })
   await page.goto(`${ruta}/visitas?visita=${visitaCursoId}&accion=registrar`)
-  await expect(page.getByRole('heading', { name: 'Registrar visita' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Registrar visita', level: 1 })).toBeVisible()
   await a.paso('registrar', { visibles: [boton(page, 'Registrar visita')] })
   a.verificar()
 })
 
 test('Visita en curso como cuidador: adjuntar evidencia', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visita-cuidador', `visitas?visita=${visitaCursoId}`, { cuenta: cuentaCompleta({ rol: 'cuidador' }) })
-  await expect(boton(page, 'Adjuntar evidencia')).toBeVisible()
-  await boton(page, 'Adjuntar evidencia').click()
+  await expect(boton(page, 'Adjuntar foto o archivo')).toBeVisible()
+  await boton(page, 'Adjuntar foto o archivo').click()
   await expect(page.getByRole('heading', { name: 'Adjuntar evidencia privada' })).toBeVisible()
   await a.paso('adjuntar', { visibles: [boton(page, 'Adjuntar archivo')] })
   a.verificar()
@@ -248,7 +250,7 @@ test('Solicitudes de visita: bandeja, autorizar y rechazar', async ({ page }, te
   const a = await recorrer(page, testInfo, 'solicitudes', 'solicitudes-visita')
   await expect(page.getByRole('region', { name: 'Bandeja interna de solicitudes' })).toBeVisible()
   await a.paso('lista')
-  await boton(page, 'Revisar y autorizar').first().click()
+  await boton(page, 'Autorizar').first().click()
   await a.paso('autorizar')
   await boton(page, 'Cancelar').first().click()
   await boton(page, 'Rechazar').first().click()
@@ -267,16 +269,44 @@ test('Agenda: filtros, tareas, detalle, edición y cancelación', async ({ page 
   await expect(page.getByRole('heading', { name: 'Editar tarea', level: 3 })).toBeVisible()
   await a.paso('editar', { visibles: [boton(page, 'Guardar cambios')] })
   await page.goto(`${ruta}/agenda?tarea=${tareaId}&accion=cancelar`)
-  await expect(page.getByRole('heading', { name: 'Cancelar tarea', level: 3 })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '¿Cancelar la tarea?' })).toBeVisible()
   await a.paso('cancelar', { visibles: [boton(page, 'Confirmar cancelación')] })
+  a.verificar()
+})
+
+test('Agenda: por validar y filtros', async ({ page }, testInfo) => {
+  const a = await recorrer(page, testInfo, 'agenda-validar', 'agenda')
+  await expect(page.getByRole('heading', { name: 'Agenda de cuidado' })).toBeAttached()
+  await page.getByRole('tab', { name: /^Por validar/ }).click()
+  await a.paso('por-validar')
+  await page.getByRole('tab', { name: 'Por día' }).click()
+  await boton(page, /^Filtros/).click()
+  await expect(page.getByRole('dialog', { name: 'Filtros' })).toBeVisible()
+  await a.paso('filtros', { visibles: [boton(page, 'Listo')] })
   a.verificar()
 })
 
 test('Agenda: nueva tarea repetitiva', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'agenda-nueva', 'agenda?accion=nueva')
-  await expect(page.getByRole('heading', { name: 'Nueva tarea de cuidado', level: 3 })).toBeVisible()
-  await a.paso('formulario', { visibles: [boton(page, 'Crear tarea')] })
-  await page.getByRole('radio', { name: 'Semanal' }).click()
+  // La simulación común asigna a otras personas que las de la lista de candidatos: aquí coinciden para poder avanzar de paso.
+  const cuentas = /\/api\/v1\/cuentas\/[^/]+/
+  await page.route(new RegExp(`${cuentas.source}/envejecientes/[^/]+/asignaciones`), (r) => r.fulfill({ json: { data: { cuidadores: [{ usuario_id: uuid(940) }] } } }))
+  await page.route(new RegExp(`${cuentas.source}/candidatos/agenda`), (r) => r.fulfill({ json: {
+    data: [{ usuario_id: uuid(940), membresia_id: uuid(980), cuidador_id: uuid(970), nombre: 'Patricia de la Congregación del Distrito Nacional', rol: 'cuidador' }],
+    meta: { page: 1, limit: 20, total: 1, totalPages: 1 } } }))
+  await expect(page.getByRole('heading', { name: 'Adulto y cuidador', level: 3 })).toBeAttached()
+  await a.paso('paso-1', { visibles: [boton(page, 'Continuar')] })
+  await page.getByRole('combobox', { name: /^Adulto mayor/ }).selectOption({ index: 1 })
+  await page.getByRole('combobox', { name: /^Cuidador asignado/ }).selectOption({ index: 1 })
+  await page.getByLabel(/^Título de la tarea/).fill('Administrar el medicamento de la mañana')
+  await boton(page, 'Continuar').click()
+  await expect(page.getByRole('heading', { name: 'Fecha y prioridad', level: 3 })).toBeAttached()
+  await a.paso('paso-2', { visibles: [boton(page, 'Continuar')] })
+  await page.getByRole('radio', { name: 'Alta' }).check()
+  await boton(page, 'Continuar').click()
+  await expect(page.getByRole('heading', { name: 'Repetición', level: 3 })).toBeAttached()
+  await a.paso('paso-3', { visibles: [boton(page, 'Crear tarea')] })
+  await page.getByRole('radio', { name: 'Semanal' }).check()
   await a.paso('repeticion')
   a.verificar()
 })
@@ -293,7 +323,7 @@ test('Necesidades: filtros, tarjetas, detalle con historial y edición', async (
   await a.paso('editar')
   await boton(page, 'Cancelar').first().click()
   await boton(page, 'Cambiar estado').click()
-  await page.getByRole('combobox', { name: /^Nuevo estado/ }).selectOption('resuelta')
+  await page.getByRole('radio', { name: 'Resuelta' }).check()
   await a.paso('estado')
   a.verificar()
 })
@@ -320,11 +350,11 @@ test('Necesidades: registrar con datos opcionales', async ({ page }, testInfo) =
 /* ───────────── Alertas ───────────── */
 test('Alertas: casos prioritarios, alertas, notificaciones y detalle', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'alertas', 'alertas')
-  await expect(page.getByRole('region', { name: 'Casos prioritarios' })).toBeVisible()
-  await a.paso('casos')
-  await page.getByRole('button', { name: 'Alertas', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Listado de alertas' })).toBeVisible()
   await a.paso('alertas')
+  await page.getByRole('button', { name: 'Casos prioritarios', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Casos prioritarios' })).toBeVisible()
+  await a.paso('casos')
   await page.getByRole('button', { name: 'Notificaciones', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toBeVisible()
   await a.paso('notificaciones')
@@ -357,21 +387,28 @@ test('Resumen de casos: indicadores, filtros y tarjetas', async ({ page }, testI
 test('Reportes: gráficos, tablas con scroll propio y análisis avanzado', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'reportes', 'reportes')
   await expect(page.getByRole('heading', { name: 'Análisis avanzado' })).toBeVisible()
+  await a.paso('portada')
+  await entrarEnReporte(page, 'Adultos mayores registrados')
   await expect(page.getByTestId('grafico-reporte').first()).toBeVisible()
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 15_000 })
   await a.paso('adultos', { visibles: [boton(page, 'Descargar CSV'), boton(page, 'Exportar PDF'), boton(page, 'Exportar Excel')] })
-  for (const [nombre, etiqueta] of [['visitas', /Visitas/], ['necesidades', /Necesidades/], ['casos', /Casos prioritarios/]] as const) {
-    await page.getByRole('radio', { name: etiqueta }).click()
+  for (const [nombre, etiqueta] of [['visitas', 'Visitas realizadas'], ['necesidades', 'Necesidades frecuentes y atendidas'], ['casos', 'Casos prioritarios']] as const) {
+    await volverALaPortada(page)
+    await entrarEnReporte(page, etiqueta)
     await expect(page.getByTestId('indicadores-reporte')).toBeVisible()
     await a.paso(nombre)
   }
+  await volverALaPortada(page)
+  await entrarEnAvanzado(page)
+  await expect(page.getByTestId('analisis-avanzado').getByRole('heading', { level: 3 }).first()).toBeVisible()
+  await a.paso('avanzado', { visibles: [boton(page, 'Análisis en PDF'), boton(page, 'Análisis en Excel')] })
   a.verificar()
 })
 
 test('Reportes: filtro personalizado con fechas', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'reportes-fechas', 'reportes')
-  await expect(page.getByTestId('indicadores-reporte')).toBeVisible()
-  await page.getByLabel('Período').selectOption('personalizado')
+  await expect(page.getByRole('list', { name: 'Tipos de reporte' })).toBeVisible()
+  await page.getByRole('button', { name: 'Personalizado' }).click()
   await expect(page.getByLabel('Desde')).toBeVisible()
   await a.paso('fechas')
   a.verificar()

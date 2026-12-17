@@ -6,17 +6,18 @@ import { tr } from '@/i18n/traducir'
  * secundaria con volver + título) y las pestañas del perfil (historial, riesgo) son paneles.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useEffect, useRef, useState } from 'react'
-import { Evidencias } from './visitas-evidencias'
-import { Button, ButtonLink, Chip, EmptyState, Icono, RIESGO_VISUAL, SelectField, StepBar, Switch, type NombreIcono } from '@/components/ui'
-import { diasCalendario, fechaCorta, fechaHora, todayISO } from '@/domain/dates'
+import { Button,ButtonLink,Chip,EmptyState,Icono,RIESGO_VISUAL,SelectField,StepBar,Switch,type NombreIcono } from '@/components/ui'
+import { diasCalendario,fechaCorta,fechaHora,todayISO } from '@/domain/dates'
 import { SECCIONES } from '@/features/gestion/lib/riesgo'
 import { cn } from '@/lib/cn'
+import { useEffect,useRef,useState } from 'react'
 import { api } from '../client'
-import { campo, Estado, Formulario, idRuta, Paginador, useDatos, usePagina, type Campo } from './controles'
-import { CabezaPersona, IndicadorNivel, Panel, TituloBloque } from './expediente-ui'
+import { altaSinDuplicar } from './cola-operaciones'
+import { campo,Estado,Formulario,idRuta,Paginador,useDatos,usePagina,type Campo } from './controles'
+import { CabezaPersona,IndicadorNivel,Panel,TituloBloque } from './expediente-ui'
 import { usePantallaSecundaria } from './marco/pantalla-secundaria'
-import type { Candidato, OperacionProps } from './visitas'
+import type { Candidato,OperacionProps } from './visitas'
+import { Evidencias } from './visitas-evidencias'
 
 type Nivel = 'bajo' | 'medio' | 'alto'
 interface Vinculo {
@@ -196,7 +197,7 @@ export function PantallaEvaluacion({ ruta, token, actualizar, nombreAdulto, volv
         pregunta.clave.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`),
         pregunta.tipo === 'switch' ? respuestas[pregunta.clave] === true : String(respuestas[pregunta.clave] ?? ''),
       ]))
-      await api(`${ruta}/evaluaciones`, token, 'POST', { respuestas: cuerpo })
+      await altaSinDuplicar(api(`${ruta}/evaluaciones`, token, 'POST', { respuestas: cuerpo }), 'la evaluación', 'la pestaña Riesgo')
       actualizar()
       volver()
     }}>
@@ -292,10 +293,10 @@ export function PantallaFactor({ ruta, token, actualizar, nombreAdulto, volver }
   ]
   return <div className="grid grid-cols-1 gap-3">
     <Estado consulta={catalogo} vacio={catalogo.datos && opciones.length === 0 ? 'El catálogo de factores todavía no está disponible.' : undefined} />
-    <Formulario variante="pagina" titulo={tr("Registrar factor de riesgo")} contexto={tr(nombreAdulto)} accion="Registrar factor" cancelar={volver}
-      submitDisabled={opciones.length === 0} campos={campos} exito="Factor de riesgo registrado." enviar={async (datos) => {
-        await api(`${ruta}/riesgos`, token, 'POST', { riesgo_id: Number(campo(datos, 'riesgo_id')), nivel: campo(datos, 'nivel'),
-          motivo: campo(datos, 'motivo'), observacion: campo(datos, 'observacion') || undefined })
+    <Formulario variante="pagina" titulo={tr("Registrar factor de riesgo")} contexto={nombreAdulto} accion="Registrar factor" cancelar={volver}
+      submitDisabled={opciones.length === 0} campos={campos} exito="" enviar={async (datos) => {
+        await altaSinDuplicar(api(`${ruta}/riesgos`, token, 'POST', { riesgo_id: Number(campo(datos, 'riesgo_id')), nivel: campo(datos, 'nivel'),
+          motivo: campo(datos, 'motivo'), observacion: campo(datos, 'observacion') || undefined }), 'el factor de riesgo', 'la pestaña Riesgo')
         actualizar()
         volver()
       }} />
@@ -364,11 +365,12 @@ export function PantallaIndicaciones({ ruta, base, token, cuenta, revision, actu
           const fin = campo(datos, 'fecha_fin')
           if (fin && fin < inicio) throw new Error('La fecha final debe ser igual o posterior a la fecha de inicio.')
           const path = editada ? `${base}/indicaciones/${idRuta(editada.indicacion_medica_id)}` : `${ruta}/indicaciones`
-          await api(path, token, editada ? 'PATCH' : 'POST', {
+          const guardar = api(path, token, editada ? 'PATCH' : 'POST', {
             tipo_indicacion_id: Number(campo(datos, 'tipo_indicacion_id')), titulo: campo(datos, 'titulo'),
             descripcion: campo(datos, 'descripcion') || null, frecuencia_horario: campo(datos, 'frecuencia_horario') || null,
             fecha_inicio: inicio, fecha_fin: fin || null,
           })
+          await (editada ? guardar : altaSinDuplicar(guardar, 'la indicación', 'las indicaciones del adulto'))
           actualizar()
           cerrar()
         }} />}

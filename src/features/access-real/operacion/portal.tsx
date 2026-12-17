@@ -6,49 +6,62 @@ import { tr } from '@/i18n/traducir'
  * es principal (barra superior + barra inferior + ayuda) y cuál secundaria (volver + título).
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { cn } from '@/lib/cn'
+import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react'
+import { useLocation,useNavigate,useParams } from 'react-router-dom'
+import { logout,type CuentaMe } from '../client'
+import { datosCuentaAparte,puedeConsultarSuscripcion,recibeAvisosDeAlertas,tienePanelGestion } from '../cuentas-datos'
+import { EVENTO_CAMBIO_CUENTA } from '../eventos-cuenta'
 import { MiembrosEnPanel } from '../miembros'
 import { PantallaSoporte as SoporteOrganizacion } from '../soporte'
-import { datosCuentaAparte, puedeConsultarSuscripcion, recibeAvisosDeAlertas, tienePanelGestion } from '../cuentas-datos'
-import { logout, type CuentaMe } from '../client'
-import { EVENTO_CAMBIO_CUENTA } from '../eventos-cuenta'
-import type { PendientesCuidados } from './cuidados-modelo'
 import { Agenda } from './agenda-cuidados'
-import { VisitasFamiliar } from './visitas-familiar'
 import { Alertas } from './alertas'
 import { AuditoriaCuenta } from './auditoria'
 import type { ColaOperaciones } from './cola-operaciones'
-import { Estado, idRuta, useConexionReal, useDatos, usePagina } from './controles'
+import { Estado,idRuta,useConexionReal,useDatos,usePagina } from './controles'
+import type { PendientesCuidados } from './cuidados-modelo'
 import { Envejecientes } from './envejecientes'
 import { GestionCuenta } from './gestion-cuenta'
 import { Inicio } from './inicio'
 import { AyudaFlotante } from './marco/ayuda'
-import { BarraSecundaria, BarraSuperior, CabeceraEscritorio, EnlaceVolver, type DatosCabecera } from './marco/barras'
+import { BarraSecundaria,BarraSuperior,CabeceraEscritorio,EnlaceVolver,type DatosCabecera } from './marco/barras'
 import { PantallaConexion } from './marco/conexion'
-import { BarraInferior, HojaMas, MenuLateral } from './marco/menu'
-import { esPantallaMarco, idsPestanas, mas, PANTALLAS_MARCO, repartirModulos, secciones } from './marco/modulos'
-import { ContextoPantallaSecundaria, type PantallaSecundaria } from './marco/pantalla-secundaria'
+import { BarraInferior,HojaMas,MenuLateral } from './marco/menu'
+import { esPantallaMarco,idsPestanas,mas,PANTALLAS_MARCO,repartirModulos,secciones } from './marco/modulos'
 import { PantallaNotificaciones } from './marco/notificaciones'
-import { PantallaAccesibilidad, PantallaAprende, PantallaIdioma, PantallaPreguntas, PantallaSoporte, PantallaTema } from './marco/pantallas-ayuda'
+import { ContextoPantallaSecundaria,type PantallaSecundaria } from './marco/pantalla-secundaria'
+import { PantallaAccesibilidad,PantallaAprende,PantallaIdioma,PantallaInstalar,PantallaPreguntas,PantallaSoporte,PantallaTema } from './marco/pantallas-ayuda'
 import { Necesidades } from './necesidades'
 import { Reportes } from './reportes'
 import { ResumenCasos } from './resumen-casos'
 import { SolicitudesVisita } from './solicitudes-visita'
 import { SuscripcionCuenta } from './suscripcion'
 import { Visitas } from './visitas'
+import { VisitasFamiliar } from './visitas-familiar'
 
+/** Contexto cada 30 s; panel cada dos minutos o al volver tras 30 s. */
+const CADA_CONTEXTO = 30_000
+const CADA_PANEL = 120_000
+const PANEL_AL_VOLVER = 30_000
 export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitaciones }: { token: string; usuarioId: string; nombreUsuario?: string; cola: ColaOperaciones; invitaciones?: ReactNode }) {
   const { cuentaId, seccion = 'cuenta' } = useParams()
   const { key: navegacion, search } = useLocation()
   const navigate = useNavigate()
   const [revision, setRevision] = useState(0)
   const [revisionPendientes, setRevisionPendientes] = useState(0)
-  const [masLocal, setMasLocal] = useState(false)
+  // El límite del servidor es por IP (120 por minuto), compartido por quienes trabajan en la misma red: el panel se
+  // refresca con menos frecuencia que el contexto (ver CADA_PANEL).
+  const [revisionPanel, setRevisionPanel] = useState(0)
+  // Clave de la ubicación en la que se abrió la hoja «Más»: al navegar (también con Atrás del navegador o de Android) se cierra.
+  const [masLocal, setMasLocal] = useState<string | null>(null)
+  if (masLocal !== null && masLocal !== navegacion) setMasLocal(null)
   // Subvista de un módulo (detalle o formulario) que pide Barra secundaria: ver marco/pantalla-secundaria.tsx.
   const [subvista, fijarSubvista] = useState<PantallaSecundaria | null>(null)
   const actualizarContexto = useCallback(() => setRevision((n) => n + 1), [])
+  const actualizarTodo = useCallback(() => {
+    setRevision((n) => n + 1)
+    setRevisionPanel((n) => n + 1)
+  }, [])
   const enLinea = useConexionReal()
   const contenido = useRef<HTMLElement>(null)
   const masRef = useRef<HTMLButtonElement>(null)
@@ -56,12 +69,30 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
   const raiz = `/operacion/${idRuta(cuentaId ?? '')}`
   const contexto = useDatos<CuentaMe>(base ? `${base}/contexto` : null, token, revision)
   useEffect(() => {
-    const actualizar = () => { if (document.visibilityState === 'visible') setRevision((n) => n + 1) }
-    const timer = window.setInterval(actualizar, 30_000)
-    window.addEventListener('focus', actualizar)
+    let ultimo = 0
+    let ultimoPanel = Date.now()
+    const refrescar = (alVolver: boolean) => {
+      if (document.visibilityState !== 'visible') return
+      const ahora = Date.now()
+      // `focus` y `visibilitychange` llegan juntos al volver a la app: una sola consulta.
+      if (alVolver && ahora - ultimo < 2_000) return
+      ultimo = ahora
+      setRevision((n) => n + 1)
+      // Margen de 1 s: el intervalo no es exacto y el panel no debe saltarse una vuelta.
+      if (ahora - ultimoPanel >= (alVolver ? PANEL_AL_VOLVER : CADA_PANEL - 1_000)) {
+        ultimoPanel = ahora
+        setRevisionPanel((n) => n + 1)
+      }
+    }
+    const periodico = () => refrescar(false)
+    const alVolver = () => refrescar(true)
+    const timer = window.setInterval(periodico, CADA_CONTEXTO)
+    window.addEventListener('focus', alVolver)
+    document.addEventListener('visibilitychange', alVolver)
     return () => {
       window.clearInterval(timer)
-      window.removeEventListener('focus', actualizar)
+      window.removeEventListener('focus', alVolver)
+      document.removeEventListener('visibilitychange', alVolver)
     }
   }, [])
   const seccionAnterior = useRef(seccion)
@@ -103,9 +134,9 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
   const idsPrincipales = cuenta ? idsPestanas(cuenta.rol) : ['cuenta']
   const principal = !subvista && !pantalla && !suscripcion && (seccion === 'mas' || (!!actual && idsPrincipales.includes(actual.id)))
   const vista = actual?.id === 'mas' ? 'cuenta' : actual?.id
-  const masAbierto = !!cuenta && (seccion === 'mas' || masLocal)
+  const masAbierto = !!cuenta && (seccion === 'mas' || masLocal === navegacion)
   const cerrarMas = useCallback(() => {
-    setMasLocal(false)
+    setMasLocal(null)
     if (seccion === 'mas') navigate(`${raiz}/cuenta`, { replace: true })
     requestAnimationFrame(() => masRef.current?.focus())
   }, [navigate, raiz, seccion])
@@ -124,11 +155,11 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
   const conDatosCuenta = !!cuenta && datosCuentaAparte(cuenta)
   const hayMas = adicionales.length > 0 || seccion === 'mas' || (!!cuenta && tienePanelGestion(cuenta) && (conSuscripcion || conDatosCuenta))
   const barraInferior = cuenta && principal ? <BarraInferior raiz={raiz} pestanas={pestanas} hayMas={hayMas}
-    masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(true)} masRef={masRef} /> : null
+    masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(navegacion)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
     {tr(barraInferior)}
     <HojaMas abierta={masAbierto} cerrar={cerrarMas} raiz={raiz} modulos={adicionales.length ? adicionales : visible.filter((modulo) => modulo.id !== 'cuenta')}
-      conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(false)}
+      conSuscripcion={conSuscripcion} conDatosCuenta={conDatosCuenta} alElegir={() => setMasLocal(null)}
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
   </>
 
@@ -140,11 +171,11 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
       <CabeceraEscritorio titulo={tr(titulo)} {...datosCabecera}
         volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/${pantalla === 'preguntas' ? 'aprende' : 'cuenta'}`} historial={!!pantalla && pantalla !== 'preguntas' && !subvista} accion={subvista?.accion} />} />
       <main ref={contenido} id="contenido-operativo" tabIndex={-1} className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 focus:outline-none sm:py-6">
-        {!base ? <p role="alert"><Texto>{"No se encontró la cuenta."}</Texto></p> : <Estado consulta={contexto} />}
+        {!base ? <p role="alert"><Texto>{"No se encontró la cuenta."}</Texto></p> : !cuenta && <Estado consulta={contexto} />}
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">
 
           {!actual && !suscripcion && !datosCuenta && <p role="alert" className="rounded-md border border-line-soft bg-surface p-4"><Texto>{"No tienes acceso a este módulo de la cuenta."}</Texto></p>}
-          {vista === 'cuenta' && <>{invitaciones}<Inicio {...props} cuidadosPendientes={mostrarCuidados ? cuidadosPendientes : 0} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revision} actualizar={() => setRevision((n) => n + 1)} /></>}
+          {vista === 'cuenta' && <>{invitaciones}<Inicio {...props} cuidadosPendientes={mostrarCuidados ? cuidadosPendientes : 0} raiz={raiz} visible={visible} nombreUsuario={nombreUsuario} revision={revisionPanel} actualizar={actualizarTodo} /></>}
           {vista === 'miembros' && <MiembrosEnPanel token={token} cuenta={props.cuenta} usuarioId={usuarioId} volver={`${raiz}/cuenta`} />}
           {vista === 'configuracion' && <GestionCuenta {...props} vista="configuracion" actualizar={() => setRevision((n) => n + 1)} />}
           {vista === 'envejecientes' && <Envejecientes {...props} cola={cola} />}
@@ -165,6 +196,7 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
           {pantalla === 'idioma' && <PantallaIdioma />}
           {pantalla === 'tema' && <PantallaTema />}
           {pantalla === 'accesibilidad' && <PantallaAccesibilidad />}
+          {pantalla === 'instalar' && <PantallaInstalar />}
           {pantalla === 'soporte' && (props.cuenta.tipo === 'organizacion' && props.cuenta.rol === 'administrador'
             ? <SoporteOrganizacion token={token} cuenta={props.cuenta} />
             : <PantallaSoporte cuenta={props.cuenta.nombre} volver={() => navigate(`${raiz}/cuenta`)} />)}

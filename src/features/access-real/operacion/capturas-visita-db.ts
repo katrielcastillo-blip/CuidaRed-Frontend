@@ -9,7 +9,8 @@ export type OperacionVisita = {
   base_actualizado_en: string
 }
 
-export type CapturaVisita = { cuentaId: string; operacion: OperacionVisita; rechazada?: true }
+/** Código de rechazo conservado también para capturas de necesidades. */
+export type CapturaVisita = { cuentaId: string; operacion: OperacionVisita; rechazada?: true; motivo?: string }
 type OperacionNecesidad = {
   id_cliente: string
   entidad: 'necesidad'
@@ -17,7 +18,7 @@ type OperacionNecesidad = {
   datos: object
   actualizado_en: string
 } & ({ tipo: 'registrar'; base_actualizado_en?: never } | { tipo: 'cambiar_estado'; base_actualizado_en: string })
-export type CapturaPersistida = { cuentaId: string; operacion: OperacionVisita | OperacionNecesidad; rechazada?: true }
+export type CapturaPersistida = { cuentaId: string; operacion: OperacionVisita | OperacionNecesidad; rechazada?: true; motivo?: string }
 type Fila = CapturaPersistida & { usuarioId: string }
 const almacen = 'capturas'
 

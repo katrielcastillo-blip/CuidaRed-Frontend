@@ -52,7 +52,7 @@ test('hay una sola ayuda flotante en módulos, pantallas secundarias y formulari
   }
   await page.goto(`${ruta}/necesidades`)
   await page.getByRole('button', { name: 'Registrar necesidad', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Registrar necesidad', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Registrar necesidad', exact: true, level: 1 })).toBeVisible()
   await expect(ayuda).toHaveCount(1)
   await ayuda.click()
   const menu = page.getByRole('dialog', { name: 'Ayuda', exact: true })

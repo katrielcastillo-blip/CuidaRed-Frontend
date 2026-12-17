@@ -12,27 +12,37 @@ import { tr } from '@/i18n/traducir'
  * activación de una invitación). Quien ya tiene sesión salta los pasos de persona: solo elige tipo y datos de la cuenta.
  * Cada pantalla tiene como máximo 5 campos de texto, valida junto al campo y conserva lo escrito ante cualquier error.
  */
+import { Button,ButtonLink,Checkbox,Icono,Opcion,PasswordField,ProgresoRegistro,SelectField,TextField } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { AuthError, Session } from '@supabase/supabase-js'
-import { Button, ButtonLink, Checkbox, Icono, Opcion, PasswordField, ProgresoRegistro, SelectField, TextField } from '@/components/ui'
 import { DIAS_PRUEBA_GRATUITA } from '@/domain/planes'
+import type { AuthError,Session } from '@supabase/supabase-js'
+import { useEffect,useRef,useState,type FormEvent,type KeyboardEvent,type ReactNode } from 'react'
+import { Link,useLocation,useNavigate } from 'react-router-dom'
 import { AuthScreen } from '../auth/components/AuthScreen'
 import { LogoBadge } from '../auth/components/LogoBadge'
-import { Aviso, ENLACE, RequisitosPassword, TITULO_PASO } from '../auth/components/Piezas'
+import { Aviso,ENLACE,RequisitosPassword,TITULO_PASO } from '../auth/components/Piezas'
+import {
+listarCategoriasCuenta,
+listarMunicipios,
+listarProvincias,
+type CategoriaCuenta,
+type Municipio,
+type Provincia,
+} from './api/catalogos'
 import { crearCuenta } from './api/cuentas'
 import {
-  listarCategoriasCuenta,
-  listarMunicipios,
-  listarProvincias,
-  type CategoriaCuenta,
-  type Municipio,
-  type Provincia,
-} from './api/catalogos'
-import { ApiError, guardarSesionDelNavegador, passwordError, temporaryClient, type BrowserSession, type CuentaMe, type TipoCuenta } from './client'
+ApiError,
+guardarSesionDelNavegador,
+normalizarTelefono,
+passwordError,
+telefonoError,
+temporaryClient,
+type BrowserSession,
+type CuentaMe,
+type TipoCuenta,
+} from './client'
 import { TIPO_TEXTO } from './cuentas-datos'
-import { mensajeDeError } from './errores'
+import { falloDelServicioAuth,mensajeDeError } from './errores'
 
 type Paso = 'tipo' | 'datos' | 'clave' | 'codigo' | 'cuenta'
 type Errores = Record<string, string | undefined>
@@ -57,8 +67,6 @@ const DESCRIPCION_TIPO: Record<TipoCuenta, string> = {
 
 const normalizaCorreo = (correo: string) => correo.trim().toLowerCase()
 const correoValido = (correo: string) => correo.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)
-/** Mismo criterio que el servidor: sin espacios ni guiones, con "+" opcional y de 10 a 15 dígitos. */
-const normalizaTelefono = (telefono: string) => telefono.replace(/[\s-]/g, '')
 
 /** Traduce el error de Supabase Auth al registrarse; nunca muestra el texto del proveedor. */
 function fallaDeRegistro(issue: AuthError): Fallo {
@@ -244,14 +252,14 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
   })
 
   const validarCuenta = (): Errores => {
-    const telefono = normalizaTelefono(cuenta.telefono)
     return {
       nombre: cuenta.nombre.trim().length < 2 || cuenta.nombre.trim().length > 120 ? 'El nombre debe tener entre 2 y 120 caracteres.' : undefined,
       categoria: cuenta.categoria ? undefined : 'Elige la categoría de la cuenta.',
       provincia: cuenta.provincia ? undefined : 'Elige la provincia.',
       municipio: cuenta.municipio ? undefined : 'Elige el municipio.',
       direccion: cuenta.direccion.trim().length > 150 ? 'La dirección admite hasta 150 caracteres.' : undefined,
-      telefono: telefono && !/^\+?[0-9]{10,15}$/.test(telefono) ? 'Escribe un teléfono de 10 a 15 dígitos, por ejemplo 809-555-1234.' : undefined,
+      // Regla de la base (`^\+?[0-9]{10,15}$`) tras quitar espacios, guiones, puntos y paréntesis; la misma que el perfil.
+      telefono: telefonoError(cuenta.telefono),
     }
   }
 
@@ -295,6 +303,12 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
       return
     }
     const resultado = await temporal.auth.verifyOtp({ email: normalizaCorreo(persona.correo), token: codigo, type: 'signup' })
+    // Sin conexión, demasiados intentos o servicio caído no son culpa del código: se avisan aparte y el código se conserva.
+    const servicio = resultado.error ? falloDelServicioAuth(resultado.error) : undefined
+    if (servicio) {
+      setFallo({ tipo: 'texto', texto: servicio })
+      return
+    }
     if (resultado.error || !resultado.data.session) {
       setErrores({ codigo: 'El código no es válido o ha vencido. Revisa tu correo o pide uno nuevo.' })
       return
@@ -334,7 +348,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
     let nueva = creada
     if (!nueva) {
       const direccion = cuenta.direccion.trim()
-      const telefono = normalizaTelefono(cuenta.telefono)
+      const telefono = normalizarTelefono(cuenta.telefono)
       try {
         nueva = await crearCuenta(token, {
           tipo,
@@ -493,7 +507,7 @@ export function RegistroCuenta({ titulo, tipoInicial, session, onSession, onCrea
           id="registro-correo"
           label={tr("Correo electrónico")}
           type="email"
-          placeholder="nombre@correo.com"
+          placeholder={tr("nombre@correo.com")}
           required
           maxLength={254}
           autoComplete="email"

@@ -1,22 +1,23 @@
 import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 /*
- * solicitudes-externas.tsx — Revisión de solicitudes públicas por la organización.
+ * solicitudes-externas.tsx — Revisión de solicitudes públicas por la organización (Figma «Solicitudes», «Autorizar solicitud»
+ * y «Rechazar solicitud»). Exporta también la tarjeta de solicitud que comparte la bandeja interna.
  * Módulo: access-real. © 2026 Equipo CuidaRed – INTEC.
  */
+import { ArrowLeft,Inbox } from '@/components/icons'
+import { Badge,Button,Chip,Icono,SelectField } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
-import { useState } from 'react'
-import { ArrowLeft, Inbox } from '@/components/icons'
-import { Badge, Button, Card, SelectField } from '@/components/ui'
-import { fechaCorta, hhmmA12 } from '@/domain/dates'
+import { cn } from '@/lib/cn'
+import { useState,type ReactNode } from 'react'
 import { api } from '../client'
-import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, usePagina } from './controles'
 import { VentanaVisita } from './calendario-visitas'
-import { leerVentana } from './visitas-fechas'
-import { avisoPerfilCuidador, responsablesVisita } from './visitas-responsables'
-import type { AdultoNombre, Candidato } from './visitas'
+import { campo,Estado,Formulario,idRuta,Paginador,useConexionReal,usePagina } from './controles'
+import type { AdultoNombre,Candidato } from './visitas'
+import { fechaBreve,horaCorta,leerVentana } from './visitas-fechas'
+import { avisoPerfilCuidador,responsablesVisita } from './visitas-responsables'
 
-interface Solicitud {
+export interface Solicitud {
   familiar_autenticado?: boolean
   adulto_solicitado?: AdultoNombre | null
   solicitud_visita_id: string
@@ -45,11 +46,71 @@ const estados = [
   { value: 'cancelada', label: 'Canceladas' },
 ]
 
-function Autorizar({ base, token,usuarioId, item, volver, listo }: {
-  base: string; token: string; usuarioId:string; item: Solicitud; volver: () => void; listo: (id: string) => void
+const ESTADO_SOLICITUD: Record<Solicitud['estado'], { texto: string; punto: string }> = {
+  pendiente: { texto: 'Pendiente', punto: 'bg-warning' },
+  autorizada: { texto: 'Autorizada', punto: 'bg-blue-principal' },
+  realizada: { texto: 'Realizada', punto: 'bg-success-700' },
+  rechazada: { texto: 'Rechazada', punto: 'bg-danger' },
+  cancelada: { texto: 'Cancelada', punto: 'bg-muted' },
+}
+
+const nombreVisitante = (item: Solicitud) => `${item.visitante.nombres} ${item.visitante.apellidos}`
+const institucional = (item: Solicitud) => item.tipo_visita === 'institucional'
+/** A quién o a qué grupo se quiere visitar: el adulto o, en una visita institucional, la entidad. */
+const tituloSolicitud = (item: Solicitud) => institucional(item)
+  ? item.entidad_visitante ?? 'Visita institucional'
+  : item.persona_a_visitar ?? 'Persona sin indicar'
+/** «Solicita · Ramón Pérez · Iglesia San Pablo». */
+const solicitante = (item: Solicitud) => `Solicita · ${nombreVisitante(item)}`
+
+/** Tarjeta de solicitud del Figma: persona o entidad, estado con punto y texto, solicitante, fecha y hora, motivo y acciones. */
+export function TarjetaSolicitud({ item, acciones }: { item: Solicitud; acciones?: ReactNode }) {
+  const estado = ESTADO_SOLICITUD[item.estado]
+  const esInstitucional = institucional(item)
+  return <article className="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-surface p-4 shadow-1">
+    <header className="flex items-start justify-between gap-3">
+      <h3 className="min-w-0 text-tarjeta text-ink wrap-anywhere">{tituloSolicitud(item)}</h3>
+      <span className="inline-flex flex-none items-center gap-1.5 text-ayuda text-ink">
+        <span aria-hidden className={cn('size-2 rounded-full', estado.punto)} />{estado.texto}
+      </span>
+    </header>
+    <p className="flex items-start gap-2 text-ayuda text-muted">
+      <Icono nombre="person" tamano={20} className="mt-px flex-none" />
+      <span className="min-w-0 wrap-anywhere">{solicitante(item)}{esInstitucional && item.entidad_visitante ? ` · ${item.entidad_visitante}` : ''}</span>
+    </p>
+    <p className="flex items-start gap-2 text-ayuda text-muted">
+      <Icono nombre="calendar_month" tamano={20} className="mt-px flex-none" />
+      <span className="min-w-0 wrap-anywhere">{fechaBreve(item.fecha_propuesta)} · {horaCorta(item.hora_propuesta)}{item.hora_fin_propuesta && ` – ${horaCorta(item.hora_fin_propuesta)}`}</span>
+    </p>
+    <p className="text-cuerpo text-ink wrap-anywhere">{item.motivo}</p>
+    <div className="grid grid-cols-1 gap-1 text-ayuda text-muted">
+      <p className="wrap-anywhere">{item.cantidad_visitantes ?? 1}{tr(" visitante(s)")}</p>
+      {item.aporte_previsto && <p className="wrap-anywhere"><strong className="font-semibold text-ink-2">{tr("Aporte previsto")}</strong> · {item.aporte_previsto}</p>}
+      {(item.visitante.telefono || item.visitante.correo) && <p className="wrap-anywhere">{tr("Contacto · ")}{item.visitante.telefono}{item.visitante.correo && ` · ${item.visitante.correo}`}</p>}
+      {item.motivo_rechazo && <p className="wrap-anywhere"><strong className="font-semibold text-ink-2">{tr("Motivo del rechazo")}</strong> · {item.motivo_rechazo}</p>}
+    </div>
+    {item.observacion_visitante && <div className="grid gap-1 rounded-md bg-teal-100 p-3">
+      <span><Badge tone="success">{tr("Observación del visitante")}</Badge></span>
+      <p className="whitespace-pre-line text-cuerpo text-ink wrap-anywhere">{item.observacion_visitante}</p>
+    </div>}
+    {acciones}
+  </article>
+}
+
+/** Rechazar / Autorizar (Figma): dos botones iguales, el secundario a la izquierda. */
+export const AccionesSolicitud = ({ children }: { children: ReactNode }) => <div className="grid grid-cols-2 gap-3">{children}</div>
+
+/** Elementos comunes de la pantalla de revisión: a quién se refiere y quién la pide. */
+export const ContextoSolicitud = ({ item }: { item: Solicitud }) => <>
+  <span>{tituloSolicitud(item)}</span>
+  <span className="mt-2 block text-ayuda font-normal text-muted">{solicitante(item)}{institucional(item) && item.entidad_visitante ? ` · ${item.entidad_visitante}` : ''}</span>
+</>
+
+function Autorizar({ base, token, usuarioId, item, volver, listo }: {
+  base: string; token: string; usuarioId: string; item: Solicitud; volver: () => void; listo: (id: string) => void
 }) {
-  const institucional = item.tipo_visita === 'institucional'
-  const adultos = usePagina<AdultoNombre>(institucional ? null : base + '/envejecientes', token, 0, { filters: { estado: 'activo' } })
+  const esInstitucional = institucional(item)
+  const adultos = usePagina<AdultoNombre>(esInstitucional ? null : base + '/envejecientes', token, 0, { filters: { estado: 'activo' } })
   const candidatos = usePagina<Candidato>(base + '/candidatos/visita', token)
   const { disponibles, faltanPerfiles } = responsablesVisita(candidatos.datos?.data)
   const [adulto, setAdulto] = useState<AdultoNombre | undefined>(item.adulto_solicitado ?? undefined)
@@ -57,20 +118,21 @@ function Autorizar({ base, token,usuarioId, item, volver, listo }: {
   const opcionesResponsable=[yo,...disponibles.filter(p=>p.rol==='cuidador' && p.usuario_id!==usuarioId)]
   const [responsable, setResponsable] = useState<Pick<Candidato,'usuario_id'|'nombre'>>(yo)
   const enLinea = useConexionReal()
-  return <Formulario titulo={tr("Autorizar solicitud de visita")} campos={[]} tamanoAccion="sm"
-    disabled={!enLinea} submitDisabled={(!institucional && !adulto) || !responsable} accion="Autorizar y agendar" cancelar={volver}
-    exito="Solicitud autorizada y visita agendada." enviar={async (datos) => {
-      if ((!institucional && !adulto) || !responsable) return
+  return <Formulario variante="pagina" titulo={tr("Autorizar solicitud")} contexto={<ContextoSolicitud item={item} />} campos={[]}
+    disabled={!enLinea} submitDisabled={(!esInstitucional && !adulto) || !responsable} accion="Autorizar y programar" cancelar={volver} exito=""
+    enviar={async (datos) => {
+      if ((!esInstitucional && !adulto) || !responsable) return
       const visita = await api<{ visita_id: string }>(base + '/solicitudes-visita/' + idRuta(item.solicitud_visita_id) + '/autorizar', token, 'POST', {
-        ...(!institucional && adulto ? { envejeciente_id: adulto.envejeciente_id } : {}), participante_id: responsable.usuario_id, ...leerVentana(datos),
+        ...(!esInstitucional && adulto ? { envejeciente_id: adulto.envejeciente_id } : {}), participante_id: responsable.usuario_id, ...leerVentana(datos),
       })
+      avisar('Solicitud autorizada y visita programada. El aviso al visitante quedó preparado para su envío.')
       listo(visita.visita_id)
     }}>
-    <p className="text-sm text-ink-2">{item.visitante.nombres} {item.visitante.apellidos}{institucional ? <><Texto>{" representa a "}</Texto><strong>{tr(item.entidad_visitante)}</strong>.</> : <><Texto>{" solicita visitar a "}</Texto><strong>{tr(item.persona_a_visitar)}</strong>.</>}</p>
+    <p className="text-sm text-ink-2">{item.visitante.nombres} {item.visitante.apellidos}{esInstitucional ? <><Texto>{" representa a "}</Texto><strong>{tr(item.entidad_visitante)}</strong>.</> : <><Texto>{" solicita visitar a "}</Texto><strong>{tr(item.persona_a_visitar)}</strong>.</>}</p>
     <p className="text-sm text-ink-2">{tr(item.cantidad_visitantes ?? 1)}<Texto>{" visitante(s). "}</Texto>{item.aporte_previsto && <><Texto>{"Aporte previsto · "}</Texto>{tr(item.aporte_previsto)}</>}</p>
-    {institucional && <p className="text-sm text-ink-2"><Texto>{"Esta visita se agenda para la organización. El responsable asignado registrará la actividad."}</Texto></p>}
+    {esInstitucional && <p className="text-sm text-ink-2"><Texto>{"Esta visita se agenda para la organización sin un expediente concreto. El responsable asignado registrará la actividad."}</Texto></p>}
     {item.familiar_autenticado && <p className="rounded-md bg-blue-100 p-3 text-sm text-ink-2"><Texto>El familiar solicitó visitar al adulto que tiene autorizado. El horario puede ajustarse según la disponibilidad.</Texto></p>}
-    {!institucional && <><SelectField disabled={!!item.adulto_solicitado} label={tr("Persona mayor de la organización")} placeholder={tr("Selecciona una persona")} value={adulto?.envejeciente_id ?? ''}
+    {!esInstitucional && <><SelectField disabled={!!item.adulto_solicitado} label={tr("Persona mayor de la organización")} placeholder={tr("Selecciona una persona")} value={adulto?.envejeciente_id ?? ''}
       options={[...new Map([...(adultos.datos?.data ?? []), ...(adulto ? [adulto] : [])].map((row) => [row.envejeciente_id, row])).values()]
         .map((row) => ({ value: row.envejeciente_id, label: row.nombres + ' ' + row.apellidos, traducir: false }))}
       onChange={(e) => setAdulto(adultos.datos?.data.find((row) => row.envejeciente_id === e.target.value))} required />
@@ -113,27 +175,21 @@ export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente'
             avisar('Solicitud rechazada. El motivo se conserva en el historial y el aviso al visitante quedó preparado para su envío.')
           }} />
     ) : <>
-      <div className="w-full min-w-0 max-w-xs">
-        <SelectField label={tr("Estado de la solicitud")} options={estados} value={filtro} onChange={(event) => { setFiltro(event.target.value);  }} />
+      <p className="text-cuerpo text-muted">{tr("Personas de fuera de la organización que piden visitar a un adulto mayor.")}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Estado de la solicitud")}>
+        {estados.map((estado) => <Chip key={estado.value} active={filtro === estado.value} onClick={() => { setFiltro(estado.value) }}>{estado.label}</Chip>)}
       </div>
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay solicitudes en este estado.' : undefined} />
-      {listado.datos?.data.map((item) => <Card key={item.solicitud_visita_id} className="grid min-w-0 grid-cols-1 gap-3">
-        <h3 className="text-lg font-semibold">{item.visitante.nombres} {item.visitante.apellidos}</h3>
-        <p className="text-sm text-ink-2">{tr(item.tipo_visita === 'institucional' ? `Visita de ${item.entidad_visitante}` : `Quiere visitar a ${item.persona_a_visitar}`)} · {tr(fechaCorta(item.fecha_propuesta))} · {tr(hhmmA12(item.hora_propuesta))}{tr(item.hora_fin_propuesta && ` – ${hhmmA12(item.hora_fin_propuesta)}`)}</p>
-        <p className="text-sm text-ink-2">{tr(item.cantidad_visitantes ?? 1)}<Texto>{" visitante(s)"}</Texto></p>
-        {item.aporte_previsto && <p className="text-sm text-ink-2"><strong><Texto>{"Aporte previsto"}</Texto></strong> · {tr(item.aporte_previsto)}</p>}
-        {(item.visitante.telefono || item.visitante.correo) && <p className="text-sm text-ink-2"><Texto>{"Contacto · "}</Texto>{item.visitante.telefono}{item.visitante.correo && ` · ${item.visitante.correo}`}</p>}
-        <p className="text-sm text-ink-2">{item.motivo}</p>
-        {item.motivo_rechazo && <p className="text-sm text-ink-2">{item.motivo_rechazo}</p>}
-        {item.observacion_visitante && <div><Badge tone="success"><Texto>{"Observación del visitante"}</Texto></Badge><p className="mt-1 whitespace-pre-line">{tr(item.observacion_visitante)}</p></div>}
-        <div className="flex flex-wrap gap-2">
-          {item.estado === 'pendiente' && <>
-            <Button disabled={!enLinea} onClick={() => setSeleccion({ item, accion: 'autorizar' })}><Texto>{"Revisar y autorizar"}</Texto></Button>
-            <Button variant="outline" onClick={() => setSeleccion({ item, accion: 'rechazar' })}><Texto>{"Rechazar"}</Texto></Button>
-          </>}
-          {item.visita_id && <Button variant="outline" onClick={() => abrirVisita(item.visita_id!)}><Texto>{"Abrir visita"}</Texto></Button>}
-        </div>
-      </Card>)}
+      {!!listado.datos?.data.length && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {listado.datos.data.map((item) => <TarjetaSolicitud key={item.solicitud_visita_id} item={item}
+          acciones={(item.estado === 'pendiente' || item.visita_id) && <div className="grid grid-cols-1 gap-3">
+            {item.estado === 'pendiente' && <AccionesSolicitud>
+              <Button variant="outline" fullWidth onClick={() => setSeleccion({ item, accion: 'rechazar' })}>{tr("Rechazar")}</Button>
+              <Button fullWidth disabled={!enLinea} onClick={() => setSeleccion({ item, accion: 'autorizar' })}>{tr("Autorizar")}</Button>
+            </AccionesSolicitud>}
+            {item.visita_id && <Button variant="outline" onClick={() => abrirVisita(item.visita_id!)}>{tr("Abrir visita")}</Button>}
+          </div>} />)}
+      </div>}
       {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
     </>}
   </section>

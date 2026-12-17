@@ -1,4 +1,5 @@
 import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * InstalarApp.tsx — Instalación de CuidaRed como app (PWA): hook `useInstalarApp()` y botón «Instalar CuidaRed».
  * Módulo: PWA (RNF-5 · instalable en Android e iOS).
@@ -14,12 +15,13 @@ import { Texto } from '@/i18n/Texto'
  * Uso:
  *   <InstalarApp />                          // tarjeta lista para colocar en cualquier pantalla o menú
  *   const { estado, instalar } = useInstalarApp()   // estado: 'instalable' | 'ios' | 'instalada' | 'no-disponible'
+ *   <PasosInstalacionIOS />                  // solo los pasos de iPhone/iPad (los usa también la ayuda del modo conectado)
  */
-import { useCallback, useId, useState, useSyncExternalStore } from 'react'
-import { Download, Share, Smartphone, SquarePlus } from '@/components/icons'
+import { Download,Share,Smartphone,SquarePlus } from '@/components/icons'
+import { Button,Card } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
-import { Button, Card } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { useCallback,useId,useState,useSyncExternalStore } from 'react'
 
 export type EstadoInstalacion = 'instalable' | 'ios' | 'instalada' | 'no-disponible'
 export type ResultadoInstalacion = 'aceptada' | 'rechazada' | 'no-disponible'
@@ -147,29 +149,31 @@ export function InstalarApp({ className }: { className?: string }) {
         <Button fullWidth icon={<Download size={20} aria-hidden />} loading={instalando} onClick={() => void alPulsar()}><Texto>{"Instalar CuidaRed"}</Texto></Button>
       ) : (
         <div className="flex flex-col gap-2">
-          <p className="font-semibold"><Texto>{"En iPhone y iPad: Compartir → Agregar a inicio"}</Texto></p>
-          <ol className="flex flex-col gap-2 text-sm text-ink-2">
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                1
-              </span>
-              <span className="flex-1"><Texto>{"Toca el botón "}</Texto><strong><Texto>{"Compartir"}</Texto></strong> <Share size={16} className="inline align-text-bottom" aria-hidden /><Texto>{" de Safari (barra inferior o superior)."}</Texto></span>
-            </li>
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                2
-              </span>
-              <span className="flex-1"><Texto>{"Elige "}</Texto><strong><Texto>{"Agregar a inicio"}</Texto></strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden /><Texto>{". Si no lo ves, desliza hacia arriba la lista de opciones."}</Texto></span>
-            </li>
-            <li className="flex items-center gap-3 min-h-12">
-              <span className="grid place-items-center size-8 flex-none rounded-pill bg-navy text-white font-bold" aria-hidden>
-                3
-              </span>
-              <span className="flex-1"><Texto>{"Confirma con "}</Texto><strong><Texto>{"Agregar"}</Texto></strong><Texto>{". CuidaRed aparecerá en tu pantalla de inicio."}</Texto></span>
-            </li>
-          </ol>
+          <p className="font-semibold">{tr("En iPhone y iPad: Compartir → Agregar a inicio")}</p>
+          <PasosInstalacionIOS className="text-sm text-ink-2" />
         </div>
       )}
     </Card>
+  )
+}
+
+/** Pasos de Safari en iPhone y iPad, donde no hay cuadro de instalación: Compartir → Agregar a inicio → Agregar. */
+export function PasosInstalacionIOS({ className }: { className?: string }) {
+  const pasos = [
+    <>{tr("Toca el botón ")}<strong>{tr("Compartir")}</strong> <Share size={16} className="inline align-text-bottom" aria-hidden />{tr(" de Safari (barra inferior o superior).")}</>,
+    <>{tr("Elige ")}<strong>{tr("Agregar a inicio")}</strong> <SquarePlus size={16} className="inline align-text-bottom" aria-hidden />{tr(". Si no lo ves, desliza hacia arriba la lista de opciones.")}</>,
+    <>{tr("Confirma con ")}<strong>{tr("Agregar")}</strong>{tr(". CuidaRed aparecerá en tu pantalla de inicio.")}</>,
+  ]
+  return (
+    <ol className={cn('flex flex-col gap-2', className)}>
+      {pasos.map((paso, indice) => (
+        <li key={indice} className="flex min-h-12 items-center gap-3">
+          <span className="grid size-8 flex-none place-items-center rounded-pill bg-navy font-bold text-white" aria-hidden>
+            {indice + 1}
+          </span>
+          <span className="min-w-0 flex-1">{paso}</span>
+        </li>
+      ))}
+    </ol>
   )
 }

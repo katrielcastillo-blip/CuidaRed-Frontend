@@ -8,15 +8,17 @@ import { tr } from '@/i18n/traducir'
  * Módulo: access-real.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
+import { Aviso,Button,FilaLista,Icono,PasswordField,RequisitosContrasena,TextField,type NombreIcono } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Aviso, Button, FilaLista, Icono, PasswordField, RequisitosContrasena, TextField, type NombreIcono } from '@/components/ui'
+import { REGLAS_PASSWORD } from '@/domain/seguridad'
 import { cn } from '@/lib/cn'
-import { PaginaSecundaria } from './operacion/marco/pagina-secundaria'
-import { iniciales } from './operacion/marco/modulos'
-import { api, passwordError, temporaryClient, type CuentaMe, type CurrentUser } from './client'
+import { useEffect,useState,type FormEvent,type ReactNode } from 'react'
+import { Link,useLocation,useNavigate } from 'react-router-dom'
+import { api,normalizarTelefono,passwordError,telefonoError,temporaryClient,type CuentaMe,type CurrentUser } from './client'
 import { ROL_TEXTO } from './cuentas-datos'
+import { mensajeDeAuth } from './errores'
+import { iniciales } from './operacion/marco/modulos'
+import { PaginaSecundaria } from './operacion/marco/pagina-secundaria'
 
 type Vista = 'ver' | 'editar' | 'contrasena'
 const TITULOS: Record<Vista, string> = { ver: 'Mi perfil', editar: 'Editar mis datos', contrasena: 'Cambiar contraseña' }
@@ -67,14 +69,23 @@ export function FormularioPerfil({ token, perfil, alGuardar, alCancelar }: {
 }) {
   const [datos, setDatos] = useState({ nombres: perfil.nombres, apellidos: perfil.apellidos, telefono: perfil.telefono ?? '' })
   const [error, setError] = useState('')
+  const [errorTelefono, setErrorTelefono] = useState<string>()
   const [ocupado, setOcupado] = useState(false)
   const enviar = async (event: FormEvent) => {
     event.preventDefault()
     if (ocupado) return
+    // La base solo acepta `^\+?[0-9]{10,15}$`: se valida y normaliza aquí para no terminar en un 422 genérico.
+    const problemaTelefono = telefonoError(datos.telefono)
+    if (problemaTelefono) {
+      setError('')
+      setErrorTelefono(problemaTelefono)
+      document.getElementById('perfil-telefono')?.focus()
+      return
+    }
     setOcupado(true)
     setError('')
     try {
-      await api('/me', token, 'PATCH', { nombres: datos.nombres, apellidos: datos.apellidos, telefono: datos.telefono.trim() || null })
+      await api('/me', token, 'PATCH', { nombres: datos.nombres, apellidos: datos.apellidos, telefono: normalizarTelefono(datos.telefono) || null })
       alGuardar()
     } catch (issue) {
       setError(mensaje(issue))
@@ -83,14 +94,15 @@ export function FormularioPerfil({ token, perfil, alGuardar, alCancelar }: {
     }
   }
   return <form className="grid gap-5" onSubmit={enviar}>
-    <p className="text-cuerpo text-ink"><Texto>{"Actualiza tu nombre y tu teléfono. El correo y la cédula no se pueden cambiar desde aquí."}</Texto></p>
+    <p className="text-cuerpo text-ink">{tr("Actualiza tu nombre y tu teléfono. El correo y la cédula no se pueden cambiar desde aquí.")}</p>
     <TextField label={tr("Correo electrónico")} type="email" readOnly value={perfil.correo} className="bg-surface-2 text-ink-2" hint={tr("Para cambiarlo, contacta a soporte.")} />
     <TextField label={tr("Cédula")} inputMode="numeric" readOnly value={formatearCedula(perfil.cedula)} className="bg-surface-2 text-ink-2"
       hint={tr("Registrada al invitarte; para corregirla contacta a la persona responsable.")} />
     <TextField label={tr("Nombres")} required maxLength={100} autoComplete="given-name" value={datos.nombres} onChange={(event) => setDatos({ ...datos, nombres: event.target.value })} />
     <TextField label={tr("Apellidos")} required maxLength={100} autoComplete="family-name" value={datos.apellidos} onChange={(event) => setDatos({ ...datos, apellidos: event.target.value })} />
-    <TextField label={tr("Teléfono (opcional)")} type="tel" maxLength={20} autoComplete="tel" value={datos.telefono} onChange={(event) => setDatos({ ...datos, telefono: event.target.value })} />
-    {error && <Aviso tipo="error">{tr(error)}</Aviso>}
+    <TextField id="perfil-telefono" label={tr("Teléfono (opcional)")} type="tel" maxLength={20} autoComplete="tel" placeholder="809 555 1234" value={datos.telefono}
+      error={errorTelefono} onChange={(event) => { setDatos({ ...datos, telefono: event.target.value }); setErrorTelefono(undefined) }} />
+    {error && <Aviso tipo="error">{error}</Aviso>}
     <div className="grid gap-3">
       <Button type="submit" loading={ocupado}><Texto>{"Guardar cambios"}</Texto></Button>
       <Button variant="outline" onClick={alCancelar}><Texto>{"Cancelar"}</Texto></Button>
@@ -111,12 +123,9 @@ export function FormularioContrasena({ correo, alGuardar, alCancelar }: { correo
   const [confirmar, setConfirmar] = useState('')
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  // Las mismas reglas que valida `passwordError` al guardar (y que exige Supabase Auth).
   const requisitos = [
-    { id: 'largo', texto: 'Al menos 8 caracteres', cumplido: nueva.length >= 8 },
-    { id: 'mayuscula', texto: 'Una letra mayúscula', cumplido: /[A-Z]/.test(nueva) },
-    { id: 'minuscula', texto: 'Una letra minúscula', cumplido: /[a-z]/.test(nueva) },
-    { id: 'numero', texto: 'Un número', cumplido: /\d/.test(nueva) },
-    { id: 'simbolo', texto: 'Un símbolo, como ! o #', cumplido: /[^a-zA-Z0-9\s]/.test(nueva) },
+    ...REGLAS_PASSWORD.map((regla) => ({ id: regla.id, texto: regla.texto, cumplido: regla.ok(nueva) })),
     ...(confirmar ? [{ id: 'coinciden', texto: 'Ambas contraseñas coinciden', cumplido: confirmar === nueva }] : []),
   ]
   const enviar = async (event: FormEvent) => {
@@ -133,12 +142,13 @@ export function FormularioContrasena({ correo, alGuardar, alCancelar }: { correo
     try {
       const { data, error: rechazo } = await cliente.auth.signInWithPassword({ email: correo, password: actual })
       if (rechazo || !data.session) {
-        setError('La contraseña actual no es correcta.')
+        // Sin conexión, demasiados intentos o servicio caído no significan que la contraseña actual esté mal.
+        setError(rechazo ? mensajeDeAuth(rechazo, 'La contraseña actual no es correcta.') : 'La contraseña actual no es correcta.')
         return
       }
       const cambio = await cliente.auth.updateUser({ password: nueva })
       if (cambio.error) {
-        setError('No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.')
+        setError(mensajeDeAuth(cambio.error, 'No se pudo guardar la contraseña. Revisa los requisitos e intenta de nuevo.'))
         return
       }
       setActual('')
@@ -168,6 +178,12 @@ export function FormularioContrasena({ correo, alGuardar, alCancelar }: { correo
 }
 
 /* ───────────── Mi perfil ───────────── */
+
+/**
+ * Cuenta activa con la que se abrió cada entrada de Mi perfil en el historial, por su `key` (que se conserva al volver a
+ * ella con Atrás o Adelante). La pantalla anterior del historial es de esa cuenta.
+ */
+const cuentaAlAbrir = new Map<string, string>()
 
 export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReintentar, alGuardado, alCerrarSesion, invitaciones, cuentas, resumen }: {
   token: string
@@ -201,8 +217,17 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
     if (window.history.length > 1) navigate(-1)
     else navigate('/cuenta', { replace: true })
   }
-  // En la vista principal «Volver» regresa a la pantalla desde la que se llegó (Inicio, Más…).
-  const volver = vista === 'ver' ? { destino: raiz ? `${raiz}/cuenta` : '/inicio', historial: true } : { destino: '/cuenta', accion: () => volverAVer() }
+  const cuentaId = cuenta?.cuenta_id
+  useEffect(() => {
+    if (cuentaId && !cuentaAlAbrir.has(location.key)) cuentaAlAbrir.set(location.key, cuentaId)
+  }, [cuentaId, location.key])
+  const cambioDeCuenta = !!cuentaId && (cuentaAlAbrir.get(location.key) ?? cuentaId) !== cuentaId
+  // En la vista principal «Volver» regresa a la pantalla desde la que se llegó (Inicio, Más…). Si aquí se eligió otra
+  // cuenta, esa pantalla es de la cuenta anterior y, como la cuenta activa sigue a la URL, retroceder desharía la
+  // elección: entonces abre el Inicio de la cuenta elegida.
+  const volver = vista === 'ver'
+    ? { destino: raiz ? `${raiz}/cuenta` : '/inicio', historial: !cambioDeCuenta }
+    : { destino: '/cuenta', accion: () => volverAVer() }
 
   return <PaginaSecundaria titulo={tr(TITULOS[vista])} volver={volver} raizAyuda={raiz} asistente={cuenta ? { cuenta, token } : undefined}>
     {error && <Aviso tipo="error">{tr(error)}</Aviso>}
