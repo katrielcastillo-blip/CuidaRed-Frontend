@@ -4,26 +4,31 @@
  * El detalle, «Resolver alerta» y la confirmación de «Iniciar atención» siguen el patrón de pantalla secundaria del marco.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Avatar, Aviso, Badge, Button, Chip, Icono, SelectField, type NombreIcono } from '@/components/ui'
-import { diasCalendario, fechaHora, hora12 } from '@/domain/dates'
+import { Avatar,Aviso,Badge,Button,Chip,Icono,Segmented,SelectField,type NombreIcono } from '@/components/ui'
+import { avisar } from '@/domain/avisos'
+import { diasCalendario,fechaHora,hora12 } from '@/domain/dates'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 import { cn } from '@/lib/cn'
-import { api, ApiError, type CuentaMe } from '../client'
+import { useEffect,useId,useRef,useState,type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Link,useSearchParams } from 'react-router-dom'
+import { api,ApiError,type CuentaMe } from '../client'
 import { recibeAvisosDeAlertas } from '../cuentas-datos'
 import { mensajeDeError } from '../errores'
-import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
-import { FilaDato, TituloBloque } from './expediente-ui'
+import { campo,Estado,Formulario,idRuta,Paginador,useConexionReal,useDatos,usePagina } from './controles'
+import { AdjuntosCuidado } from './cuidados-adjuntos'
+import { FilaDato,TituloBloque } from './expediente-ui'
 import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 import { NotificacionesPush } from './notificaciones-push'
-import type { AdultoNombre, OperacionProps } from './visitas'
+import { TableroSeguimiento } from './tablero-seguimiento'
+import type { AdultoNombre,OperacionProps } from './visitas'
 
 const ESTADOS = {
-  pendiente: { nombre: 'Pendiente', punto: 'bg-danger' },
-  en_proceso: { nombre: 'En atención', punto: 'bg-warning' },
-  resuelta: { nombre: 'Resuelta', punto: 'bg-success-700' },
-} satisfies Record<string, { nombre: string; punto: string }>
+  pendiente: { tono: 'warning' as const, nombre: 'Pendiente', punto: 'bg-danger' },
+  en_proceso: { tono: 'info' as const, nombre: 'En atención', punto: 'bg-warning' },
+  resuelta: { tono: 'success' as const, nombre: 'Resuelta', punto: 'bg-success-700' },
+} satisfies Record<string, { nombre: string; punto: string; tono: 'warning' | 'info' | 'success' }>
 
 const FILTROS_ESTADO = [
   { value: '', label: 'Todas' },
@@ -66,6 +71,7 @@ interface Alerta {
   tipo: { codigo: string; nombre: string }
   prioridad: { nombre: string; orden: number }
   descripcion: string | null
+  contexto_necesidad?: { nombre: string; descripcion: string | null; cantidad: number | null; unidad_medida: string | null } | null
   estado: keyof typeof ESTADOS
   fecha_alerta: string
   fecha_atencion: string | null
@@ -95,8 +101,14 @@ interface Notificacion {
 }
 
 interface TipoAlerta { codigo: string; nombre: string }
-type PropsBandeja = Pick<OperacionProps, 'base' | 'token'> & { abrir: (id: string) => void; revision: number }
+type PropsBandeja = Pick<OperacionProps, 'base' | 'token'> & { abrir: (id: string) => void; revision: number; adultoId?: string }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+function ContextoAlerta({ alerta }: { alerta: Alerta }) {
+  const contexto = alerta.contexto_necesidad
+  if (!contexto) return alerta.descripcion ? <span className="block text-sm text-ink-2 whitespace-pre-line wrap-anywhere" translate="no">{alerta.descripcion}</span> : null
+  return <span className="grid gap-1 text-sm text-ink-2 wrap-anywhere"><span><span translate="no">{alerta.nombres} {alerta.apellidos}</span> <Texto>necesita </Texto><span translate="no">{contexto.nombre}</span>{contexto.cantidad !== null && <> · <span translate="no">{contexto.cantidad} {contexto.unidad_medida}</span></>}</span>{contexto.descripcion && <span className="whitespace-pre-line" translate="no">{contexto.descripcion}</span>}</span>
+}
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
 const nombreAdulto = (alerta: { nombres: string; apellidos: string }) => `${alerta.nombres} ${alerta.apellidos}`
@@ -149,8 +161,9 @@ function FilaAlerta({ alerta, abrir, mostrarAdulto }: { alerta: Alerta; abrir: (
         {mostrarAdulto && <><span>{nombreAdulto(alerta)}</span> · </>}<IndicadorAlerta valor={alerta.estado} />
       </span>
       {mostrarAdulto && <span className="text-ayuda text-muted wrap-anywhere">
-        Prioridad {alerta.prioridad.nombre.toLowerCase()} · <time dateTime={alerta.fecha_alerta}>{hace(alerta.fecha_alerta)}</time>
+        {tr("Prioridad ")}{alerta.prioridad.nombre.toLowerCase()} · <time dateTime={alerta.fecha_alerta}>{hace(alerta.fecha_alerta)}</time>
       </span>}
+      <ContextoAlerta alerta={alerta} />
     </span>
     <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
   </button>
@@ -213,7 +226,8 @@ function DetalleAlerta({ base, token, cuenta, id, revision, cambio, volver }: Op
   id: string; revision: number; cambio: () => void; volver: () => void
 }) {
   const [gestion, setGestion] = useState<'atender' | 'resolver'>()
-  const [aviso, setAviso] = useState('')
+  const [subiendo, setSubiendo] = useState(false)
+
   const enLinea = useConexionReal()
   const ruta = `${base}/alertas/${idRuta(id)}`
   const raiz = `/operacion/${idRuta(cuenta.cuenta_id)}`
@@ -231,19 +245,19 @@ function DetalleAlerta({ base, token, cuenta, id, revision, cambio, volver }: Op
       // El motor puede cerrar la alerta mientras se gestiona: se vuelve a consultar en lugar de mostrar el error de un registro ajeno.
       if (!(error instanceof ApiError) || error.code !== 'INVALID_STATE') throw error
       setGestion(undefined)
-      setAviso('La alerta ya no admite ese cambio porque cambió de estado. Se actualizó el detalle.')
+      avisar('La alerta ya no admite ese cambio porque cambió de estado. Se actualizó el detalle.', 'warning')
       cambio()
       return
     }
     setGestion(undefined)
-    setAviso(accion ? 'Alerta resuelta.' : 'Alerta en atención.')
+    avisar(accion ? 'Alerta resuelta.' : 'Alerta en atención.')
     cambio()
   }
 
   if (alerta && resolviendo) {
     return <>
       <Estado consulta={consulta} />
-      <Formulario variante="pagina" titulo="Resolver alerta" accion="Confirmar resolución" disabled={!enLinea} cancelar={() => setGestion(undefined)} exito=""
+      <Formulario variante="pagina" titulo={tr("Resolver alerta")} accion="Confirmar resolución" disabled={!enLinea} submitDisabled={subiendo} cancelar={() => setGestion(undefined)} exito=""
         contexto={<>{alerta.tipo.nombre}<span className="mt-2 block text-ayuda font-normal text-ink wrap-anywhere">
           {nombreAdulto(alerta)} · <IndicadorAlerta valor={alerta.estado} /></span></>}
         campos={[{ name: 'accion', type: 'textarea', label: 'Acción tomada', max: 500,
@@ -253,58 +267,59 @@ function DetalleAlerta({ base, token, cuenta, id, revision, cambio, volver }: Op
           const accion = campo(datos, 'accion')
           if (!accion) throw new Error('Describe la acción tomada.')
           await guardar(accion)
-        }} />
+        }}><AdjuntosCuidado base={base} token={token} tipo="alerta" referencia={id} permiteSubir alOcuparse={setSubiendo} /></Formulario>
     </>
   }
 
   return <div className="grid max-w-form grid-cols-1 gap-4">
-    {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
+
     <Estado consulta={consulta} />
     {alerta && <>
       <header className="flex items-center gap-3">
         <BaldosaTipo alerta={alerta} tamano={56} />
         <div className="grid min-w-0 flex-1 gap-1">
           <h2 className="text-seccion text-ink wrap-anywhere">{alerta.tipo.nombre}</h2>
-          <p className="text-ayuda text-ink wrap-anywhere"><IndicadorAlerta valor={alerta.estado} /> · Prioridad {alerta.prioridad.nombre.toLowerCase()}</p>
+          <p className="text-ayuda text-ink wrap-anywhere"><IndicadorAlerta valor={alerta.estado} />{tr(" · Prioridad ")}{alerta.prioridad.nombre.toLowerCase()}</p>
         </div>
       </header>
-      {alerta.cierre_automatico && <Aviso tipo="info">La alerta se cerró automáticamente al dejar de cumplirse su causa.</Aviso>}
-      {alerta.descripcion && <section aria-label="¿Qué pasó?" className="grid gap-1 rounded-2xl border border-surface-2 bg-surface p-4">
-        <p className="text-ayuda text-muted">¿Qué pasó?</p>
-        <p className="text-cuerpo text-ink whitespace-pre-line wrap-anywhere">{alerta.descripcion}</p>
+      {alerta.cierre_automatico && <Aviso tipo="info">{tr("La alerta se cerró automáticamente al dejar de cumplirse su causa.")}</Aviso>}
+      {(alerta.descripcion || alerta.contexto_necesidad) && <section aria-label={tr("¿Qué pasó?")} className="grid gap-1 rounded-2xl border border-surface-2 bg-surface p-4">
+        <p className="text-ayuda text-muted">{tr("¿Qué pasó?")}</p>
+        <ContextoAlerta alerta={alerta} />
       </section>}
       <div className="divide-y divide-surface-2 overflow-hidden rounded-2xl border border-surface-2 bg-surface px-4">
         {cuenta.permisos.includes('adultos:ver')
           ? <Link to={`${raiz}/envejecientes?adulto=${encodeURIComponent(alerta.envejeciente_id)}`} className="block hover:bg-blue-100/40">
-            <FilaDato icono="elderly" etiqueta="Adulto mayor" valor={nombreAdulto(alerta)} derecha={<Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />} />
+            <FilaDato icono="elderly" etiqueta={tr("Adulto mayor")} valor={nombreAdulto(alerta)} derecha={<Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />} />
           </Link>
-          : <FilaDato icono="elderly" etiqueta="Adulto mayor" valor={nombreAdulto(alerta)} />}
-        <FilaDato icono="calendar_month" etiqueta="Registrada" valor={<time dateTime={alerta.fecha_alerta}>{fechaMes(alerta.fecha_alerta)} · {hora12(alerta.fecha_alerta)}</time>} />
-        {alerta.fuente && <FilaDato icono={ICONO_FUENTE[alerta.fuente.tipo]} etiqueta="Origen" valor={FUENTES[alerta.fuente.tipo]} />}
-        <FilaDato icono="person" etiqueta="Responsable" valor={alerta.atendida_por ?? 'Sin asignar'} />
-        {alerta.fecha_atencion && <FilaDato icono="check_circle" etiqueta="Fecha de atención" valor={fechaHora(alerta.fecha_atencion)} />}
+          : <FilaDato icono="elderly" etiqueta={tr("Adulto mayor")} valor={nombreAdulto(alerta)} />}
+        <FilaDato icono="calendar_month" etiqueta={tr("Registrada")} valor={<time dateTime={alerta.fecha_alerta}>{fechaMes(alerta.fecha_alerta)} · {hora12(alerta.fecha_alerta)}</time>} />
+        {alerta.fuente && <FilaDato icono={ICONO_FUENTE[alerta.fuente.tipo]} etiqueta={tr("Origen")} valor={FUENTES[alerta.fuente.tipo]} />}
+        <FilaDato icono="person" etiqueta={tr("Responsable")} valor={alerta.atendida_por ?? 'Sin asignar'} />
+        {alerta.fecha_atencion && <FilaDato icono="check_circle" etiqueta={tr("Fecha de atención")} valor={fechaHora(alerta.fecha_atencion)} />}
       </div>
-      {alerta.accion_tomada && <section aria-label="Acción tomada" className="grid gap-1 rounded-2xl border border-surface-2 bg-surface p-4">
-        <p className="text-ayuda text-muted">Acción tomada</p>
+      {alerta.accion_tomada && <section aria-label={tr("Acción tomada")} className="grid gap-1 rounded-2xl border border-surface-2 bg-surface p-4">
+        <p className="text-ayuda text-muted">{tr("Acción tomada")}</p>
         <p className="text-cuerpo text-ink whitespace-pre-line wrap-anywhere">{alerta.accion_tomada}</p>
       </section>}
+      <AdjuntosCuidado base={base} token={token} tipo="alerta" referencia={id} />
       {(puedeResolver || puedeAtender) && <div className="grid grid-cols-1 gap-3">
-        {puedeAtender && <Button fullWidth onClick={() => setGestion('atender')} disabled={!enLinea}>Iniciar atención</Button>}
-        {puedeResolver && <Button variant="outline" fullWidth onClick={() => setGestion('resolver')} disabled={!enLinea}>Resolver alerta</Button>}
+        {puedeAtender && <Button fullWidth onClick={() => setGestion('atender')} disabled={!enLinea}>{tr("Iniciar atención")}</Button>}
+        {puedeResolver && <Button variant="outline" fullWidth onClick={() => setGestion('resolver')} disabled={!enLinea}>{tr("Resolver alerta")}</Button>}
       </div>}
     </>}
-    {alerta && puedeAtender && gestion === 'atender' && <Dialogo titulo="Iniciar atención" cerrar={() => setGestion(undefined)}>
-      <Formulario variante="pagina" titulo="Confirmar el inicio de la atención" accion="Confirmar inicio" disabled={!enLinea} exito=""
+    {alerta && puedeAtender && gestion === 'atender' && <Dialogo titulo={tr("Iniciar atención")} cerrar={() => setGestion(undefined)}>
+      <Formulario variante="pagina" titulo={tr("Confirmar el inicio de la atención")} accion="Confirmar inicio" disabled={!enLinea} exito=""
         cancelar={() => setGestion(undefined)} campos={[]} enviar={() => guardar()}>
-        <p className="text-cuerpo text-ink wrap-anywhere">La alerta «{alerta.tipo.nombre}» de {nombreAdulto(alerta)} pasará a En atención.</p>
+        <p className="text-cuerpo text-ink wrap-anywhere">{tr("La alerta «")}{alerta.tipo.nombre}{tr("» de ")}{nombreAdulto(alerta)}{tr(" pasará a En atención.")}</p>
       </Formulario>
     </Dialogo>}
   </div>
 }
 
 function Casos({ consulta, abrir }: { consulta: ReturnType<typeof usePagina<Caso>>; abrir: (id: string) => void }) {
-  return <section className="grid grid-cols-1 gap-4" aria-label="Casos prioritarios">
-    <p className="text-ayuda text-muted">Adultos con alertas prioritarias abiertas: riesgo alto, medicamentos pendientes o necesidades prioritarias.</p>
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Casos prioritarios")}>
+    <p className="text-ayuda text-muted">{tr("Adultos con alertas prioritarias abiertas: riesgo alto, medicamentos pendientes o necesidades prioritarias.")}</p>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin casos prioritarios abiertos.' : undefined} />
     {!!consulta.datos?.data.length && <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       {consulta.datos.data.map((caso) => (
@@ -324,11 +339,12 @@ function Casos({ consulta, abrir }: { consulta: ReturnType<typeof usePagina<Caso
   </section>
 }
 
-function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial }: PropsBandeja & { cuenta: CuentaMe; adultoInicial?: string }) {
+function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial, adultoId }: PropsBandeja & { cuenta: CuentaMe; adultoInicial?: string }) {
+  const [vista, setVista] = useState<'lista' | 'tablero'>('lista')
   const puedeVerAdultos = cuenta.permisos.includes('adultos:ver')
   const [estado, fijarEstado] = useState('')
   const [tipo, fijarTipo] = useState('')
-  const [adulto, fijarAdulto] = useState(puedeVerAdultos && adultoInicial && UUID.test(adultoInicial) ? adultoInicial : '')
+  const [adulto, fijarAdulto] = useState(adultoId ?? (puedeVerAdultos && adultoInicial && UUID.test(adultoInicial) ? adultoInicial : ''))
   // Tipo y adulto son filtros secundarios: quedan plegados salvo que ya haya uno aplicado (p. ej. al llegar desde un expediente).
   const [masFiltros, fijarMasFiltros] = useState(adulto !== '')
   const idFiltros = useId()
@@ -349,9 +365,10 @@ function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial }: P
     else acumulado.push({ titulo, alertas: [alerta] })
     return acumulado
   }, [])
-  return <section className="grid max-w-3xl grid-cols-1 gap-4" aria-label="Listado de alertas">
+  return <section className="grid max-w-3xl grid-cols-1 gap-4" aria-label={tr("Listado de alertas")}>
+    <Segmented label={tr("Vista de alertas")} options={[{ value: "lista", label: "Listado" }, { value: "tablero", label: "Tablero" }]} value={vista} onChange={setVista} />
     {/* Las fichas pasan a otra fila en pantallas estrechas: nada sobresale del contenido ni se esconde a la derecha. */}
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Estado de la alerta">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Estado de la alerta")}>
       {FILTROS_ESTADO.map((opcion) => <Chip key={opcion.value || 'todas'} active={estado === opcion.value}
         onClick={() => fijarEstado(opcion.value)}>{opcion.label}</Chip>)}
     </div>
@@ -360,19 +377,19 @@ function ListaAlertas({ base, token, cuenta, abrir, revision, adultoInicial }: P
       {masFiltros ? 'Ocultar filtros' : 'Filtrar por tipo o adulto'}
     </Button>
     <div id={idFiltros} hidden={!masFiltros} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      <SelectField label="Tipo de alerta" value={tipo} onChange={(event) => fijarTipo(event.currentTarget.value)}
+      <SelectField label={tr("Tipo de alerta")} value={tipo} onChange={(event) => fijarTipo(event.currentTarget.value)}
         options={[{ value: '', label: 'Todos los tipos' }, ...(tipos.datos ?? []).map((item) => ({ value: item.codigo, label: item.nombre }))]} />
-      {puedeVerAdultos && <SelectField label="Adulto mayor" value={adulto} onChange={(event) => fijarAdulto(event.currentTarget.value)}
+      {puedeVerAdultos && !adultoId && <SelectField label={tr("Adulto mayor")} value={adulto} onChange={(event) => fijarAdulto(event.currentTarget.value)}
         options={[
           { value: '', label: 'Todos los adultos' },
-          ...(fueraDeLista ? [{ value: adulto, label: perfil.datos ? nombreAdulto(perfil.datos) : 'Adulto seleccionado' }] : []),
-          ...opcionesAdulto.map((item) => ({ value: item.envejeciente_id, label: nombreAdulto(item) })),
+          ...(fueraDeLista ? [{ value: adulto, label: perfil.datos ? `${perfil.datos.nombres} ${perfil.datos.apellidos}` : 'Adulto seleccionado' }] : []),
+          ...opcionesAdulto.map((item) => ({ value: item.envejeciente_id, label: `${item.nombres} ${item.apellidos}`, traducir: false })),
         ]} />}
     </div>
     {adultos.datos && adultos.datos.meta.totalPages > 1 &&
       <Paginador pagina={adultos.pagina} total={adultos.datos.meta.totalPages} cambiar={adultos.cambiar} />}
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin alertas en este listado.' : undefined} />
-    {grupos.map((grupo, posicion) => <section key={`${grupo.titulo}-${posicion}`} className="grid grid-cols-1 gap-2" aria-label={grupo.titulo}>
+    {vista === 'tablero' && consulta.datos ? <TableroSeguimiento titulo={tr("Tablero de alertas")} items={consulta.datos.data} columnas={Object.entries(ESTADOS).map(([codigo, e]) => ({ codigo, nombre: e.nombre, tono: e.tono }))} estado={a => a.estado} id={a => a.alerta_envejeciente_id} render={a => <FilaAlerta alerta={a} abrir={abrir} mostrarAdulto />} /> : grupos.map((grupo, posicion) => <section key={`${grupo.titulo}-${posicion}`} className="grid grid-cols-1 gap-2" aria-label={grupo.titulo}>
       <TituloBloque>{grupo.titulo}</TituloBloque>
       <ul className="divide-y divide-surface-2 overflow-hidden rounded-2xl border border-surface-2 bg-surface px-4">
         {grupo.alertas.map((alerta) => <li key={alerta.alerta_envejeciente_id}><FilaAlerta alerta={alerta} abrir={abrir} mostrarAdulto /></li>)}
@@ -402,7 +419,7 @@ function MarcarLeida({ alMarcar, disabled }: { alMarcar: () => Promise<void>; di
     }
   }
   return <>
-    <Button variant="outline" size="sm" loading={ocupado} disabled={disabled} onClick={() => { void marcar() }}>Marcar como leída</Button>
+    <Button variant="outline" size="sm" loading={ocupado} disabled={disabled} onClick={() => { void marcar() }}>{tr("Marcar como leída")}</Button>
     {error && <Aviso tipo="error" className="w-full">{error}</Aviso>}
   </>
 }
@@ -414,27 +431,27 @@ function Notificaciones({ base, token, abrir, revision, cambio }: PropsBandeja &
   const [estado, fijarEstado] = useState('')
   const enLinea = useConexionReal()
   const consulta = usePagina<Notificacion>(`${base}/notificaciones-alerta`, token, revision, { filters: estado ? { estado } : undefined })
-  return <section className="grid max-w-3xl grid-cols-1 gap-3" aria-label="Notificaciones de alertas">
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Lectura de notificaciones">
+  return <section className="grid max-w-3xl grid-cols-1 gap-3" aria-label={tr("Notificaciones de alertas")}>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Lectura de notificaciones")}>
       {FILTROS_LECTURA.map((opcion) => <Chip key={opcion.value || 'todas'} active={estado === opcion.value}
         onClick={() => fijarEstado(opcion.value)}>{opcion.label}</Chip>)}
     </div>
-    {confirmacion && <Aviso tipo="exito">Notificación marcada como leída.</Aviso>}
+    {confirmacion && <Aviso tipo="exito">{tr("Notificación marcada como leída.")}</Aviso>}
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin notificaciones de alertas.' : undefined} />
     {consulta.datos?.data.map((aviso) => (
       <article key={aviso.notificacion_id} className="grid grid-cols-1 gap-2 rounded-2xl border border-surface-2 bg-surface p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="min-w-0 font-semibold text-ink whitespace-pre-line wrap-anywhere">{aviso.mensaje}</p>
+          <p className="font-semibold whitespace-pre-line wrap-anywhere">{tr(aviso.mensaje)}</p>
           <Badge tone={aviso.estado === 'no_leida' ? 'info' : 'neutral'}>
-            {aviso.estado === 'no_leida' ? 'Sin leer' : aviso.estado === 'archivada' ? 'Archivada' : 'Leída'}
+            {tr(aviso.estado === 'no_leida' ? 'Sin leer' : aviso.estado === 'archivada' ? 'Archivada' : 'Leída')}
           </Badge>
         </div>
         <time className="text-ayuda text-muted" dateTime={aviso.fecha_notificacion}>{fechaHora(aviso.fecha_notificacion)}</time>
-        {aviso.fecha_lectura && <p className="text-ayuda text-ink-2 wrap-anywhere">Leída el <time dateTime={aviso.fecha_lectura}>{fechaHora(aviso.fecha_lectura)}</time></p>}
+        {aviso.fecha_lectura && <p className="text-ayuda text-ink-2 wrap-anywhere">{tr("Leída el ")}<time dateTime={aviso.fecha_lectura}>{fechaHora(aviso.fecha_lectura)}</time></p>}
         <div className="flex flex-wrap items-center gap-2">
           {aviso.alerta_envejeciente_id && <Button variant="ghost" size="sm" onClick={() => {
             if (aviso.alerta_envejeciente_id) abrir(aviso.alerta_envejeciente_id)
-          }}>Ver alerta</Button>}
+          }}>{tr("Ver alerta")}</Button>}
           {aviso.estado === 'no_leida' && <MarcarLeida disabled={!enLinea} alMarcar={async () => {
             await api(`${base}/notificaciones-alerta/${idRuta(aviso.notificacion_id)}/leer`, token, 'POST', {})
             setConfirmacion(true)
@@ -447,12 +464,12 @@ function Notificaciones({ base, token, abrir, revision, cambio }: PropsBandeja &
   </section>
 }
 
-export function Alertas({ alLeerAviso, ...props }: OperacionProps & { alLeerAviso: () => void }) {
+export function Alertas({ alLeerAviso, adultoId, ...props }: OperacionProps & { alLeerAviso: () => void; adultoId?: string }) {
   const { base, token, cuenta } = props
   const puedeRecibirAvisos = recibeAvisosDeAlertas(cuenta)
   const [parametros, fijarParametros] = useSearchParams()
   // Quien no recibe avisos no tiene bandeja de notificaciones: solo vería una lista vacía.
-  const bandejas = BANDEJAS.filter((item) => item.value !== 'avisos' || puedeRecibirAvisos)
+  const bandejas = BANDEJAS.filter((item) => item.value !== 'avisos' || (puedeRecibirAvisos && !adultoId))
   const bandeja = bandejas.find((item) => item.value === parametros.get('bandeja'))?.value ?? 'alertas'
   // /alertas?alerta=<id> (enlace desde Notificaciones) abre directamente el detalle de esa alerta.
   const [id, abrir] = useState<string | undefined>(() => { const pedida = parametros.get('alerta'); return pedida && UUID.test(pedida) ? pedida : undefined })
@@ -468,11 +485,11 @@ export function Alertas({ alLeerAviso, ...props }: OperacionProps & { alLeerAvis
     destino?.scrollIntoView({ block: 'nearest' })
   }, [id])
   const cambio = () => setRevision((n) => n + 1)
-  const listado = { base, token, abrir, revision }
+  const listado = { base, token, abrir, revision, adultoId }
   // Subtítulo de la cabecera: las alertas abiertas son las pendientes más las que están en atención; en Casos, los adultos con casos.
-  const pendientes = usePagina<unknown>(bandeja === 'alertas' ? `${base}/alertas` : null, token, revision, { limit: 1, filters: { estado: 'pendiente' } })
-  const enAtencion = usePagina<unknown>(bandeja === 'alertas' ? `${base}/alertas` : null, token, revision, { limit: 1, filters: { estado: 'en_proceso' } })
-  const casos = usePagina<Caso>(bandeja === 'casos' ? `${base}/casos-prioritarios` : null, token, revision)
+  const pendientes = usePagina<unknown>(bandeja === 'alertas' ? `${base}/alertas` : null, token, revision, { limit: 1, filters: { estado: 'pendiente', ...(adultoId && { envejeciente_id: adultoId }) } })
+  const enAtencion = usePagina<unknown>(bandeja === 'alertas' ? `${base}/alertas` : null, token, revision, { limit: 1, filters: { estado: 'en_proceso', ...(adultoId && { envejeciente_id: adultoId }) } })
+  const casos = usePagina<Caso>(bandeja === 'casos' ? `${base}/casos-prioritarios` : null, token, revision, { filters: adultoId ? { envejeciente_id: adultoId } : undefined })
   const subtitulo = bandeja === 'alertas' && pendientes.datos && enAtencion.datos
     ? (pendientes.datos.meta.total + enAtencion.datos.meta.total === 0 ? 'Sin alertas abiertas'
       : `${plural(pendientes.datos.meta.total + enAtencion.datos.meta.total, 'abierta', 'abiertas')} · ${plural(pendientes.datos.meta.total, 'pendiente', 'pendientes')}`)
@@ -481,12 +498,12 @@ export function Alertas({ alLeerAviso, ...props }: OperacionProps & { alLeerAvis
   return <section className="grid grid-cols-1 gap-4">
     <div ref={bandejaRef} tabIndex={-1} hidden={!!id} className="grid grid-cols-1 gap-4 outline-none">
       <header className="grid grid-cols-1 gap-1">
-        <h2 className="text-pantalla text-ink wrap-anywhere">Alertas</h2>
+        <h2 className="text-pantalla text-ink wrap-anywhere">{tr("Alertas")}</h2>
         {subtitulo && <p className="text-cuerpo text-muted wrap-anywhere">{subtitulo}</p>}
       </header>
       {/* Con tres bandejas en 320 px, «Casos prioritarios» pasa a dos líneas: cada botón conserva al menos el ancho de su
           palabra más larga (sin min-w-0) y el texto nunca sale de su caja. */}
-      <div className="flex max-w-3xl gap-1 rounded-2xl border border-surface-2 bg-surface p-1" role="group" aria-label="Bandeja de alertas">
+      <div className="flex max-w-3xl gap-1 rounded-2xl border border-surface-2 bg-surface p-1" role="group" aria-label={tr("Bandeja de alertas")}>
         {bandejas.map((item) => <button key={item.value} type="button" aria-pressed={bandeja === item.value}
           onClick={() => fijarParametros(item.value === 'alertas' ? {} : { bandeja: item.value }, { replace: true })}
           className={cn('min-h-12 flex-auto text-balance rounded-xl px-2 py-1 text-[13px] leading-tight font-semibold sm:px-3 sm:text-ayuda',

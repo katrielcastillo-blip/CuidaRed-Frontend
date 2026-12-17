@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AvisoPlan.tsx — Aviso en línea de una funcionalidad que el plan de la cuenta no incluye (CR-187).
  * «Disponible en el plan X», con enlace a Suscripción si el usuario puede gestionarla.
@@ -5,7 +7,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { Link } from 'react-router-dom'
-import { Lock } from 'lucide-react'
+import { Lock } from '@/components/icons'
 import { useSession } from '@/domain/auth'
 import { puede } from '@/domain/permisos'
 import { ETIQUETA_FUNCIONALIDAD } from '@/domain/planes'
@@ -29,20 +31,17 @@ export function AvisoPlan({ funcionalidad, className }: { funcionalidad: Funcion
         <strong className="text-base text-ink">{nombre}</strong>
         <span className="text-ink-2">
           {plan ? (
-            <>
-              Disponible en el plan <strong className="text-ink">{plan.nombre}</strong>.
+            <><Texto>{"Disponible en el plan "}</Texto><strong className="text-ink">{plan.nombre}</strong>.
             </>
           ) : (
             'No está incluida en los planes de tu cuenta.'
-          )}{' '}
-          {enPrueba ? 'Tu prueba gratuita no la incluye.' : 'Tu plan actual no la incluye.'}
+          )}{tr(' ')}
+          {tr(enPrueba ? 'Tu prueba gratuita no la incluye.' : 'Tu plan actual no la incluye.')}
         </span>
         {gestiona ? (
-          <Link to={`${base}/suscripcion`} className="inline-flex items-center min-h-12 w-fit font-semibold text-navy underline underline-offset-4 hover:text-blue">
-            Ver planes
-          </Link>
+          <Link to={`${base}/suscripcion`} className="inline-flex items-center min-h-12 w-fit font-semibold text-navy underline underline-offset-4 hover:text-blue"><Texto>{"Ver planes"}</Texto></Link>
         ) : (
-          <span className="text-muted">Pide a la persona titular de la cuenta que cambie de plan.</span>
+          <span className="text-muted"><Texto>{"Pide a la persona titular de la cuenta que cambie de plan."}</Texto></span>
         )}
       </div>
     </div>

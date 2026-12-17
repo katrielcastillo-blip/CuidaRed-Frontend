@@ -1,11 +1,13 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Evidencias privadas de visitas y tareas conectadas · RF-02, RF-16, RS-013.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useId, useState } from 'react'
-import { Badge, Button, Icono, TextareaField, type Tone } from '@/components/ui'
-import { api, getClient } from '../client'
-import { campo, Estado, Formulario, useConexionReal, useDatos } from './controles'
+import { Badge,Button,Icono,TextareaField,type Tone } from '@/components/ui'
+import { useId,useState } from 'react'
+import { api,getClient } from '../client'
+import { campo,Estado,Formulario,useConexionReal,useDatos } from './controles'
 
 const TIPOS = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf']
 const MAX_BYTES = 5 * 1024 * 1024
@@ -101,7 +103,7 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
     refrescar()
   }
   return (
-    <section className="grid min-w-0 grid-cols-1 gap-3" aria-label="Evidencias privadas">
+    <section className="grid min-w-0 grid-cols-1 gap-3" aria-label={tr("Evidencias privadas")}>
       <h3 className="text-seccion text-ink wrap-anywhere">{enVisita ? 'Evidencia (opcional)' : 'Evidencias'}</h3>
       {puedeAdjuntar && !mostrarCarga && (
         <button type="button" disabled={!enLinea} onClick={() => setMostrarCarga(true)}
@@ -109,18 +111,17 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
           <Icono nombre="add_a_photo" tamano={24} className="flex-none" /> <span>{enVisita ? 'Adjuntar foto o archivo' : 'Adjuntar evidencia'}</span>
         </button>
       )}
-      {puedeAdjuntar && !enLinea && <p className="text-ayuda text-muted wrap-anywhere">Conéctate a internet para adjuntar archivos.</p>}
+      {puedeAdjuntar && !enLinea && <p className="text-ayuda text-muted wrap-anywhere">{tr("Conéctate a internet para adjuntar archivos.")}</p>}
       {puedeAdjuntar && mostrarCarga && (
-        <Formulario titulo="Adjuntar evidencia privada" campos={[]} accion="Adjuntar archivo" enviar={adjuntar} disabled={!enLinea}
+        <Formulario titulo={tr("Adjuntar evidencia privada")} campos={[]} accion="Adjuntar archivo" exito="Evidencia adjuntada. Queda pendiente de validación." enviar={adjuntar} disabled={!enLinea}
           cancelar={() => setMostrarCarga(false)}>
           <div className="grid grid-cols-1 gap-4 md:col-span-2">
             <label className="grid grid-cols-1 gap-2 text-cuerpo font-semibold text-ink" htmlFor={idArchivo}>
-              Archivo
-              <input id={idArchivo} name="archivo" type="file" accept={TIPOS.join(',')} required aria-describedby={`${idArchivo}-ayuda`}
+              {tr("Archivo")}<input id={idArchivo} name="archivo" type="file" accept={TIPOS.join(',')} required aria-describedby={`${idArchivo}-ayuda`}
                 className="min-h-[52px] w-full min-w-0 rounded-md border border-line bg-surface p-2 text-ayuda font-normal file:mr-2 file:rounded-sm file:border-0 file:bg-blue-100 file:px-3 file:py-2 file:font-semibold file:text-navy" />
             </label>
-            <p id={`${idArchivo}-ayuda`} className="text-ayuda text-muted">JPG, PNG, WebP o PDF. Máximo 5 MB por archivo; las fotos más grandes se reducen antes de subirlas.</p>
-            {tarea && <TextareaField label="Observación (opcional)" name="observacion" maxLength={300} rows={3} />}
+            <p id={`${idArchivo}-ayuda`} className="text-ayuda text-muted">{tr("JPG, PNG, WebP o PDF. Máximo 5 MB por archivo; las fotos más grandes se reducen antes de subirlas.")}</p>
+            {tarea && <TextareaField label={tr("Observación (opcional)")} name="observacion" maxLength={300} rows={3} />}
           </div>
         </Formulario>
       )}
@@ -137,21 +138,20 @@ export function Evidencias({ ruta, token, puedeAdjuntar, tarea = false, validar,
                 {estado && <Badge tone={estado.tono}>{estado.texto}</Badge>}
               </div>
               {archivo.observacion && <p className="text-cuerpo text-ink-2 whitespace-pre-line wrap-anywhere">{archivo.observacion}</p>}
-              {archivo.motivo_rechazo && <p className="text-ayuda text-danger wrap-anywhere">Motivo de rechazo: {archivo.motivo_rechazo}</p>}
+              {archivo.motivo_rechazo && <p className="text-ayuda text-danger wrap-anywhere">{tr("Motivo de rechazo: ")}{archivo.motivo_rechazo}</p>}
               {archivo.url_descarga
                 ? <a href={archivo.url_descarga} rel="noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 self-start text-ayuda font-semibold text-navy underline underline-offset-4">
-                    Abrir archivo privado
-                  </a>
+                    {tr("Abrir archivo privado")}</a>
                 : <p className="text-ayuda text-muted wrap-anywhere">{archivo.es_historica ? 'Archivo histórico disponible para consulta de sus datos.' : 'El archivo no está disponible para abrir.'}</p>}
               {puedeValidar && <>
-                <Formulario titulo="Revisar evidencia" campos={[]} accion="Validar" disabled={!enLinea}
-                  enviar={() => validar(archivo.evidencia_id, true)}>
-                  <Button variant="danger-soft" size="sm" disabled={!enLinea} onClick={() => setRechazar(archivo.evidencia_id)}>Rechazar evidencia</Button>
+                <Formulario titulo={tr("Revisar evidencia")} campos={[]} accion="Validar" disabled={!enLinea}
+                  exito="Evidencia validada." enviar={() => validar(archivo.evidencia_id, true)}>
+                  <Button variant="danger-soft" size="sm" disabled={!enLinea} onClick={() => setRechazar(archivo.evidencia_id)}><Texto>{"Rechazar evidencia"}</Texto></Button>
                 </Formulario>
-                {rechazar === archivo.evidencia_id && <Formulario titulo="Motivo de rechazo" accion="Confirmar rechazo" disabled={!enLinea}
+                {rechazar === archivo.evidencia_id && <Formulario titulo={tr("Motivo de rechazo")} accion="Confirmar rechazo" disabled={!enLinea}
                   cancelar={() => setRechazar(undefined)}
                   campos={[{ name: 'motivo', label: 'Motivo', type: 'textarea', min: 5, max: 200 }]}
-                  enviar={async (datos) => {
+                  exito="Evidencia rechazada con el motivo registrado." enviar={async (datos) => {
                     const motivo = campo(datos, 'motivo')
                     if (motivo.length < 5) throw new Error('Describe el motivo con al menos 5 caracteres.')
                     await validar(archivo.evidencia_id, false, motivo)

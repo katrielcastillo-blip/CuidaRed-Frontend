@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * MisVisitas.tsx — Visitas del cuidador en su cuenta activa: resumen y pestañas Hoy · Próximas · Historial
  * (RF-02 · CU-06). No mezcla las visitas de otra cuenta en la que también trabaja.
@@ -5,7 +7,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useMemo, useState } from 'react'
-import { CalendarDays, ClipboardPlus } from 'lucide-react'
+import { CalendarDays, ClipboardPlus } from '@/components/icons'
 import { useUser } from '@/domain/auth'
 import { todayISO } from '@/domain/dates'
 import { puede } from '@/domain/permisos'
@@ -47,27 +49,27 @@ export function MisVisitas() {
   const lista = pestana === 'hoy' ? hoy : pestana === 'proximas' ? proximas : historial
 
   return (
-    <Page title="Mis visitas" wide>
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr] md:gap-4" aria-label="Resumen de visitas">
+    <Page title={tr("Mis visitas")} wide>
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr] md:gap-4" aria-label={tr("Resumen de visitas")}>
         <div className={cn(KPI, 'col-span-2 md:col-span-1 grid grid-cols-[1fr_auto] items-end min-h-[106px] px-5')}>
-          <span className="col-span-2 self-start text-base font-semibold text-ink">Visitas para hoy</span>
-          <span className="text-[2.5rem] font-bold leading-tight text-ink">{hoy.length}</span>
+          <span className="col-span-2 self-start text-base font-semibold text-ink"><Texto>{"Visitas para hoy"}</Texto></span>
+          <span className="text-[2.5rem] font-bold leading-tight text-ink">{tr(hoy.length)}</span>
           <CalendarDays size={36} className="text-success-700" aria-hidden />
         </div>
         <div className={KPI}>
-          <span className="text-sm font-semibold text-ink">Próximas</span>
-          <span className="text-3xl font-bold leading-tight text-ink">{proximas.length}</span>
+          <span className="text-sm font-semibold text-ink"><Texto>{"Próximas"}</Texto></span>
+          <span className="text-3xl font-bold leading-tight text-ink">{tr(proximas.length)}</span>
         </div>
         <div className={KPI}>
-          <span className="text-sm font-semibold text-ink">Completadas</span>
-          <span className="text-3xl font-bold leading-tight text-ink">{completadas}</span>
+          <span className="text-sm font-semibold text-ink"><Texto>{"Completadas"}</Texto></span>
+          <span className="text-3xl font-bold leading-tight text-ink">{tr(completadas)}</span>
         </div>
       </section>
 
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div className="w-full md:max-w-[440px]">
           <Segmented<Pestana>
-            label="Filtrar visitas"
+            label={tr("Filtrar visitas")}
             value={pestana}
             onChange={setPestana}
             options={[
@@ -78,9 +80,7 @@ export function MisVisitas() {
           />
         </div>
         {puede(user, 'visitas:registrar') && (
-          <ButtonLink variant="soft" size="sm" to={`${base}/visitas/nueva`} icon={<ClipboardPlus size={20} aria-hidden />}>
-            Registrar visita
-          </ButtonLink>
+          <ButtonLink variant="soft" size="sm" to={`${base}/visitas/nueva`} icon={<ClipboardPlus size={20} aria-hidden />}><Texto>{"Registrar visita"}</Texto></ButtonLink>
         )}
       </div>
 
@@ -91,7 +91,7 @@ export function MisVisitas() {
           ))}
         </div>
       ) : (
-        <EmptyState title={VACIOS[pestana].titulo} text={VACIOS[pestana].texto} />
+        <EmptyState title={tr(VACIOS[pestana].titulo)} text={VACIOS[pestana].texto} />
       )}
     </Page>
   )

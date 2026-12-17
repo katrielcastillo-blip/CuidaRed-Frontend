@@ -57,31 +57,70 @@ export function temporaryClient() {
 export class ApiError extends Error {
   status: number
   code?: string
-  constructor(status: number, message: string, code?: string) {
+  /** Segundos que faltan para que la API permita volver a intentar; no implica reenvío automático. */
+  retryAfter?: number
+  constructor(status: number, message: string, code?: string, retryAfter?: number) {
     super(message)
     this.status = status
     this.code = code
+    this.retryAfter = retryAfter
   }
 }
 
-async function apiResponse(path: string, token: string | undefined, method = 'GET', data?: unknown, credentials: RequestCredentials = 'omit'): Promise<Response> {
+// Solo el límite global declarado por el servidor pausa toda la API; una cuota de asistente/invitación no bloquea cuidados.
+const limitesSolicitudes = new Map<string, number>()
+const MENSAJE_LIMITE = 'Espera un momento antes de intentar de nuevo.'
+
+function errorLimite(segundos: number) {
+  return new ApiError(429, MENSAJE_LIMITE, 'RATE_LIMITED', segundos)
+}
+
+function esperaSolicitudes(clave: string) {
+  const hasta = limitesSolicitudes.get(clave)
+  if (!hasta) return 0
+  const segundos = Math.ceil((hasta - Date.now()) / 1000)
+  if (segundos > 0) return segundos
+  limitesSolicitudes.delete(clave)
+  return 0
+}
+
+function registrarLimite(clave: string, header: string | null) {
+  const ahora = Date.now()
+  const valor = header?.trim()
+  const segundos = valor && /^\d+(?:\.\d+)?$/.test(valor) ? Number(valor) : NaN
+  const fecha = valor ? Date.parse(valor) : NaN
+  const espera = Number.isFinite(segundos) ? Math.max(1, Math.ceil(segundos))
+    : Number.isFinite(fecha) ? Math.max(1, Math.ceil((fecha - ahora) / 1000)) : 60
+  limitesSolicitudes.set(clave, Math.max(limitesSolicitudes.get(clave) ?? 0, ahora + espera * 1000))
+  return esperaSolicitudes(clave)
+}
+
+export async function apiResponse(path: string, token: string | undefined, method = 'GET', data?: unknown, credentials: RequestCredentials = 'omit', signal?: AbortSignal): Promise<Response> {
   const { api: base } = configuration()
-  const res = await fetch(`${base}/api/v1${path}`, {
+  const url = `${base}/api/v1${path}`
+  const claveRuta = `${base}|${new URL(url).pathname}`
+  const espera = Math.max(esperaSolicitudes(base), esperaSolicitudes(claveRuta))
+  if (espera) throw errorLimite(espera)
+  const res = await fetch(url, {
     method,
     headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(data === undefined ? {} : { 'Content-Type': 'application/json' }) },
     ...(data === undefined ? {} : { body: JSON.stringify(data) }),
     cache: 'no-store',
     credentials,
-    signal: AbortSignal.timeout(15_000),
+    signal: signal ?? AbortSignal.timeout(15_000),
   }).catch(() => {
-    reportarFallo('api.network', null, token)
+    if (!signal?.aborted) reportarFallo('api.network', null, token)
     throw new ApiError(0, 'No se pudo conectar con CuidaRed. Revisa tu conexión e intenta de nuevo.', 'CONNECTION_UNAVAILABLE')
   })
+  if (res.status === 429) {
+    const alcance = res.headers.get('X-RateLimit-Scope') === 'api' ? base : claveRuta
+    throw errorLimite(registrarLimite(alcance, res.headers.get('Retry-After')))
+  }
   if (!res.ok) {
     if (res.status >= 500) reportarFallo('api.error', res.headers.get('X-Request-Id'), token)
     const body = await res.json().catch(() => null)
     const code = typeof body?.error?.code === 'string' && /^[A-Z][A-Z0-9_]{0,63}$/.test(body.error.code) ? body.error.code : undefined
-    const message =
+    const message = (code && ERRORES_CUIDADOS[code]) || (
       res.status === 401
         ? 'Tu sesión venció. Inicia sesión de nuevo.'
         : code === 'ACCOUNT_DISABLED'
@@ -98,9 +137,10 @@ async function apiResponse(path: string, token: string | undefined, method = 'GE
                 : 'No se pudo guardar el perfil con esos datos.'
               : res.status === 422
                 ? 'Revisa los datos del formulario.'
-                : 'No se pudo conectar con CuidaRed. Intenta de nuevo.'
+                : 'No se pudo conectar con CuidaRed. Intenta de nuevo.')
     throw new ApiError(res.status, message, code)
   }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase()) && !/^\/cuentas\/[^/]+\/asistente\/consulta$/.test(path)) avisarCambioCuenta(path)
   return res
 }
 
@@ -292,3 +332,4 @@ export async function logout(session: Pick<BrowserSession, 'access_token'>, opci
     window.location.assign(texto ? `/inicio?${texto}` : '/inicio')
   }
 }
+import { avisarCambioCuenta, ERRORES_CUIDADOS } from './eventos-cuenta'

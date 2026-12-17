@@ -22,7 +22,7 @@ const NOMBRES = [
   'sentiment_neutral', 'sentiment_satisfied', 'settings', 'support_agent', 'swap_horiz', 'sync', 'table_view',
   'text_increase', 'thumb_down', 'thumb_up', 'translate', 'tune', 'visibility', 'visibility_off',
   'volunteer_activism', 'warning', 'wifi', 'wifi_off', 'send', 'radio_button_checked', 'sync_problem', 'pause_circle', 'cancel',
-  'dark_mode', 'accessibility_new', 'light_mode', 'brightness_auto', 'remove', 'open_in_new', 'repeat',
+  'dark_mode', 'accessibility_new', 'light_mode', 'brightness_auto', 'smart_toy', 'remove', 'open_in_new', 'repeat',
 ]
 
 const require = createRequire(import.meta.url)

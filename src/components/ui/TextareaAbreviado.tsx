@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TextareaAbreviado.tsx — Área de texto con soporte de abreviaturas (RF-06 · CU-07): "pa " → "presión arterial ".
  *  - Al escribir un espacio o signo de puntuación tras la sigla, esta se expande sola.
@@ -38,14 +40,14 @@ export function TextareaAbreviado({ value, onValueChange, hint, botonProcesar = 
       onChange={onChange}
       abreviaturas
       procesarAbreviaturas={botonProcesar}
-      hint={hint ?? 'Puedes usar abreviaturas: se completan solas (toca ? para ver la lista).'}
+      hint={tr(hint ?? 'Puedes usar abreviaturas: se completan solas (toca ? para ver la lista).')}
       help={
         <span className="block">
-          <span className="block font-semibold">Abreviaturas disponibles</span>
+          <span className="block font-semibold"><Texto>{"Abreviaturas disponibles"}</Texto></span>
           <span className="mt-1 block columns-2 gap-x-3">
             {catalogo.map((a) => (
               <span key={a.sigla} className="block break-inside-avoid py-0.5">
-                <b>{a.sigla}</b> → {a.expansion}
+                <b>{tr(a.sigla)}</b> → {tr(a.expansion)}
               </span>
             ))}
           </span>

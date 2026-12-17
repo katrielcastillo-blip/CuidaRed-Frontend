@@ -9,9 +9,17 @@ export type OperacionVisita = {
   base_actualizado_en: string
 }
 
-/** `motivo`: código del rechazo (el del servidor o `SIN_ACCESO` / `ACCOUNT_DISABLED` cuando se rechaza la cuenta entera). */
+/** Código de rechazo conservado también para capturas de necesidades. */
 export type CapturaVisita = { cuentaId: string; operacion: OperacionVisita; rechazada?: true; motivo?: string }
-type Fila = CapturaVisita & { usuarioId: string }
+type OperacionNecesidad = {
+  id_cliente: string
+  entidad: 'necesidad'
+  registro_id: string
+  datos: object
+  actualizado_en: string
+} & ({ tipo: 'registrar'; base_actualizado_en?: never } | { tipo: 'cambiar_estado'; base_actualizado_en: string })
+export type CapturaPersistida = { cuentaId: string; operacion: OperacionVisita | OperacionNecesidad; rechazada?: true; motivo?: string }
+type Fila = CapturaPersistida & { usuarioId: string }
 const almacen = 'capturas'
 
 async function operar<T>(modo: IDBTransactionMode, solicitar: (store: IDBObjectStore) => IDBRequest<T>) {
@@ -32,5 +40,5 @@ async function operar<T>(modo: IDBTransactionMode, solicitar: (store: IDBObjectS
 }
 
 export const leerCapturas = (usuarioId: string) => operar<Fila[]>('readonly', (store) => store.index('porUsuario').getAll(usuarioId))
-export const guardarCaptura = (usuarioId: string, captura: CapturaVisita) => operar('readwrite', (store) => store.put({ ...captura, usuarioId }))
+export const guardarCaptura = (usuarioId: string, captura: CapturaPersistida) => operar('readwrite', (store) => store.put({ ...captura, usuarioId }))
 export const eliminarCaptura = (usuarioId: string, id: string) => operar('readwrite', (store) => store.delete([usuarioId, id]))

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * NecesidadCard.tsx — Tarjeta de necesidad: fecha y hora, categoría, necesidad del catálogo, cantidad, prioridad,
  * recurrente, adulto, estado y pie "Ver más".
@@ -28,17 +29,17 @@ export function NecesidadCard({ necesidad, adulto, to }: { necesidad: Necesidad;
     <LinkCard to={to}>
       <div className="flex items-center justify-between gap-2 mb-1">
         <span className="text-xs text-muted">
-          {fechaCorta(necesidad.creadaEn)} · {hora12(necesidad.creadaEn)}
+          {tr(fechaCorta(necesidad.creadaEn))} · {tr(hora12(necesidad.creadaEn))}
         </span>
-        <Badge tone={estado.tone}>{estado.badge}</Badge>
+        <Badge tone={estado.tone}>{tr(estado.badge)}</Badge>
       </div>
       <h3 className="flex items-center gap-2 text-lg font-bold text-ink">
         <tipo.icon size={20} className="text-blue flex-none" aria-hidden />
-        {tipo.label}
+        {tr(tipo.label)}
       </h3>
-      <p className="text-xs font-semibold text-ink-2">{detalle.join(' · ')}</p>
+      <p className="text-xs font-semibold text-ink-2">{tr(detalle.join(' · '))}</p>
       <p className="text-sm text-ink-2 line-clamp-2">{necesidad.descripcion}</p>
-      {adulto && <p className="text-sm text-muted">{nombreCompleto(adulto)}</p>}
+      {adulto && <p className="text-sm text-muted">{tr(nombreCompleto(adulto))}</p>}
       {necesidad.pendienteSync && (
         <div className="mt-2">
           <SyncBadge />

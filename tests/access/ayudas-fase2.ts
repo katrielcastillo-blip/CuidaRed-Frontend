@@ -269,6 +269,14 @@ export async function simular(page: Page, opciones: OpcionesSimulacion = {}) {
       const catalogo = ruta.replace('/catalogos/', '')
       if (catalogo === 'categorias-cuenta') await ok(CATEGORIAS.filter((c) => c.tipo === url.searchParams.get('tipo')))
       else if (catalogo === 'provincias') await ok(PROVINCIAS)
+      else if (catalogo === 'parentescos') await ok(['Hijo/a', 'Esposo/a', 'Hermano/a', 'Nieto/a', 'Sobrino/a', 'Otro familiar', 'Vecino/a', 'Amigo/a', 'Otro'].map((nombre, i) => ({ codigo: `parentesco_${i}`, nombre })))
+      else if (catalogo === 'unidades') await ok([{ codigo: 'unidades', nombre: 'unidades' }, { codigo: 'tabletas', nombre: 'tabletas' }, { codigo: 'ml', nombre: 'mililitros' }])
+      else if (catalogo === 'condiciones-generales') await ok([
+        { codigo: 'cronica', nombre: 'Enfermedad crónica' }, { codigo: 'movilidad', nombre: 'Movilidad reducida' },
+        { codigo: 'cognitivo', nombre: 'Deterioro de memoria' }, { codigo: 'sensorial', nombre: 'Dificultad visual o auditiva' },
+        { codigo: 'vive_solo', nombre: 'Vive solo/a' }, { codigo: 'sin_ingresos', nombre: 'Sin ingresos fijos' },
+        { codigo: 'vivienda', nombre: 'Vivienda precaria' }, { codigo: 'aislamiento', nombre: 'Aislamiento social' },
+      ])
       else if (catalogo === 'municipios') {
         const datos = MUNICIPIOS.filter((m) => m.provincia_cod === url.searchParams.get('provincia_cod'))
         await route.fulfill({ json: { data: datos, meta: { page: 1, limit: 100, total: datos.length, totalPages: datos.length ? 1 : 0 } } })
@@ -427,11 +435,17 @@ export async function iniciarSesion(page: Page, correo: string) {
   await page.getByLabel(/^Correo electrónico/).fill(correo)
   await page.getByLabel(/^Contraseña/).fill(CLAVE)
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Mi cuenta', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Mi cuenta', exact: true }).or(page.getByRole('dialog', { name: 'Invitación a una cuenta', exact: true })).first()).toBeVisible()
 }
 
 export async function iniciarSesionEnMiCuenta(page: Page, correo: string) {
   await iniciarSesion(page, correo)
+  const invitacion = page.getByRole('dialog', { name: 'Invitación a una cuenta', exact: true })
+  if (await invitacion.isVisible()) await invitacion.getByRole('button', { name: 'Cerrar invitación', exact: true }).click()
   await page.getByRole('link', { name: 'Mi cuenta', exact: true }).click()
+  // Un perfil puede ser el primer lugar donde se monta la invitación (cuentas de fixtures sin ruta operativa).
+  if (await invitacion.isVisible()) await invitacion.getByRole('button', { name: 'Cerrar invitación', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Mis cuentas' })).toBeVisible()
+  const resumen = page.getByText('Suscripción y acceso', { exact: true })
+  if (await resumen.count()) await resumen.click()
 }

@@ -123,6 +123,8 @@ test('CU-N25 · El administrador invita a un voluntario y reenvía la invitació
   await expect(hoja.getByRole('alert')).toHaveText('Hiciste demasiadas invitaciones seguidas. Espera unos minutos e intenta de nuevo.')
   await expect(page.locator('body')).not.toContainText('mensaje_privado')
 
+  await page.clock.install()
+  await page.clock.fastForward(61_000)
   // 4. Segundo intento: el servidor acepta el reenvío y la pantalla vuelve a la lista con la confirmación.
   await hoja.getByRole('button', { name: 'Reenviar código', exact: true }).click()
   await expect(hoja).toHaveCount(0)
@@ -471,7 +473,7 @@ test('CU-N30 · Ayuda y accesibilidad: elegir el texto más grande, ver Adultos 
     return menu
   }
   const menu = await abrirAyuda()
-  for (const titulo of ['Aprende a usar CuidaRed', 'Preguntas frecuentes', 'Cambiar idioma', 'Contactar soporte', 'Modo claro u oscuro', 'Accesibilidad']) {
+  for (const titulo of ['Aprende a usar CuidaRed', 'Cambiar idioma', 'Contactar soporte', 'Modo claro u oscuro', 'Accesibilidad']) {
     await expect(menu.getByRole('link', { name: titulo })).toBeVisible()
   }
   await menu.getByRole('link', { name: 'Accesibilidad' }).click()
@@ -501,7 +503,8 @@ test('CU-N30 · Ayuda y accesibilidad: elegir el texto más grande, ver Adultos 
 
   // 4. Desde Ayuda, Preguntas frecuentes: el acordeón se abre y también cabe sin desplazamiento.
   const menuDeNuevo = await abrirAyuda()
-  await menuDeNuevo.getByRole('link', { name: 'Preguntas frecuentes' }).click()
+  await menuDeNuevo.getByRole('link', { name: 'Aprende a usar CuidaRed' }).click()
+  await page.getByRole('link', { name: /Preguntas frecuentes/ }).click()
   await expect(page).toHaveURL(`${ruta}/preguntas`)
   await expect(page.getByRole('banner').getByRole('heading', { level: 1, name: 'Preguntas frecuentes' })).toBeVisible()
   const pregunta = page.getByRole('button', { name: /No veo a una persona/ })

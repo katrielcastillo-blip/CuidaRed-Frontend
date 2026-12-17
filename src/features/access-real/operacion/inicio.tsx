@@ -1,3 +1,7 @@
+import { formatoFecha } from '@/i18n/formatos'
+import { idiomaActual } from '@/i18n/preferencias'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * inicio.tsx — Pantalla Inicio del modo conectado (Figma «Inicio»): saludo, aviso de prueba o de cuenta sin acceso y
  * panel de gestión del Administrador y del Coordinador (Figma «Inicio v3»: termina en las alertas o los pendientes).
@@ -29,7 +33,8 @@ const mayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice
 
 /** «Domingo 22 de noviembre» en hora dominicana. */
 function fechaDeHoy() {
-  const partes = Object.fromEntries(new Intl.DateTimeFormat('es-DO', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA })
+  if (idiomaActual() === 'en') return formatoFecha({ weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA }).format(new Date())
+  const partes = Object.fromEntries(formatoFecha({ weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONA })
     .formatToParts(new Date()).map(({ type, value }) => [type, value]))
   return mayuscula(`${partes.weekday} ${partes.day} de ${partes.month}`)
 }
@@ -42,7 +47,7 @@ function hace(iso: string) {
   const horas = Math.floor(minutos / 60)
   if (horas < 24) return `Hace ${horas} h`
   const dias = Math.floor(horas / 24)
-  return `Hace ${dias} ${dias === 1 ? 'día' : 'días'}`
+  return `Hace ${dias} ${tr(dias === 1 ? 'día' : 'días')}`
 }
 
 /** «14:00» → { hora: '2:00', sufijo: 'p. m.' } (bloque de hora de la lista de eventos). */
@@ -60,8 +65,8 @@ function Saludo({ nombreUsuario }: { nombreUsuario: string }) {
   // En móvil el saludo continúa el degradado de la barra superior hasta los bordes de la pantalla (pseudoelemento absoluto,
   // así el contenido no se sale de su contenedor); desde tablet es un encabezado de contenido sin fondo.
   return <div className="relative isolate pb-7 pt-3 text-white before:absolute before:bottom-0 before:left-[calc(var(--gutter)*-1)] before:right-[calc(var(--gutter)*-1)] before:top-[-20px] before:-z-10 before:rounded-b-[32px] before:bg-[linear-gradient(180deg,#0c3b6e_0%,#1e5ca0_68%,#14a085_100%)] sm:before:top-[-24px] md:pb-0 md:pt-0 md:text-ink md:before:hidden">
-    <h2 className="text-pantalla wrap-anywhere">{primero ? `Hola, ${primero}` : 'Hola'}</h2>
-    <p className="text-cuerpo text-white md:text-muted">{fechaDeHoy()}</p>
+    <h2 className="text-pantalla wrap-anywhere">{tr(primero ? `Hola, ${primero}` : 'Hola')}</h2>
+    <p className="text-cuerpo text-white md:text-muted">{tr(fechaDeHoy())}</p>
   </div>
 }
 
@@ -77,13 +82,13 @@ function AvisoSuscripcion({ cuenta, token, raiz }: { cuenta: CuentaMe; token: st
     obtenerSuscripcion(token, cuenta.cuenta_id).then((datos) => vigente && setSuscripcion(datos), () => {})
     return () => { vigente = false }
   }, [enPrueba, token, cuenta.cuenta_id])
-  const verPlanes = puedeConsultarSuscripcion(cuenta) && <Link to={`${raiz}/suscripcion`} className={cn(ENLACE_TEXTO, 'flex-none')}>Ver planes</Link>
+  const verPlanes = puedeConsultarSuscripcion(cuenta) && <Link to={`${raiz}/suscripcion`} className={cn(ENLACE_TEXTO, 'flex-none')}><Texto>{"Ver planes"}</Texto></Link>
 
   if (cuenta.acceso_operativo === false || cuenta.estado_suscripcion === 'vencida') {
     return <Aviso tipo="advertencia">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="min-w-0">Esta cuenta no tiene acceso operativo. Puedes consultar sus datos y acceder a la suscripción según tu rol.</p>
-        {verPlanes}
+        <p className="min-w-0"><Texto>{"Esta cuenta no tiene acceso operativo. Puedes consultar sus datos y acceder a la suscripción según tu rol."}</Texto></p>
+        {tr(verPlanes)}
       </div>
     </Aviso>
   }
@@ -94,14 +99,14 @@ function AvisoSuscripcion({ cuenta, token, raiz }: { cuenta: CuentaMe; token: st
   const titulo = dias === undefined ? 'Estás en prueba gratuita'
     : dias <= 0 ? 'Tu prueba termina hoy'
       : `Te quedan ${dias} ${dias === 1 ? 'día' : 'días'} de prueba`
-  const termina = fin ? `Termina el ${new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', timeZone: ZONA }).format(fin)}` : undefined
+  const termina = fin ? `Termina el ${formatoFecha({ day: 'numeric', month: 'long', timeZone: ZONA }).format(fin)}` : undefined
   return <div role="status" className={cn(TARJETA, 'flex items-center gap-3 p-4')}>
     <span className="flex-none text-blue-principal" aria-hidden><Icono nombre="info" /></span>
     <div className="min-w-0 flex-1">
-      <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{titulo}</p>
-      {termina && <p className="text-ayuda text-muted">{termina}</p>}
+      <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(titulo)}</p>
+      {termina && <p className="text-ayuda text-muted">{tr(termina)}</p>}
     </div>
-    {verPlanes}
+    {tr(verPlanes)}
   </div>
 }
 
@@ -110,22 +115,22 @@ function AvisoSuscripcion({ cuenta, token, raiz }: { cuenta: CuentaMe; token: st
 function Bloque({ id, titulo, enlace, children }: { id: string; titulo: string; enlace?: { to: string; texto: string }; children: ReactNode }) {
   return <section aria-labelledby={id} className="grid min-w-0 content-start gap-3">
     <div className="flex min-h-12 items-center justify-between gap-3">
-      <h2 id={id} className="text-seccion text-ink">{titulo}</h2>
-      {enlace && <Link to={enlace.to} className={ENLACE_TEXTO}>{enlace.texto}</Link>}
+      <h2 id={id} className="text-seccion text-ink">{tr(titulo)}</h2>
+      {enlace && <Link to={enlace.to} className={ENLACE_TEXTO}>{tr(enlace.texto)}</Link>}
     </div>
-    {children}
+    {tr(children)}
   </section>
 }
 
 function Cuenta({ valor, unidad }: { valor: number; unidad: string }) {
   return <span className="grid h-8 min-w-8 flex-none place-items-center rounded-full bg-bg px-2 text-cuerpo font-semibold text-ink">
-    {valor}<span className="sr-only"> {unidad}</span>
+    {tr(valor)}<span className="sr-only"> {tr(unidad)}</span>
   </span>
 }
 
 function Pendiente({ icono, titulo, descripcion, valor, unidad, to }: { icono: Parameters<typeof FilaLista>[0]['icono']; titulo: string; descripcion: string; valor: number; unidad: string; to: string }) {
   return <li className="py-1">
-    <FilaLista icono={icono} titulo={titulo} descripcion={descripcion} to={to}
+    <FilaLista icono={icono} titulo={tr(titulo)} descripcion={descripcion} to={to}
       derecha={<><Cuenta valor={valor} unidad={unidad} /><Icono nombre="chevron_right" className="flex-none text-muted" /></>} />
   </li>
 }
@@ -144,15 +149,15 @@ interface AlertaFila {
 interface CasoPrioritario { alertas: AlertaFila[] }
 
 function ListaAlertas({ alertas, raiz }: { alertas: AlertaFila[]; raiz: string }) {
-  if (alertas.length === 0) return <EmptyState icono="check_circle" title="Sin alertas por atender" text="Cuando haya una alerta pendiente aparecerá aquí." />
+  if (alertas.length === 0) return <EmptyState icono="check_circle" title={tr("Sin alertas por atender")} text="Cuando haya una alerta pendiente aparecerá aquí." />
   return <ul className={LISTA}>
     {alertas.map((alerta) => <li key={alerta.alerta_envejeciente_id}>
       <Link to={`${raiz}/alertas?alerta=${alerta.alerta_envejeciente_id}`} className="flex min-h-14 items-center gap-3 py-3">
         <Icono nombre="warning" tamano={20} className="flex-none text-danger" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{alerta.nombres} {alerta.apellidos}</span>
-          <span className="text-ayuda text-muted wrap-anywhere">{alerta.descripcion || alerta.tipo.nombre}</span>
-          <span className="text-ayuda text-muted">{hace(alerta.fecha_alerta)} · Prioridad {alerta.prioridad.nombre.toLowerCase()}</span>
+          <span className="text-ayuda text-muted wrap-anywhere">{alerta.descripcion || tr(alerta.tipo.nombre)}</span>
+          <span className="text-ayuda text-muted">{tr(hace(alerta.fecha_alerta))}<Texto>{" · Prioridad "}</Texto>{tr(alerta.prioridad.nombre.toLowerCase())}</span>
         </span>
         <Icono nombre="chevron_right" className="flex-none text-muted" />
       </Link>
@@ -185,7 +190,7 @@ interface Evento { clave: string; tipo: 'Visita' | 'Tarea'; titulo: string; deta
 const ESTADO_EVENTO: Record<string, string> = { programada: 'Programada', en_curso: 'En curso', pendiente: 'Pendiente', en_progreso: 'En curso' }
 
 function ListaEventos({ eventos, hoy }: { eventos: Evento[]; hoy: string }) {
-  if (eventos.length === 0) return <EmptyState icono="event" title="Sin eventos próximos" text="Las visitas y tareas de hoy y de mañana aparecerán aquí." />
+  if (eventos.length === 0) return <EmptyState icono="event" title={tr("Sin eventos próximos")} text="Las visitas y tareas de hoy y de mañana aparecerán aquí." />
   return <ul className={LISTA}>
     {eventos.map((evento) => {
       const hora = evento.hora ? partesHora(evento.hora) : undefined
@@ -194,12 +199,12 @@ function ListaEventos({ eventos, hoy }: { eventos: Evento[]; hoy: string }) {
         <Link to={evento.to} className="flex min-h-14 items-center gap-3 py-3">
           <span className={cn('grid size-14 flex-none place-content-center rounded-md text-center text-ayuda font-semibold leading-tight',
             !esHoy ? 'bg-surface-2 text-ink-2' : evento.tipo === 'Visita' ? 'bg-blue-100 text-blue-principal' : 'bg-warning-100 text-ink')}>
-            {hora ? <><span className="text-tarjeta">{hora.hora}</span><span>{hora.sufijo}</span></> : <span>Sin hora</span>}
+            {hora ? <><span className="text-tarjeta">{tr(hora.hora)}</span><span>{tr(hora.sufijo)}</span></> : <span><Texto>{"Sin hora"}</Texto></span>}
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{evento.tipo} · {evento.titulo}</span>
-            <span className="text-ayuda text-muted wrap-anywhere">{evento.detalle}</span>
-            <span className="text-ayuda text-ink-2">{esHoy ? '' : 'Mañana · '}{evento.estado}</span>
+            <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(evento.tipo)} · {tr(evento.titulo)}</span>
+            <span className="text-ayuda text-muted wrap-anywhere">{tr(evento.detalle)}</span>
+            <span className="text-ayuda text-ink-2">{tr(esHoy ? '' : 'Mañana · ')}{tr(evento.estado)}</span>
           </span>
           <Icono nombre="chevron_right" className="flex-none text-muted" />
         </Link>
@@ -224,14 +229,14 @@ function Monitoreo({ casos, raiz, sinPersonal }: { casos: CasoResumen[]; raiz: s
               <span className={cn('block h-full rounded-pill', s.vencido ? 'bg-danger' : proporcion >= 0.7 ? 'bg-warning' : 'bg-teal')} style={{ width: `${Math.max(4, proporcion * 100)}%` }} />
             </span>
             <span className={cn('text-ayuda wrap-anywhere', s.vencido ? 'font-semibold text-danger' : 'text-ink-2')}>
-              {s.vencido ? `${dias} · superó el umbral` : `${s.dias_sin_visita} de ${s.umbral_dias} días`}
+              {tr(s.vencido ? `${dias} · superó el umbral` : `${s.dias_sin_visita} de ${s.umbral_dias} días`)}
             </span>
           </span>
           <Icono nombre="chevron_right" className="flex-none text-muted" />
         </Link>
       </li>
     })}
-    {sinPersonal > 0 && <Pendiente icono="warning" titulo={`${sinPersonal} ${sinPersonal === 1 ? 'adulto sin personal asignado' : 'adultos sin personal asignado'}`}
+    {sinPersonal > 0 && <Pendiente icono="warning" titulo={tr(`${sinPersonal} ${sinPersonal === 1 ? 'adulto sin personal asignado' : 'adultos sin personal asignado'}`)}
       descripcion="No tienen cuidador ni voluntario" valor={sinPersonal} unidad="sin personal" to={`${raiz}/resumen`} />}
   </ul>
 }
@@ -295,11 +300,11 @@ function PanelGestion({ base, token, cuenta, raiz, visible, revision }: { base: 
 
   if (!algunaActiva) return null
   const kpis = <>
-    {alertasAbiertas !== undefined && <TarjetaKpi variante="panel" tono="rojo" icono="notifications_active" valor={alertasAbiertas} etiqueta="Alertas abiertas" to={`${raiz}/alertas`} />}
-    {adultos.datos && <TarjetaKpi variante="panel" tono="azul" icono="elderly" valor={adultos.datos.meta.total} etiqueta="Adultos activos" to={`${raiz}/envejecientes`} />}
-    {necesidades.datos && <TarjetaKpi variante="panel" tono="ambar" icono="volunteer_activism" valor={necesidades.datos.meta.total} etiqueta="Necesidades" detalle="Activas" to={`${raiz}/necesidades`} />}
+    {alertasAbiertas !== undefined && <TarjetaKpi variante="panel" tono="rojo" icono="notifications_active" valor={alertasAbiertas} etiqueta={tr("Alertas abiertas")} to={`${raiz}/alertas`} />}
+    {adultos.datos && <TarjetaKpi variante="panel" tono="azul" icono="elderly" valor={adultos.datos.meta.total} etiqueta={tr("Adultos activos")} to={`${raiz}/envejecientes`} />}
+    {necesidades.datos && <TarjetaKpi variante="panel" tono="ambar" icono="volunteer_activism" valor={necesidades.datos.meta.total} etiqueta={tr("Necesidades")} detalle="Activas" to={`${raiz}/necesidades`} />}
     {visitasDelDia && <TarjetaKpi variante="panel" tono="verde" icono="calendar_month" valor={visitasDelDia.length === 0 ? 0 : `${visitasHechas}/${visitasDelDia.length}`}
-      etiqueta="Visitas de hoy" detalle={visitasDelDia.length === 0 ? 'Ninguna programada' : `${visitasHechas} ${visitasHechas === 1 ? "completada" : "completadas"} de ${visitasDelDia.length}`} to={`${raiz}/visitas`} />}
+      etiqueta={tr("Visitas de hoy")} detalle={visitasDelDia.length === 0 ? 'Ninguna programada' : `${visitasHechas} ${visitasHechas === 1 ? "completada" : "completadas"} de ${visitasDelDia.length}`} to={`${raiz}/visitas`} />}
   </>
   const hayKpis = alertasAbiertas !== undefined || !!adultos.datos || !!necesidades.datos || !!visitasDelDia
   const conAlertas = tiene('alertas') && (urgentes.datos || activas.datos)
@@ -307,50 +312,50 @@ function PanelGestion({ base, token, cuenta, raiz, visible, revision }: { base: 
 
   return <>
     {!enLinea && <Aviso tipo="advertencia" icono="wifi_off">
-      {hayDatos ? 'Sin conexión. Se muestran los últimos datos consultados.' : 'Sin conexión. El resumen se mostrará cuando vuelva Internet.'}
+      {tr(hayDatos ? 'Sin conexión. Se muestran los últimos datos consultados.' : 'Sin conexión. El resumen se mostrará cuando vuelva Internet.')}
     </Aviso>}
     {enLinea && !hayDatos && fallidas.length > 0 && <Aviso tipo="advertencia">
-      <p>No se pudo consultar el resumen. Comprueba tu conexión.</p>
-      <Button variant="ghost" className="-ms-4" onClick={() => fallidas.forEach((consulta) => consulta.reintentar())}>Reintentar</Button>
+      <p><Texto>{"No se pudo consultar el resumen. Comprueba tu conexión."}</Texto></p>
+      <Button variant="ghost" className="-ms-4" onClick={() => fallidas.forEach((consulta) => consulta.reintentar())}><Texto>{"Reintentar"}</Texto></Button>
     </Aviso>}
-    {enLinea && !hayDatos && fallidas.length === 0 && <p role="status" className="text-ayuda text-muted">Consultando el resumen…</p>}
+    {enLinea && !hayDatos && fallidas.length === 0 && <p role="status" className="text-ayuda text-muted"><Texto>{"Consultando el resumen…"}</Texto></p>}
 
-    {hayKpis && <Bloque id="inicio-resumen" titulo="Resumen de hoy">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{kpis}</div>
+    {hayKpis && <Bloque id="inicio-resumen" titulo={tr("Resumen de hoy")}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tr(kpis)}</div>
     </Bloque>}
 
     {!coordinador && <div className="grid items-start gap-5 lg:grid-cols-2">
-      {otrosPendientes && <Bloque id="inicio-pendientes" titulo="Otros pendientes">
+      {otrosPendientes && <Bloque id="inicio-pendientes" titulo={tr("Otros pendientes")}>
         <ul className={LISTA}>
-          {sinVisita !== undefined && <Pendiente icono="schedule" titulo="Adultos sin visita reciente"
+          {sinVisita !== undefined && <Pendiente icono="schedule" titulo={tr("Adultos sin visita reciente")}
             descripcion={umbral ? `Más de ${umbral} días sin contacto` : 'Superaron el límite de días sin visita'} valor={sinVisita} unidad="adultos" to={`${raiz}/resumen`} />}
-          {solicitudesPendientes !== undefined && <Pendiente icono="inbox" titulo="Solicitudes de visita"
+          {solicitudesPendientes !== undefined && <Pendiente icono="inbox" titulo={tr("Solicitudes de visita")}
             descripcion={solicitudesPendientes > 0 ? 'Esperan tu revisión' : 'No hay solicitudes pendientes'} valor={solicitudesPendientes} unidad="solicitudes" to={`${raiz}/solicitudes-visita`} />}
-          {sinPersonal > 0 && <Pendiente icono="warning" titulo="Adultos sin personal asignado"
+          {sinPersonal > 0 && <Pendiente icono="warning" titulo={tr("Adultos sin personal asignado")}
             descripcion="No tienen cuidador ni voluntario" valor={sinPersonal} unidad="adultos" to={`${raiz}/resumen`} />}
         </ul>
       </Bloque>}
-      {conAlertas && urgentes.datos && <Bloque id="inicio-alertas" titulo="Alertas urgentes" enlace={{ to: `${raiz}/alertas`, texto: 'Ver todas' }}>
+      {conAlertas && urgentes.datos && <Bloque id="inicio-alertas" titulo={tr("Alertas urgentes")} enlace={{ to: `${raiz}/alertas`, texto: 'Ver todas' }}>
         <ListaAlertas alertas={alertasUrgentes} raiz={raiz} />
       </Bloque>}
     </div>}
 
     {coordinador && <>
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        {conAlertas && activas.datos && <Bloque id="inicio-alertas" titulo="Alertas activas" enlace={{ to: `${raiz}/alertas`, texto: 'Ver todas' }}>
+        {conAlertas && activas.datos && <Bloque id="inicio-alertas" titulo={tr("Alertas activas")} enlace={{ to: `${raiz}/alertas`, texto: 'Ver todas' }}>
           <ListaAlertas alertas={activas.datos.data} raiz={raiz} />
         </Bloque>}
-        {hayEventos && (visitas.datos || tareas.datos) && <Bloque id="inicio-eventos" titulo="Próximos eventos"
+        {hayEventos && (visitas.datos || tareas.datos) && <Bloque id="inicio-eventos" titulo={tr("Próximos eventos")}
           enlace={{ to: `${raiz}/${tiene('agenda') ? 'agenda' : 'visitas'}`, texto: 'Ver agenda' }}>
           <ListaEventos eventos={eventos} hoy={hoy} />
         </Bloque>}
-        {(casosMonitoreo.length > 0 || sinPersonal > 0) && <Bloque id="inicio-monitoreo" titulo="Monitoreo de visitas">
-          {umbral && <p className="-mt-2 text-ayuda text-muted">Días sin visita contra el umbral de {umbral} días.</p>}
+        {(casosMonitoreo.length > 0 || sinPersonal > 0) && <Bloque id="inicio-monitoreo" titulo={tr("Monitoreo de visitas")}>
+          {umbral && <p className="-mt-2 text-ayuda text-muted"><Texto>{"Días sin visita contra el umbral de "}</Texto>{tr(umbral)}<Texto>{" días."}</Texto></p>}
           <Monitoreo casos={casosMonitoreo} raiz={raiz} sinPersonal={sinPersonal} />
         </Bloque>}
-        {solicitudesPendientes !== undefined && <Bloque id="inicio-autorizar" titulo="Por autorizar">
+        {solicitudesPendientes !== undefined && <Bloque id="inicio-autorizar" titulo={tr("Por autorizar")}>
           <ul className={LISTA}>
-            <Pendiente icono="inbox" titulo="Solicitudes de visita" descripcion={solicitudesPendientes > 0 ? 'Esperan tu revisión' : 'No hay solicitudes pendientes'}
+            <Pendiente icono="inbox" titulo={tr("Solicitudes de visita")} descripcion={solicitudesPendientes > 0 ? 'Esperan tu revisión' : 'No hay solicitudes pendientes'}
               valor={solicitudesPendientes} unidad="solicitudes" to={`${raiz}/solicitudes-visita`} />
           </ul>
         </Bloque>}
@@ -362,12 +367,12 @@ function PanelGestion({ base, token, cuenta, raiz, visible, revision }: { base: 
 /* ───────────── Accesos rápidos ───────────── */
 
 function Accesos({ raiz, modulos }: { raiz: string; modulos: Seccion[] }) {
-  return <Bloque id="accesos-operativos" titulo="Accesos rápidos">
+  return <Bloque id="accesos-operativos" titulo={tr("Accesos rápidos")}>
     <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {modulos.map((modulo) => <li key={modulo.id} className="min-w-0">
         <Link to={`${raiz}/${modulo.id}`} className={cn(TARJETA, 'flex h-full min-h-16 items-center gap-3 p-3 hover:bg-blue-100/50')}>
           <span className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre={modulo.icono} /></span>
-          <span className="flex min-w-0 flex-1 flex-col"><strong className="text-cuerpo text-ink">{modulo.titulo}</strong><span className="text-ayuda text-muted">{modulo.descripcion}</span></span>
+          <span className="flex min-w-0 flex-1 flex-col"><strong className="text-cuerpo text-ink">{tr(modulo.titulo)}</strong><span className="text-ayuda text-muted">{modulo.descripcion}</span></span>
           <Icono nombre="chevron_right" className="flex-none text-muted" />
         </Link>
       </li>)}
@@ -377,7 +382,7 @@ function Accesos({ raiz, modulos }: { raiz: string; modulos: Seccion[] }) {
 
 /* ───────────── Inicio ───────────── */
 
-export function Inicio({ base, token, cuenta, usuarioId, raiz, visible, nombreUsuario, revision, actualizar }: {
+export function Inicio({ base, token, cuenta, usuarioId, raiz, visible, nombreUsuario, revision, actualizar, cuidadosPendientes = 0 }: {
   base: string
   token: string
   cuenta: CuentaMe
@@ -387,18 +392,22 @@ export function Inicio({ base, token, cuenta, usuarioId, raiz, visible, nombreUs
   nombreUsuario: string
   revision: number
   actualizar: () => void
+  cuidadosPendientes?: number
 }) {
   // Sin ningún módulo de panel visible (p. ej. permisos mínimos) no habría nada que mostrar: se conserva el Inicio completo.
   const panel = tienePanelGestion(cuenta) && visible.some((modulo) => MODULOS_PANEL.includes(modulo.id))
   const modulos = visible.filter((modulo) => modulo.id !== 'cuenta')
   return <>
     <Saludo nombreUsuario={nombreUsuario} />
+          {cuidadosPendientes > 0 && <Link to={`${raiz}/agenda`} className="flex min-h-14 items-center gap-3 rounded-md border border-line-soft bg-surface p-3 text-navy md:hidden">
+            <Icono nombre="checklist" /><span className="flex-1 text-sm font-semibold"><Texto>Pendientes de cuidado</Texto></span><span className="grid min-w-8 place-items-center rounded-md bg-warning-100 p-1 font-bold text-ink">{cuidadosPendientes}</span><Icono nombre="chevron_right" />
+          </Link>}
     <AvisoSuscripcion cuenta={cuenta} token={token} raiz={raiz} />
     {panel && <PanelGestion base={base} token={token} cuenta={cuenta} raiz={raiz} visible={visible} revision={revision} />}
     {!panel && visible.length > 1 && <Accesos raiz={raiz} modulos={modulos} />}
-    {!panel && puedeConsultarSuscripcion(cuenta) && <Bloque id="inicio-suscripcion" titulo="Suscripción">
+    {!panel && puedeConsultarSuscripcion(cuenta) && <Bloque id="inicio-suscripcion" titulo={tr("Suscripción")}>
       <div className={cn(TARJETA, 'px-4 py-1')}>
-        <FilaLista icono="credit_card" titulo="Ver suscripción y pagos" descripcion={suscripcionTexto(cuenta.estado_suscripcion)} to={`${raiz}/suscripcion`} />
+        <FilaLista icono="credit_card" titulo={tr("Ver suscripción y pagos")} descripcion={suscripcionTexto(cuenta.estado_suscripcion)} to={`${raiz}/suscripcion`} />
       </div>
     </Bloque>}
     {!panel && <GestionCuenta base={base} token={token} cuenta={cuenta} usuarioId={usuarioId} actualizar={actualizar} />}

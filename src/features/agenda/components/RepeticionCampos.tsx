@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RepeticionCampos.tsx — Repetición de una tarea: "No se repite / Diaria / Semanal (días)", días de la semana, fecha
  * de fin obligatoria (con un tope de MAX_OCURRENCIAS tareas) y vista previa "Se crearán N tareas: …". Cada
@@ -6,7 +8,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import type { ChangeEventHandler } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { ChoicePills, TextField } from '@/components/ui'
 import { fechasDeSerie, MAX_OCURRENCIAS, type Repeticion } from '@/domain/recurrencia'
 import type { DatosTarea } from '@/domain/api/agenda'
@@ -48,21 +50,21 @@ export function RepeticionCampos({
   return (
     <div className="flex flex-col gap-4">
       <ChoicePills<Repeticion>
-        label="Repetición"
+        label={tr("Repetición")}
         required
         id={repeticion.id}
         value={repeticion.value}
         onChange={repeticion.onChange}
         options={OPCIONES}
-        error={repeticion.error}
+        error={tr(repeticion.error)}
         help="Con una repetición se crea una tarea por cada día: cada una se inicia, se completa, se valida y se cancela por separado."
       />
 
-      {repeticion.value === 'semanal' && <DiasSemana id={diasSemana.id} value={diasSemana.value} onChange={diasSemana.onChange} error={diasSemana.error} />}
+      {repeticion.value === 'semanal' && <DiasSemana id={diasSemana.id} value={diasSemana.value} onChange={diasSemana.onChange} error={tr(diasSemana.error)} />}
 
       {seRepite && (
         <TextField
-          label="Se repite hasta"
+          label={tr("Se repite hasta")}
           type="date"
           required
           id={fechaFin.id}
@@ -71,8 +73,8 @@ export function RepeticionCampos({
           value={fechaFin.value}
           onChange={fechaFin.onChange}
           onBlur={fechaFin.onBlur}
-          error={fechaFin.error}
-          hint={`Última fecha de la repetición (inclusive). Máximo ${MAX_OCURRENCIAS} tareas.`}
+          error={tr(fechaFin.error)}
+          hint={tr(`Última fecha de la repetición (inclusive). Máximo ${MAX_OCURRENCIAS} tareas.`)}
         />
       )}
 
@@ -86,10 +88,8 @@ function DiasSemana({ id, value, onChange, error }: { id: string; value: number[
   const alternar = (d: number) => onChange(value.includes(d) ? value.filter((x) => x !== d) : [...value, d].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)))
   return (
     <fieldset id={id} className="flex flex-col gap-2 min-w-0 border-0 p-0 m-0" aria-describedby={error ? `${id}-err` : undefined}>
-      <legend className="text-base font-semibold text-ink mb-2">
-        Días de la semana
-        <span aria-hidden> *</span>
-        <span className="sr-only"> (obligatorio)</span>
+      <legend className="text-base font-semibold text-ink mb-2"><Texto>{"Días de la semana"}</Texto><span aria-hidden> *</span>
+        <span className="sr-only"><Texto>{" (obligatorio)"}</Texto></span>
       </legend>
       <div className="grid grid-cols-4 gap-2 min-[480px]:grid-cols-7">
         {DIAS_SEMANA.map((d) => {
@@ -104,16 +104,16 @@ function DiasSemana({ id, value, onChange, error }: { id: string; value: number[
                 error && !on && 'border-danger',
               )}
             >
-              <input type="checkbox" className="sr-only" checked={on} onChange={() => alternar(d.value)} aria-label={d.largo} />
+              <input type="checkbox" className="sr-only" checked={on} onChange={() => alternar(d.value)} aria-label={tr(d.largo)} />
               {on && <Check size={14} strokeWidth={3} aria-hidden />}
-              <span aria-hidden>{d.label}</span>
+              <span aria-hidden>{tr(d.label)}</span>
             </label>
           )
         })}
       </div>
       {error && (
         <p className="text-danger text-sm" role="alert" id={`${id}-err`}>
-          {error}
+          {tr(error)}
         </p>
       )}
     </fieldset>
@@ -128,9 +128,7 @@ export function VistaPreviaSerie({ valores, nombreCuidador }: { valores: Valores
 
   if (fechas.length === 0) {
     return seRepite ? (
-      <p className="p-3 rounded-sm bg-surface-2 text-sm text-muted" role="status">
-        Elige {valores.repeticion === 'semanal' ? 'los días y ' : ''}la fecha de fin para ver cuántas tareas se crearán.
-      </p>
+      <p className="p-3 rounded-sm bg-surface-2 text-sm text-muted" role="status"><Texto>{"Elige "}</Texto>{tr(valores.repeticion === 'semanal' ? 'los días y ' : '')}<Texto>{"la fecha de fin para ver cuántas tareas se crearán."}</Texto></p>
     ) : null
   }
 
@@ -144,21 +142,19 @@ export function VistaPreviaSerie({ valores, nombreCuidador }: { valores: Valores
   return (
     <div className={cn('flex flex-col gap-2 p-3 rounded-sm border text-sm text-ink', excede ? 'bg-danger-100 border-danger' : 'bg-blue-100 border-blue')} role="status">
       <p className="font-semibold">
-        {excede
+        {tr(excede
           ? `Esta repetición crearía ${n} tareas y el máximo es ${MAX_OCURRENCIAS}. Acorta la fecha de fin.`
-          : `${fechas.length === 1 ? 'Se creará 1 tarea' : `Se crearán ${n} tareas`}${hora}: ${resumen}`}
+          : `${fechas.length === 1 ? 'Se creará 1 tarea' : `Se crearán ${n} tareas`}${hora}: ${resumen}`)}
       </p>
       {seRepite && !excede && (
-        <p className="text-ink-2">
-          Cada ocurrencia es una tarea individual{nombreCuidador ? ` y se asigna a ${nombreCuidador}` : ''}: se inicia, se completa y se cancela por separado.
-        </p>
+        <p className="text-ink-2"><Texto>{"Cada ocurrencia es una tarea individual"}</Texto>{tr(nombreCuidador ? ` y se asigna a ${nombreCuidador}` : '')}<Texto>{": se inicia, se completa y se cancela por separado."}</Texto></p>
       )}
       {fechas.length > 4 && !excede && (
         <details className="group">
-          <summary className="inline-flex items-center min-h-12 font-semibold text-navy cursor-pointer underline underline-offset-2">Ver todas las fechas</summary>
+          <summary className="inline-flex items-center min-h-12 font-semibold text-navy cursor-pointer underline underline-offset-2"><Texto>{"Ver todas las fechas"}</Texto></summary>
           <ol className="grid grid-cols-2 gap-x-3 gap-y-1 m-0 pl-5 pb-1 text-ink-2 min-[480px]:grid-cols-3">
             {fechas.map((f) => (
-              <li key={f}>{fechaDiaCorta(f)}</li>
+              <li key={f}>{tr(fechaDiaCorta(f))}</li>
             ))}
           </ol>
         </details>

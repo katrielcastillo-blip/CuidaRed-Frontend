@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Legal.tsx — "/terminos" y "/privacidad": Términos y Condiciones y Política de Privacidad con índice de anclas.
  * Módulo: auth (SRS §8.2.2.3.1–8.2.2.3.5 · §15 · §17.3 · §18.3 "enlaces a los avisos legales" · §18.6).
@@ -19,10 +21,10 @@ function Rico({ texto }: { texto: string }) {
       {partes.map((p, i) =>
         i % 2 === 1 ? (
           <strong key={i} className="font-semibold text-ink">
-            {p}
+            {tr(p)}
           </strong>
         ) : (
-          <Fragment key={i}>{p}</Fragment>
+          <Fragment key={i}>{tr(p)}</Fragment>
         ),
       )}
     </>
@@ -53,7 +55,7 @@ function BloqueLegal({ b }: { b: Bloque }) {
     const textos = Array.isArray(b.texto) ? b.texto : [b.texto]
     return (
       <div className="flex flex-col gap-1 border-l-[3px] border-blue-100 pl-3.5">
-        <h3 className="text-cuerpo font-semibold text-navy">{b.sub}</h3>
+        <h3 className="text-cuerpo font-semibold text-navy">{tr(b.sub)}</h3>
         {textos.map((t) => (
           <p key={t} className="text-pretty">
             <Rico texto={t} />
@@ -78,10 +80,10 @@ function BloqueLegal({ b }: { b: Bloque }) {
         <thead className="hidden bg-blue-100 text-navy md:table-header-group">
           <tr>
             <th scope="col" className="w-[30%] px-4 py-2.5 font-semibold">
-              {cabecera[0]}
+              {tr(cabecera[0])}
             </th>
             <th scope="col" className="px-4 py-2.5 font-semibold">
-              {cabecera[1]}
+              {tr(cabecera[1])}
             </th>
           </tr>
         </thead>
@@ -89,7 +91,7 @@ function BloqueLegal({ b }: { b: Bloque }) {
           {filas.map(([a, c]) => (
             <tr key={a} className="flex flex-col border-t border-line-soft first:border-t-0 md:table-row md:first:border-t">
               <th scope="row" className="bg-surface px-4 pt-3 font-semibold text-navy md:bg-transparent md:py-3 md:align-top">
-                {a}
+                {tr(a)}
               </th>
               <td className="bg-surface px-4 pb-3 pt-1 md:bg-transparent md:py-3">
                 <Rico texto={c} />
@@ -120,7 +122,7 @@ function DocumentoLegal({ doc, otro }: { doc: Documento; otro: { to: string; tex
   const [indiceAbierto, setIndiceAbierto] = useState(ancho)
 
   return (
-    <AuthScreen title={doc.titulo} back gradient="registro" wide>
+    <AuthScreen title={tr(doc.titulo)} back gradient="registro" wide>
       <article id="inicio-documento" tabIndex={-1} className="mx-auto flex w-full max-w-[70ch] flex-col gap-6 text-cuerpo text-ink outline-none md:gap-8">
         <p className="text-pretty text-ink-2">
           <Rico texto={doc.resumen} />
@@ -133,16 +135,15 @@ function DocumentoLegal({ doc, otro }: { doc: Documento; otro: { to: string; tex
         >
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 font-semibold text-navy [&::-webkit-details-marker]:hidden">
             <span className="flex items-center gap-2">
-              <Icono nombre="format_list_numbered" tamano={24} /> Contenido
-            </span>
+              <Icono nombre="format_list_numbered" tamano={24} /><Texto>{" Contenido"}</Texto></span>
             <Icono nombre="keyboard_arrow_down" tamano={24} className="transition-transform group-open:rotate-180" />
           </summary>
-          <nav aria-label={`Índice de ${doc.titulo}`} className="border-t border-line-soft px-2 py-2">
+          <nav aria-label={tr(`Índice de ${doc.titulo}`)} className="border-t border-line-soft px-2 py-2">
             <ol className="grid md:grid-cols-2 md:gap-x-4">
               {doc.secciones.map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} onClick={(e) => saltar(e, s.id)} className="flex min-h-12 items-center rounded-sm px-2 text-cuerpo text-ink-2 hover:bg-blue-100 hover:text-navy">
-                    {s.titulo}
+                    {tr(s.titulo)}
                   </a>
                 </li>
               ))}
@@ -155,7 +156,7 @@ function DocumentoLegal({ doc, otro }: { doc: Documento; otro: { to: string; tex
         {doc.secciones.map((s) => (
           <section key={s.id} id={s.id} tabIndex={-1} aria-labelledby={`${s.id}-t`} className="flex scroll-mt-4 flex-col gap-3 outline-none">
             <h2 id={`${s.id}-t`} className="text-seccion font-bold text-navy">
-              {s.titulo}
+              {tr(s.titulo)}
             </h2>
             {s.bloques.map((b, i) => (
               <BloqueLegal key={i} b={b} />
@@ -172,18 +173,14 @@ function DocumentoLegal({ doc, otro }: { doc: Documento; otro: { to: string; tex
 function Pie({ otro, actualizado }: { otro: { to: string; texto: string }; actualizado: ReactNode }) {
   return (
     <footer className="flex flex-col items-center gap-1 border-t border-line-soft pt-5 text-center">
-      <a href="#inicio-documento" onClick={(e) => saltar(e, 'inicio-documento')} className={ENLACE_PIE}>
-        Volver arriba
-      </a>
+      <a href="#inicio-documento" onClick={(e) => saltar(e, 'inicio-documento')} className={ENLACE_PIE}><Texto>{"Volver arriba"}</Texto></a>
       <Link to={otro.to} className={ENLACE_PIE}>
-        {otro.texto}
+        {tr(otro.texto)}
       </Link>
-      <ButtonLink to="/" variant="outline" className="mt-3">
-        Ir a la portada
-      </ButtonLink>
-      <p className="mt-3 text-ayuda text-muted">{actualizado}</p>
+      <ButtonLink to="/" variant="outline" className="mt-3"><Texto>{"Ir a la portada"}</Texto></ButtonLink>
+      <p className="mt-3 text-ayuda text-muted">{tr(actualizado)}</p>
       <p className="text-ayuda text-muted">
-        {PRODUCTO.copyright} Proyecto académico del {PRODUCTO.institucion}.
+        {tr(PRODUCTO.copyright)}<Texto>{" Proyecto académico del "}</Texto>{tr(PRODUCTO.institucion)}.
       </p>
     </footer>
   )

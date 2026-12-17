@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AgendaPage.tsx — Agenda de cuidado (tabla Tarea_agenda) por día: tareas de la cuenta activa visibles según rol y
  * alcance (tareasVisibles), navegación día a día (anterior · siguiente · hoy · fecha), filtros por cuidador, adulto
@@ -10,7 +12,7 @@
  */
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, FilterX, WifiOff } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, FilterX, WifiOff } from '@/components/icons'
 import { Button, ButtonLink, EmptyState, Segmented, SelectField, TextField } from '@/components/ui'
 import { nombreCompleto } from '@/domain/auth'
 import { useEnLinea } from '@/domain/conectividad'
@@ -130,24 +132,16 @@ export default function AgendaPage() {
     return (
       <>
         {t.estado === 'pendiente' && (
-          <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => cambiar(t, 'en_curso')}>
-            Iniciar
-          </Button>
+          <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => cambiar(t, 'en_curso')}><Texto>{"Iniciar"}</Texto></Button>
         )}
         {!faltaEvidencia && (
-          <Button size="sm" disabled={!enLinea} onClick={() => cambiar(t, 'completada')}>
-            Completar
-          </Button>
+          <Button size="sm" disabled={!enLinea} onClick={() => cambiar(t, 'completada')}><Texto>{"Completar"}</Texto></Button>
         )}
         {faltaEvidencia && sit !== 'pendiente' && (
-          <ButtonLink to={`${detalle}#evidencias`} variant="light" size="sm">
-            Adjuntar evidencia
-          </ButtonLink>
+          <ButtonLink to={`${detalle}#evidencias`} variant="light" size="sm"><Texto>{"Adjuntar evidencia"}</Texto></ButtonLink>
         )}
         {faltaEvidencia && sit === 'pendiente' && (
-          <ButtonLink to={`${detalle}#evidencias`} variant="light" size="sm">
-            Ver evidencia
-          </ButtonLink>
+          <ButtonLink to={`${detalle}#evidencias`} variant="light" size="sm"><Texto>{"Ver evidencia"}</Texto></ButtonLink>
         )}
       </>
     )
@@ -170,41 +164,38 @@ export default function AgendaPage() {
 
   return (
     <Page
-      title="Agenda"
+      title={tr("Agenda")}
       wide
       actions={
         gestiona ? (
           <div className="hidden md:block">
-            <ButtonLink to={nueva} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}>
-              Nueva tarea
-            </ButtonLink>
+            <ButtonLink to={nueva} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}><Texto>{"Nueva tarea"}</Texto></ButtonLink>
           </div>
         ) : undefined
       }
     >
-      <p className="text-sm text-muted">
-        Tareas de cuidado programadas para cada adulto mayor.{' '}
-        {gestiona ? 'Asígnalas a un cuidador y revisa sus evidencias.' : 'Inicia y completa las tareas asignadas a ti y adjunta la evidencia cuando se pida.'}
+      <p className="text-sm text-muted"><Texto>{"Tareas de cuidado programadas para cada adulto mayor."}</Texto>{tr(' ')}
+        {tr(gestiona ? 'Asígnalas a un cuidador y revisa sus evidencias.' : 'Inicia y completa las tareas asignadas a ti y adjunta la evidencia cuando se pida.')}
       </p>
 
       {/* ───── Indicadores ───── */}
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" aria-label="Resumen de la agenda">
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4" aria-label={tr("Resumen de la agenda")}>
         <div className="relative col-span-2 md:col-span-1 flex flex-col gap-0.5 min-h-[96px] px-5 py-4 rounded-sm bg-teal-100 border border-[#ccdbdd]">
-          <span className="text-base font-semibold text-ink">{miCuidador ? 'Tus tareas abiertas de hoy' : 'Tareas abiertas de hoy'}</span>
-          <span className="text-4xl font-bold leading-tight text-ink">{miCuidador ? mias : abiertasHoy.length}</span>
+          <span className="text-base font-semibold text-ink">{tr(miCuidador ? 'Tus tareas abiertas de hoy' : 'Tareas abiertas de hoy')}</span>
+          <span className="text-4xl font-bold leading-tight text-ink">{tr(miCuidador ? mias : abiertasHoy.length)}</span>
           <CalendarCheck size={32} className="absolute right-4 bottom-3 text-success-700" aria-hidden />
         </div>
-        <Indicador label="Próximas" valor={proximas} />
+        <Indicador label={tr("Próximas")} valor={proximas} />
         {valida ? (
-          <Indicador label="Evidencias por validar" valor={pendientes.length} alerta={pendientes.length > 0} onClick={() => irA({ vista: 'validar' })} />
+          <Indicador label={tr("Evidencias por validar")} valor={pendientes.length} alerta={pendientes.length > 0} onClick={() => irA({ vista: 'validar' })} />
         ) : (
-          <Indicador label="Completadas" valor={completadas} />
+          <Indicador label={tr("Completadas")} valor={completadas} />
         )}
       </section>
 
       {valida && (
         <Segmented<Vista>
-          label="Vista de la agenda"
+          label={tr("Vista de la agenda")}
           value={vista}
           options={[
             { value: 'dia', label: 'Agenda por día' },
@@ -216,8 +207,7 @@ export default function AgendaPage() {
 
       {vista === 'validar' ? (
         <section className="flex flex-col gap-4" aria-labelledby="agenda-validar">
-          <h2 id="agenda-validar" className="text-xl font-bold text-ink">
-            Evidencias por validar <span className="text-base font-normal text-muted">({pendientes.length})</span>
+          <h2 id="agenda-validar" className="text-xl font-bold text-ink"><Texto>{"Evidencias por validar "}</Texto><span className="text-base font-normal text-muted">({tr(pendientes.length)})</span>
           </h2>
           {!enLinea && <SinConexion />}
           <BandejaEvidencias
@@ -237,29 +227,27 @@ export default function AgendaPage() {
           {/* ───── Día y filtros ───── */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 md:max-w-[560px]">
-              <button type="button" className={NAV} aria-label="Día anterior" onClick={() => irA({ dia: sumarDias(dia, -1) })}>
+              <button type="button" className={NAV} aria-label={tr("Día anterior")} onClick={() => irA({ dia: sumarDias(dia, -1) })}>
                 <ChevronLeft size={22} aria-hidden />
               </button>
               <div className="flex-1 min-w-0">
-                <TextField type="date" aria-label="Día de la agenda" value={dia} onChange={(e) => e.target.value && irA({ dia: e.target.value })} />
+                <TextField type="date" aria-label={tr("Día de la agenda")} value={dia} onChange={(e) => e.target.value && irA({ dia: e.target.value })} />
               </div>
-              <button type="button" className={NAV} aria-label="Día siguiente" onClick={() => irA({ dia: sumarDias(dia, 1) })}>
+              <button type="button" className={NAV} aria-label={tr("Día siguiente")} onClick={() => irA({ dia: sumarDias(dia, 1) })}>
                 <ChevronRight size={22} aria-hidden />
               </button>
             </div>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               {/* El cuidador solo ve sus propias tareas: no necesita filtrar por cuidador. */}
               {(gestiona || opcionesCuidador.length > 2) && (
-                <SelectField aria-label="Filtrar por cuidador" value={cuidadorId} onChange={(e) => setCuidadorId(e.target.value)} options={opcionesCuidador} />
+                <SelectField aria-label={tr("Filtrar por cuidador")} value={cuidadorId} onChange={(e) => setCuidadorId(e.target.value)} options={opcionesCuidador} />
               )}
-              <SelectField aria-label="Filtrar por adulto mayor" value={adultoId} onChange={(e) => setAdultoId(e.target.value)} options={opcionesAdulto} />
-              <SelectField aria-label="Filtrar por estado" value={estado} onChange={(e) => setEstado(e.target.value as FiltroEstado)} options={OPCIONES_ESTADO} />
+              <SelectField aria-label={tr("Filtrar por adulto mayor")} value={adultoId} onChange={(e) => setAdultoId(e.target.value)} options={opcionesAdulto} />
+              <SelectField aria-label={tr("Filtrar por estado")} value={estado} onChange={(e) => setEstado(e.target.value as FiltroEstado)} options={OPCIONES_ESTADO} />
             </div>
             {filtrando && (
               <div>
-                <Button variant="ghost" size="sm" onClick={limpiar} icon={<FilterX size={18} aria-hidden />}>
-                  Quitar filtros
-                </Button>
+                <Button variant="ghost" size="sm" onClick={limpiar} icon={<FilterX size={18} aria-hidden />}><Texto>{"Quitar filtros"}</Texto></Button>
               </div>
             )}
           </div>
@@ -269,53 +257,46 @@ export default function AgendaPage() {
           {/* ───── Atrasadas (solo al mirar hoy) ───── */}
           {atrasadas.length > 0 && (
             <section className="flex flex-col gap-3" aria-labelledby="agenda-atrasadas">
-              <h2 id="agenda-atrasadas" className="text-lg font-bold text-danger">
-                Atrasadas <span className="text-base font-normal text-muted">({atrasadas.length})</span>
+              <h2 id="agenda-atrasadas" className="text-lg font-bold text-danger"><Texto>{"Atrasadas "}</Texto><span className="text-base font-normal text-muted">({tr(atrasadas.length)})</span>
               </h2>
-              <div className="grid-auto items-stretch">{atrasadas.map((t) => tarjeta(t, false))}</div>
+              <div className="grid-auto items-stretch">{tr(atrasadas.map((t) => tarjeta(t, false)))}</div>
             </section>
           )}
 
           {/* ───── Tareas del día ───── */}
           <section className="flex flex-col gap-3" aria-labelledby="agenda-dia">
             <h2 id="agenda-dia" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xl font-bold text-ink">
-              <span className="first-letter:uppercase">{fechaDiaLarga(dia)}</span>
-              {['Hoy', 'Mañana', 'Ayer'].includes(etiquetaDia(dia)) && <span className="text-base font-semibold text-navy">· {etiquetaDia(dia)}</span>}
+              <span className="first-letter:uppercase">{tr(fechaDiaLarga(dia))}</span>
+              {['Hoy', 'Mañana', 'Ayer'].includes(etiquetaDia(dia)) && <span className="text-base font-semibold text-navy">· {tr(etiquetaDia(dia))}</span>}
               <span className="text-base font-normal text-muted">
-                ({delDia.length} {delDia.length === 1 ? 'tarea' : 'tareas'})
+                ({tr(delDia.length)} {tr(delDia.length === 1 ? 'tarea' : 'tareas')})
               </span>
               {dia !== hoy && (
-                <Button variant="light" size="sm" onClick={() => irA({ dia: hoy })}>
-                  Ir a hoy
-                </Button>
+                <Button variant="light" size="sm" onClick={() => irA({ dia: hoy })}><Texto>{"Ir a hoy"}</Texto></Button>
               )}
             </h2>
             {delDia.length === 0 ? (
               <EmptyState
-                title={filtrando ? 'Sin resultados para este día' : 'No hay tareas este día'}
+                title={tr(filtrando ? 'Sin resultados para este día' : 'No hay tareas este día')}
                 text={filtrando ? 'Ninguna tarea de este día coincide con los filtros. Prueba a quitarlos.' : 'Las tareas programadas para este día aparecerán aquí.'}
                 action={
                   <div className="flex flex-wrap justify-center gap-2 mt-3">
                     {diaAnterior && (
-                      <Button variant="outline" size="sm" onClick={() => irA({ dia: diaAnterior })}>
-                        Anterior con tareas: {fechaDiaCorta(diaAnterior)}
+                      <Button variant="outline" size="sm" onClick={() => irA({ dia: diaAnterior })}><Texto>{"Anterior con tareas: "}</Texto>{tr(fechaDiaCorta(diaAnterior))}
                       </Button>
                     )}
                     {diaSiguiente && (
-                      <Button variant="outline" size="sm" onClick={() => irA({ dia: diaSiguiente })}>
-                        Siguiente con tareas: {fechaDiaCorta(diaSiguiente)}
+                      <Button variant="outline" size="sm" onClick={() => irA({ dia: diaSiguiente })}><Texto>{"Siguiente con tareas: "}</Texto>{tr(fechaDiaCorta(diaSiguiente))}
                       </Button>
                     )}
                     {gestiona && !filtrando && (
-                      <ButtonLink to={nueva} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}>
-                        Nueva tarea
-                      </ButtonLink>
+                      <ButtonLink to={nueva} variant="light" size="sm" icon={<CalendarPlus size={18} aria-hidden />}><Texto>{"Nueva tarea"}</Texto></ButtonLink>
                     )}
                   </div>
                 }
               />
             ) : (
-              <div className="grid-auto items-stretch">{delDia.map((t) => tarjeta(t, true))}</div>
+              <div className="grid-auto items-stretch">{tr(delDia.map((t) => tarjeta(t, true)))}</div>
             )}
           </section>
         </>
@@ -324,9 +305,7 @@ export default function AgendaPage() {
       {/* Móvil: botón fijo sobre la barra de navegación inferior */}
       {gestiona && (
         <div className="md:hidden sticky z-[5] bottom-[calc(var(--bottomnav-h)+var(--safe-bottom)+12px)]">
-          <ButtonLink to={nueva} fullWidth className="shadow-[0_6px_16px_rgba(12,59,110,0.35)]" icon={<CalendarPlus size={22} aria-hidden />}>
-            Nueva tarea
-          </ButtonLink>
+          <ButtonLink to={nueva} fullWidth className="shadow-[0_6px_16px_rgba(12,59,110,0.35)]" icon={<CalendarPlus size={22} aria-hidden />}><Texto>{"Nueva tarea"}</Texto></ButtonLink>
         </div>
       )}
     </Page>
@@ -340,24 +319,22 @@ function Indicador({ label, valor, alerta, onClick }: { label: string; valor: nu
   )
   const contenido = (
     <>
-      <span className="text-sm md:text-base font-semibold leading-snug text-ink">{label}</span>
-      <span className="text-[2rem] md:text-4xl font-bold leading-tight text-ink">{valor}</span>
+      <span className="text-sm md:text-base font-semibold leading-snug text-ink">{tr(label)}</span>
+      <span className="text-[2rem] md:text-4xl font-bold leading-tight text-ink">{tr(valor)}</span>
     </>
   )
   return onClick ? (
     <button type="button" className={cn(clases, 'hover:brightness-[.98]')} onClick={onClick}>
-      {contenido}
+      {tr(contenido)}
     </button>
   ) : (
-    <div className={clases}>{contenido}</div>
+    <div className={clases}>{tr(contenido)}</div>
   )
 }
 
 function SinConexion() {
   return (
     <p role="status" className="flex items-start gap-2 p-3 rounded-sm bg-warning-100 border border-warning text-sm text-ink">
-      <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden />
-      Sin conexión: iniciar, completar, validar o crear tareas necesita internet. Los botones se habilitan al recuperar la conexión.
-    </p>
+      <WifiOff size={18} className="flex-none mt-0.5 text-warning-700" aria-hidden /><Texto>{"Sin conexión: iniciar, completar, validar o crear tareas necesita internet. Los botones se habilitan al recuperar la conexión."}</Texto></p>
   )
 }

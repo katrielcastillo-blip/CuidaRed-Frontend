@@ -371,8 +371,8 @@ test('CU-N07 · Coordinador registra un adulto mayor completo con el asistente d
   await page.getByLabel(/^Teléfono del adulto/).fill('809 555 0100')
   await page.getByRole('radio', { name: 'Necesita ayuda parcial' }).check()
   // Las condiciones son casillas con el input oculto: se marcan pulsando su etiqueta.
-  await page.getByText('Enfermedad crónica', { exact: true }).click()
-  await page.getByText('Movilidad reducida', { exact: true }).click()
+  await page.getByRole('checkbox', { name: 'Enfermedad crónica', exact: true }).check()
+  await page.getByRole('checkbox', { name: 'Movilidad reducida', exact: true }).check()
   await expect(page.getByRole('checkbox', { name: 'Enfermedad crónica' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Movilidad reducida' })).toBeChecked()
   await page.getByLabel(/^Notas sobre la condición/).fill('Usa bastón')

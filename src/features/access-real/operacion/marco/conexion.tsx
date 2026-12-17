@@ -1,3 +1,6 @@
+import { formatoNumero } from '@/i18n/formatos'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * conexion.tsx — Pantalla «Conexión y sincronización» (Figma 08 y 11): estado de la red, lo guardado solo en este teléfono
  * y el espacio usado. La cola (cola-operaciones.ts) envía sola al volver la conexión y cada 30 s; aquí se puede forzar el
@@ -5,11 +8,11 @@
  * que se perdió el acceso), que solo se puede descartar desde aquí.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useEffect, useState, type ReactNode } from 'react'
-import { Aviso, Badge, Button, Icono, type NombreIcono } from '@/components/ui'
+import { Aviso,Badge,Button,Icono,type NombreIcono } from '@/components/ui'
 import { fechaHora } from '@/domain/dates'
 import { cn } from '@/lib/cn'
-import { motivoRechazo, type ColaOperaciones } from '../cola-operaciones'
+import { useEffect,useState,type ReactNode } from 'react'
+import { motivoRechazo,type ColaOperaciones } from '../cola-operaciones'
 
 type Captura = ColaOperaciones['capturas'][number]
 type Entidad = Captura['operacion']['entidad']
@@ -24,7 +27,7 @@ const ENTIDAD_VISUAL: Record<Entidad, { icono: NombreIcono; tono: string }> = {
 /** Límite de datos que la app guarda en el teléfono (SRS §9.1.1 · RNF-5.2): la barra compara el uso contra este valor. */
 const LIMITE_MB = 50
 const MB = 1024 * 1024
-const decimal = new Intl.NumberFormat('es-DO', { maximumFractionDigits: 1 })
+const decimal = formatoNumero({ maximumFractionDigits: 1 })
 
 function descripcion({ operacion }: Captura) {
   if (operacion.entidad === 'visita') return operacion.tipo === 'iniciar' ? 'Inicio de visita' : 'Visita'
@@ -53,23 +56,23 @@ function Tarjeta({ icono, titulo, children, tono = 'normal' }: { icono: NombreIc
   return <div className="flex items-start gap-3 rounded-md border border-surface-2 bg-surface p-4 shadow-1">
     <span aria-hidden className={cn('grid size-12 flex-none place-items-center rounded-md', tono === 'aviso' ? 'bg-warning-100 text-warning-700' : 'bg-teal-100 text-teal')}><Icono nombre={icono} /></span>
     <div className="grid min-w-0 flex-1 gap-1">
-      <h2 className="text-tarjeta text-ink">{titulo}</h2>
-      {children}
+      <h2 className="text-tarjeta text-ink">{tr(titulo)}</h2>
+      {tr(children)}
     </div>
   </div>
 }
 
 function EspacioUsado({ uso }: { uso: number | null | 'no-disponible' }) {
   return <section aria-labelledby="espacio-titulo" className="grid gap-3">
-    <h2 id="espacio-titulo" className="text-tarjeta text-ink">Espacio usado en este teléfono</h2>
+    <h2 id="espacio-titulo" className="text-tarjeta text-ink"><Texto>{"Espacio usado en este teléfono"}</Texto></h2>
     {uso === 'no-disponible'
-      ? <p role="status" className="rounded-md border border-surface-2 bg-surface p-4 text-ayuda text-ink-2">Tu navegador no informa cuánto espacio usa CuidaRed.</p>
+      ? <p role="status" className="rounded-md border border-surface-2 bg-surface p-4 text-ayuda text-ink-2"><Texto>{"Tu navegador no informa cuánto espacio usa CuidaRed."}</Texto></p>
       : <div className="grid gap-2 rounded-md border border-surface-2 bg-surface p-4 shadow-1">
         <div className="flex items-baseline justify-between gap-3">
-          <span className="text-cuerpo text-ink">Registros y fotos</span>
-          <span className="text-cuerpo font-semibold text-ink">{uso === null ? 'Midiendo…' : `${decimal.format(uso)} de ${LIMITE_MB} MB`}</span>
+          <span className="text-cuerpo text-ink"><Texto>{"Registros y fotos"}</Texto></span>
+          <span className="text-cuerpo font-semibold text-ink">{tr(uso === null ? 'Midiendo…' : `${decimal.format(uso)} de ${LIMITE_MB} MB`)}</span>
         </div>
-        <div role="progressbar" aria-label="Espacio usado en este teléfono" aria-valuemin={0} aria-valuemax={LIMITE_MB}
+        <div role="progressbar" aria-label={tr("Espacio usado en este teléfono")} aria-valuemin={0} aria-valuemax={LIMITE_MB}
           aria-valuenow={uso === null ? undefined : Math.min(LIMITE_MB, Math.round(uso * 10) / 10)}
           aria-valuetext={uso === null ? 'Midiendo' : `${decimal.format(uso)} de ${LIMITE_MB} megabytes`}
           className="h-2 overflow-hidden rounded-pill bg-bg">
@@ -116,49 +119,48 @@ export function PantallaConexion({ cola, cuentaId, enLinea }: { cola: ColaOperac
   })
   return <div className="grid gap-5">
     {enLinea
-      ? <Tarjeta icono="cloud_done" titulo="En línea">
-        <p className="text-cuerpo text-ink-2">{cola.capturas.length === 0 ? 'Todo está sincronizado. Tus cambios se envían automáticamente.' : 'Tus cambios se envían automáticamente.'}</p>
+      ? <Tarjeta icono="cloud_done" titulo={tr("En línea")}>
+        <p className="text-cuerpo text-ink-2">{tr(cola.capturas.length === 0 ? 'Todo está sincronizado. Tus cambios se envían automáticamente.' : 'Tus cambios se envían automáticamente.')}</p>
       </Tarjeta>
-      : <Tarjeta icono="wifi" titulo="Sin conexión" tono="aviso">
-        <p className="text-cuerpo text-ink-2">Puedes seguir registrando visitas y necesidades: se guardan en este teléfono y se envían cuando vuelva Internet. La información mostrada puede no estar actualizada.</p>
+      : <Tarjeta icono="wifi" titulo={tr("Sin conexión")} tono="aviso">
+        <p className="text-cuerpo text-ink-2"><Texto>{"Puedes seguir registrando visitas y necesidades: se guardan en este teléfono y se envían cuando vuelva Internet. La información mostrada puede no estar actualizada."}</Texto></p>
       </Tarjeta>}
 
     {cola.almacenamientoNoDisponible && <Aviso tipo="advertencia" role="status">
-      No pudimos abrir el almacenamiento de este teléfono. Por ahora las visitas no se pueden guardar sin conexión; lo seguimos intentando.
-    </Aviso>}
+      {tr("No pudimos abrir el almacenamiento de este teléfono. Por ahora las visitas no se pueden guardar sin conexión; lo seguimos intentando.")}</Aviso>}
 
     {propias.length > 0 && <section aria-labelledby="pendientes-titulo" className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="pendientes-titulo" className="text-tarjeta text-ink">Guardado solo en este teléfono · {propias.length}</h2>
+        <h2 id="pendientes-titulo" className="text-tarjeta text-ink"><Texto>{"Guardado solo en este teléfono · "}</Texto>{tr(propias.length)}</h2>
       </div>
-      <ListaCapturas capturas={propias} etiqueta="Capturas de esta cuenta" />
+      <ListaCapturas capturas={propias} etiqueta={tr("Capturas de esta cuenta")} />
     </section>}
 
     <div className="grid gap-3">
-      <Button fullWidth icon={<Icono nombre="sync" tamano={20} />} disabled={!enLinea || pendientes === 0} onClick={() => { void cola.sincronizar() }}>Sincronizar ahora</Button>
-      {cola.capturas.length > 0 && <p className="text-ayuda text-muted">Se enviará solo cuando vuelva la conexión. No borres los datos del navegador mientras haya registros pendientes.</p>}
+      <Button fullWidth icon={<Icono nombre="sync" tamano={20} />} disabled={!enLinea || pendientes === 0} onClick={() => { void cola.sincronizar() }}>{tr("Sincronizar ahora")}</Button>
+      {cola.capturas.length > 0 && <p className="text-ayuda text-muted">{tr("Se enviará solo cuando vuelva la conexión. No borres los datos del navegador mientras haya registros pendientes.")}</p>}
       {mensajes.map(({ entidad, texto }) => <p key={entidad} role="status" className="rounded-md bg-blue-100 p-3 text-ayuda text-ink">
-        <strong>{ENTIDAD_TEXTO[entidad]}:</strong> {texto}
+        <strong>{tr(ENTIDAD_TEXTO[entidad])}:</strong> {tr(texto)}
       </p>)}
     </div>
 
     {rechazadas.length > 0 && <section aria-labelledby="rechazadas-titulo" className="grid gap-3">
-      <h2 id="rechazadas-titulo" className="text-tarjeta text-ink">Capturas rechazadas</h2>
-      <p className="text-ayuda text-ink-2">El servidor no aceptó estas capturas. Puedes reintentarlas o descartarlas.</p>
+      <h2 id="rechazadas-titulo" className="text-tarjeta text-ink"><Texto>{"Capturas rechazadas"}</Texto></h2>
+      <p className="text-ayuda text-ink-2"><Texto>{"El servidor no aceptó estas capturas. Puedes reintentarlas o descartarlas."}</Texto></p>
       {ENTIDADES.filter((entidad) => rechazadas.some((captura) => captura.operacion.entidad === entidad)).map((entidad) =>
         <div key={entidad} className="flex flex-wrap items-center gap-2">
-          <span className="min-w-24 text-cuerpo font-semibold text-ink">{ENTIDAD_TEXTO[entidad]}</span>
-          <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => { void cola.reintentar(cuentaId, entidad) }}>Reintentar {ENTIDAD_TEXTO[entidad].toLowerCase()}</Button>
-          <Button variant="ghost" onClick={() => { void cola.quitarRechazadas(cuentaId, entidad) }}>Descartar</Button>
+          <span className="min-w-24 text-cuerpo font-semibold text-ink">{tr(ENTIDAD_TEXTO[entidad])}</span>
+          <Button variant="outline" size="sm" disabled={!enLinea} onClick={() => { void cola.reintentar(cuentaId, entidad) }}><Texto>{"Reintentar "}</Texto>{tr(ENTIDAD_TEXTO[entidad].toLowerCase())}</Button>
+          <Button variant="ghost" onClick={() => { void cola.quitarRechazadas(cuentaId, entidad) }}><Texto>{"Descartar"}</Texto></Button>
         </div>)}
     </section>}
 
     {ajenas.length > 0 && <section aria-labelledby="otras-cuentas-titulo" className="grid gap-3">
-      <h2 id="otras-cuentas-titulo" className="text-tarjeta text-ink">De otras cuentas · {ajenas.length}</h2>
-      <p className="text-ayuda text-ink-2">Capturas guardadas en este teléfono para otras cuentas. Se envían solas; si ya no tienes acceso a esa cuenta, quedan rechazadas y puedes descartarlas aquí.</p>
-      <ListaCapturas capturas={ajenas} etiqueta="Capturas de otras cuentas" />
+      <h2 id="otras-cuentas-titulo" className="text-tarjeta text-ink">{tr("De otras cuentas · ")}{ajenas.length}</h2>
+      <p className="text-ayuda text-ink-2">{tr("Capturas guardadas en este teléfono para otras cuentas. Se envían solas; si ya no tienes acceso a esa cuenta, quedan rechazadas y puedes descartarlas aquí.")}</p>
+      <ListaCapturas capturas={ajenas} etiqueta={tr("Capturas de otras cuentas")} />
       {ajenas.some((captura) => captura.rechazada) &&
-        <Button variant="outline" onClick={() => { void cola.quitarRechazadasDeOtrasCuentas(cuentaId) }}>Descartar las rechazadas de otras cuentas</Button>}
+        <Button variant="outline" onClick={() => { void cola.quitarRechazadasDeOtrasCuentas(cuentaId) }}>{tr("Descartar las rechazadas de otras cuentas")}</Button>}
     </section>}
 
     <EspacioUsado uso={uso} />

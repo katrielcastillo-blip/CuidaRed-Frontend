@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Tarjetas.tsx — Tarjeta KPI (Figma «Tarjeta KPI») y Fila de lista (Figma «Fila de lista»).
  * Ambas pueden ser enlace (`to`), botón (`onClick`) o contenido estático. Módulo: kit de componentes UI.
@@ -62,38 +63,38 @@ export function TarjetaKpi({
   )
   const contenido = panel ? (
     <>
-      <span className="min-w-0 text-pantalla text-ink wrap-anywhere">{valor}</span>
+      <span className="min-w-0 text-pantalla text-ink wrap-anywhere">{tr(valor)}</span>
       <span className={cn('grid size-10 flex-none place-items-center rounded-[10px]', t.baldosa, t.icono)} aria-hidden>
         <Icono nombre={icono} tamano={24} />
       </span>
-      <span className="col-span-2 min-w-0 text-ayuda text-muted wrap-anywhere">{etiqueta}</span>
-      {detalle && <span className="sr-only">{detalle}</span>}
+      <span className="col-span-2 min-w-0 text-ayuda text-muted wrap-anywhere">{tr(etiqueta)}</span>
+      {detalle && <span className="sr-only">{tr(detalle)}</span>}
     </>
   ) : (
     <>
       <span className={cn('mb-1 grid size-10 flex-none place-items-center rounded-[10px] bg-surface', t.icono)} aria-hidden>
         <Icono nombre={icono} tamano={24} />
       </span>
-      <span className="text-pantalla text-ink">{valor}</span>
-      <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{etiqueta}</span>
-      {detalle && <span className="text-ayuda text-muted wrap-anywhere">{detalle}</span>}
+      <span className="text-pantalla text-ink">{tr(valor)}</span>
+      <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(etiqueta)}</span>
+      {detalle && <span className="text-ayuda text-muted wrap-anywhere">{tr(detalle)}</span>}
     </>
   )
   if (to) {
     return (
       <Link to={to} className={clases}>
-        {contenido}
+        {tr(contenido)}
       </Link>
     )
   }
   if (onClick) {
     return (
       <button type="button" onClick={onClick} className={clases}>
-        {contenido}
+        {tr(contenido)}
       </button>
     )
   }
-  return <div className={clases}>{contenido}</div>
+  return <div className={clases}>{tr(contenido)}</div>
 }
 
 /* ───────────── Fila de lista ───────────── */
@@ -124,7 +125,7 @@ export function FilaLista({
         {typeof icono === 'string' ? <Icono nombre={icono as NombreIcono} tamano={24} /> : icono}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{titulo}</span>
+        <span className="text-cuerpo font-semibold text-ink wrap-anywhere">{tr(titulo)}</span>
         {descripcion && <span className="text-ayuda text-muted wrap-anywhere">{descripcion}</span>}
       </span>
       {derecha ?? (accionable && <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />)}
@@ -133,16 +134,16 @@ export function FilaLista({
   if (to) {
     return (
       <Link to={to} className={clases}>
-        {contenido}
+        {tr(contenido)}
       </Link>
     )
   }
   if (onClick) {
     return (
       <button type="button" onClick={onClick} className={clases}>
-        {contenido}
+        {tr(contenido)}
       </button>
     )
   }
-  return <div className={clases}>{contenido}</div>
+  return <div className={clases}>{tr(contenido)}</div>
 }

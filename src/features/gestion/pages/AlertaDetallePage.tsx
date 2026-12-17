@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AlertaDetallePage.tsx — Detalle y gestión de una alerta (CU-09 paso 4 · CU-10 · DFP6-04), tabla AlertaEnvejeciente:
  * tipo (Alert_Id → catálogo Alertas), prioridad (Prioridad_Id → catálogo Prioridad), Descripcion, Alert_Fecha,
@@ -14,7 +16,7 @@
  */
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CalendarCheck2, CalendarPlus, Check, CircleCheck, Clock, Cpu, HandHelping, ListChecks, MapPin, MessageSquareText, RotateCcw, Tag, UserCheck, UserRound, UsersRound } from 'lucide-react'
+import { CalendarCheck2, CalendarPlus, Check, CircleCheck, Clock, Cpu, HandHelping, ListChecks, MapPin, MessageSquareText, RotateCcw, Tag, UserCheck, UserRound, UsersRound } from '@/components/icons'
 import { Badge, Button, ButtonLink, ChoicePills, IconTile, RiesgoBadge, TextareaField, useToast } from '@/components/ui'
 import { alertasVisibles, gestionarAlerta, marcarLeidas } from '@/domain/api'
 import { useUser } from '@/domain/auth'
@@ -48,7 +50,7 @@ export default function AlertaDetallePage() {
 
   if (!alerta || !adulto) {
     return (
-      <Page title="Detalle de alerta" back={`${base}/alertas`} hideAvatar>
+      <Page title={tr("Detalle de alerta")} back={`${base}/alertas`} hideAvatar>
         <NoEncontrado volverA={`${base}/alertas`} que="esta alerta" textoVolver="Volver a Alertas" />
       </Page>
     )
@@ -63,9 +65,9 @@ function Fila({ icono, etiqueta, children }: { icono: ReactNode; etiqueta: strin
   return (
     <div className="flex flex-col gap-1 py-3 border-b border-line-soft last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
       <dt className="inline-flex items-center gap-2 text-sm text-muted flex-none">
-        {icono} {etiqueta}
+        {tr(icono)} {tr(etiqueta)}
       </dt>
-      <dd className="text-sm font-semibold text-ink sm:text-right min-w-0 wrap-anywhere">{children}</dd>
+      <dd className="text-sm font-semibold text-ink sm:text-right min-w-0 wrap-anywhere">{tr(children)}</dd>
     </div>
   )
 }
@@ -74,7 +76,7 @@ function Fila({ icono, etiqueta, children }: { icono: ReactNode; etiqueta: strin
 function PasosEstado({ estado }: { estado: EstadoAlerta }) {
   const actual = PASOS.indexOf(estado)
   return (
-    <ol className="flex items-center gap-1.5" aria-label="Estado de la alerta">
+    <ol className="flex items-center gap-1.5" aria-label={tr("Estado de la alerta")}>
       {PASOS.map((p, i) => {
         const hecho = i < actual || (p === 'atendida' && estado === 'atendida')
         const esActual = i === actual
@@ -88,8 +90,8 @@ function PasosEstado({ estado }: { estado: EstadoAlerta }) {
               )}
             >
               {hecho && <Check size={13} aria-hidden />}
-              {ESTADO_ALERTA_TEXTO[p]}
-              {esActual && <span className="sr-only"> (estado actual)</span>}
+              {tr(ESTADO_ALERTA_TEXTO[p])}
+              {esActual && <span className="sr-only"><Texto>{" (estado actual)"}</Texto></span>}
             </span>
           </li>
         )
@@ -144,8 +146,7 @@ function PanelGestion({ alerta, soloCierre }: { alerta: Alerta; soloCierre: bool
   if (resuelta && soloCierre) {
     return (
       <NotaInfo>
-        <b>Esta alerta ya está cerrada.</b> La acción tomada quedó en el historial. Si el problema vuelve a presentarse, avisa al coordinador.
-      </NotaInfo>
+        <b><Texto>{"Esta alerta ya está cerrada."}</Texto></b><Texto>{" La acción tomada quedó en el historial. Si el problema vuelve a presentarse, avisa al coordinador."}</Texto></NotaInfo>
     )
   }
 
@@ -154,14 +155,14 @@ function PanelGestion({ alerta, soloCierre }: { alerta: Alerta; soloCierre: bool
   const textoBoton = soloCierre ? 'Cerrar alerta' : resuelta ? 'Reabrir alerta' : resuelve ? 'Resolver alerta' : alerta.estado === 'en_atencion' ? 'Registrar avance' : 'Poner en atención'
 
   return (
-    <form className="flex flex-col gap-4 p-4 rounded-md bg-blue-100 border border-blue" onSubmit={guardar} noValidate aria-label={titulo}>
-      <h3 className="text-lg font-bold text-navy">{titulo}</h3>
+    <form className="flex flex-col gap-4 p-4 rounded-md bg-blue-100 border border-blue" onSubmit={guardar} noValidate aria-label={tr(titulo)}>
+      <h3 className="text-lg font-bold text-navy">{tr(titulo)}</h3>
       {soloCierre ? (
-        <p className="text-sm text-ink-2">Puedes cerrar esta alerta de tu adulto asignado. Cuenta qué hiciste: queda en el historial con tu nombre y la fecha.</p>
+        <p className="text-sm text-ink-2"><Texto>{"Puedes cerrar esta alerta de tu adulto asignado. Cuenta qué hiciste: queda en el historial con tu nombre y la fecha."}</Texto></p>
       ) : (
         !resuelta && (
           <ChoicePills<Destino>
-            label="¿Qué quieres hacer?"
+            label={tr("¿Qué quieres hacer?")}
             value={borrador.destino}
             onChange={(d) => {
               setBorrador((b) => ({ ...b, destino: d }))
@@ -177,23 +178,23 @@ function PanelGestion({ alerta, soloCierre }: { alerta: Alerta; soloCierre: bool
       )}
       <TextareaField
         id={ID_NOTA}
-        label={etiquetaNota}
+        label={tr(etiquetaNota)}
         required={exigeNota}
         rows={4}
-        placeholder={resuelta ? 'Ej.: La familia reportó que el problema continúa.' : 'Ej.: Se llamó a la familia y se programó una visita para el jueves.'}
+        placeholder={tr(resuelta ? 'Ej.: La familia reportó que el problema continúa.' : 'Ej.: Se llamó a la familia y se programó una visita para el jueves.')}
         value={nota}
         onChange={(e) => {
           setBorrador((b) => ({ ...b, nota: e.target.value }))
           if (error) setError(undefined)
         }}
         maxLength={500}
-        error={error}
-        hint={exigeNota ? `Mínimo ${MIN_ACCION} caracteres · ${nota.length}/500` : `${nota.length}/500`}
+        error={tr(error)}
+        hint={tr(exigeNota ? `Mínimo ${MIN_ACCION} caracteres · ${nota.length}/500` : `${nota.length}/500`)}
         help="Queda en el historial con tu nombre, la fecha y el estado. Una alerta no se resuelve sin describir la acción tomada."
       />
-      {!enLinea && <NotaInfo tono="aviso">Sin conexión: gestionar alertas necesita internet. Lo escrito se conserva en esta pantalla.</NotaInfo>}
+      {!enLinea && <NotaInfo tono="aviso"><Texto>{"Sin conexión: gestionar alertas necesita internet. Lo escrito se conserva en esta pantalla."}</Texto></NotaInfo>}
       <Button type="submit" fullWidth disabled={!enLinea} icon={resuelta ? <RotateCcw size={20} aria-hidden /> : resuelve ? <CircleCheck size={20} aria-hidden /> : undefined}>
-        {textoBoton}
+        {tr(textoBoton)}
       </Button>
     </form>
   )
@@ -230,24 +231,22 @@ function Detalle({ alerta, adulto }: { alerta: Alerta; adulto: Adulto }) {
   )
 
   return (
-    <Page title="Detalle de alerta" back={back} hideAvatar wide>
+    <Page title={tr("Detalle de alerta")} back={back} hideAvatar wide>
       <header className="flex items-start gap-4">
         <IconTile size={60}>
           <UserRound size={30} aria-hidden />
         </IconTile>
         <div className="flex flex-col gap-1.5 min-w-0">
-          <h2 className="text-2xl font-bold text-ink wrap-anywhere">{nombreAdulto(adulto)}</h2>
+          <h2 className="text-2xl font-bold text-ink wrap-anywhere">{tr(nombreAdulto(adulto))}</h2>
           <p className="inline-flex items-center gap-1 text-sm text-muted">
-            <MapPin size={14} aria-hidden /> {ubicacionCorta(catalogos, adulto)}
+            <MapPin size={14} aria-hidden /> {tr(ubicacionCorta(catalogos, adulto))}
           </p>
           <div className="flex flex-wrap items-center gap-1.5">
             <UrgenciaBadge severidad={alerta.severidad} />
             <EstadoAlertaBadge estado={alerta.estado} />
             <RiesgoBadge riesgo={adulto.riesgo} />
           </div>
-          <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center min-h-12 -my-2 text-sm font-semibold text-blue underline-offset-2 hover:underline">
-            Ver perfil completo →
-          </Link>
+          <Link to={`${base}/adultos/${adulto.id}`} className="inline-flex items-center min-h-12 -my-2 text-sm font-semibold text-blue underline-offset-2 hover:underline"><Texto>{"Ver perfil completo →"}</Texto></Link>
         </div>
       </header>
 
@@ -256,64 +255,60 @@ function Detalle({ alerta, adulto }: { alerta: Alerta; adulto: Adulto }) {
       <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:items-start md:gap-8">
         <div className="flex flex-col gap-6 min-w-0">
           <section className={cn('flex flex-col gap-3 p-4 rounded-md bg-surface shadow-1 border-l-4', v.borde)} aria-labelledby="info-alerta">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{alerta.categoria}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-muted">{tr(alerta.categoria)}</p>
             <h3 id="info-alerta" className="text-lg font-bold">
-              {alerta.titulo}
+              {tr(alerta.titulo)}
             </h3>
             <p className="text-sm leading-normal text-ink-2">{alerta.descripcion}</p>
             <dl className="flex flex-col">
-              <Fila icono={<Tag size={16} aria-hidden />} etiqueta="Tipo">
+              <Fila icono={<Tag size={16} aria-hidden />} etiqueta={tr("Tipo")}>
                 {tipoCat?.nombre ?? alerta.tipo}
                 {tipoCat?.descripcion && <span className="block text-xs font-normal text-muted">{tipoCat.descripcion}</span>}
               </Fila>
-              <Fila icono={<v.Icono size={16} aria-hidden />} etiqueta="Prioridad">
-                {nombreCatalogo(catalogos.prioridades, alerta.severidad)}
+              <Fila icono={<v.Icono size={16} aria-hidden />} etiqueta={tr("Prioridad")}>
+                {tr(nombreCatalogo(catalogos.prioridades, alerta.severidad))}
               </Fila>
-              <Fila icono={<Clock size={16} aria-hidden />} etiqueta="Generada">
-                {fechaHora(alerta.creadaEn)}
+              <Fila icono={<Clock size={16} aria-hidden />} etiqueta={tr("Generada")}>
+                {tr(fechaHora(alerta.creadaEn))}
               </Fila>
-              <Fila icono={alerta.generadaPor === 'sistema' ? <Cpu size={16} aria-hidden /> : <UsersRound size={16} aria-hidden />} etiqueta="Generada por">
-                {autorAlerta(usuarios, alerta)}
+              <Fila icono={alerta.generadaPor === 'sistema' ? <Cpu size={16} aria-hidden /> : <UsersRound size={16} aria-hidden />} etiqueta={tr("Generada por")}>
+                {tr(autorAlerta(usuarios, alerta))}
               </Fila>
-              <Fila icono={<CalendarCheck2 size={16} aria-hidden />} etiqueta="Fecha de atención">
-                {alerta.atendidaEn ? fechaHora(alerta.atendidaEn) : <span className="font-normal text-muted">Sin atender aún</span>}
+              <Fila icono={<CalendarCheck2 size={16} aria-hidden />} etiqueta={tr("Fecha de atención")}>
+                {alerta.atendidaEn ? fechaHora(alerta.atendidaEn) : <span className="font-normal text-muted"><Texto>{"Sin atender aún"}</Texto></span>}
               </Fila>
-              <Fila icono={<UserCheck size={16} aria-hidden />} etiqueta="Atendida por">
+              <Fila icono={<UserCheck size={16} aria-hidden />} etiqueta={tr("Atendida por")}>
                 {alerta.atendidaPor ? (nombreConRol(usuarios, alerta.atendidaPor) ?? 'Usuario no disponible') : <span className="font-normal text-muted">—</span>}
               </Fila>
-              <Fila icono={<MessageSquareText size={16} aria-hidden />} etiqueta="Acción tomada">
+              <Fila icono={<MessageSquareText size={16} aria-hidden />} etiqueta={tr("Acción tomada")}>
                 {alerta.notaAtencion || <span className="font-normal text-muted">—</span>}
               </Fila>
             </dl>
             {necesidad && verNecesidad && (
               <div className="flex flex-col gap-2 p-3 rounded-sm border border-blue bg-blue-100">
                 <h4 className="inline-flex items-center gap-2 text-sm font-bold text-navy">
-                  <HandHelping size={16} aria-hidden /> Necesidad relacionada
-                </h4>
+                  <HandHelping size={16} aria-hidden /><Texto>{" Necesidad relacionada"}</Texto></h4>
                 <p className="text-sm font-semibold text-ink">
-                  {necesidad.catalogoId ? nombreCatalogo(catalogos.necesidades, necesidad.catalogoId) : TIPO_NECESIDAD_TEXTO[necesidad.tipo]}
-                  {cantidadTexto(necesidad) ? ` · ${cantidadTexto(necesidad)}` : ''}
+                  {tr(necesidad.catalogoId ? nombreCatalogo(catalogos.necesidades, necesidad.catalogoId) : TIPO_NECESIDAD_TEXTO[necesidad.tipo])}
+                  {tr(cantidadTexto(necesidad) ? ` · ${cantidadTexto(necesidad)}` : '')}
                 </p>
                 <p className="text-sm text-ink-2">{necesidad.descripcion}</p>
                 <div className="flex flex-wrap items-center gap-1">
-                  <Badge tone={TONO_NECESIDAD[necesidad.estado]}>{ESTADO_NECESIDAD_TEXTO[necesidad.estado]}</Badge>
-                  <Badge tone="neutral">Registrada {fechaHora(necesidad.creadaEn)}</Badge>
+                  <Badge tone={TONO_NECESIDAD[necesidad.estado]}>{tr(ESTADO_NECESIDAD_TEXTO[necesidad.estado])}</Badge>
+                  <Badge tone="neutral"><Texto>{"Registrada "}</Texto>{tr(fechaHora(necesidad.creadaEn))}</Badge>
                 </div>
-                <ButtonLink size="sm" variant="outline" to={`${base}/necesidades/${necesidad.id}`} icon={<HandHelping size={18} aria-hidden />}>
-                  Ver la necesidad
-                </ButtonLink>
+                <ButtonLink size="sm" variant="outline" to={`${base}/necesidades/${necesidad.id}`} icon={<HandHelping size={18} aria-hidden />}><Texto>{"Ver la necesidad"}</Texto></ButtonLink>
               </div>
             )}
             <div className="flex flex-col gap-2 p-3 rounded-sm bg-bg">
               <h4 className="inline-flex items-center gap-2 text-sm font-bold text-ink">
-                <ListChecks size={16} aria-hidden /> Condiciones que la originaron
-              </h4>
+                <ListChecks size={16} aria-hidden /><Texto>{" Condiciones que la originaron"}</Texto></h4>
               {alerta.condiciones.length === 0 ? (
-                <p className="text-sm text-muted">No se registraron condiciones específicas.</p>
+                <p className="text-sm text-muted"><Texto>{"No se registraron condiciones específicas."}</Texto></p>
               ) : (
                 <ul className="flex flex-col gap-1 list-disc pl-5 text-sm text-ink-2">
                   {alerta.condiciones.map((c) => (
-                    <li key={c}>{c}</li>
+                    <li key={c}>{tr(c)}</li>
                   ))}
                 </ul>
               )}
@@ -321,18 +316,16 @@ function Detalle({ alerta, adulto }: { alerta: Alerta; adulto: Adulto }) {
           </section>
 
           <section className="flex flex-col gap-3" aria-labelledby="historial">
-            <h3 id="historial" className="text-lg font-bold">
-              Historial de acciones
-            </h3>
+            <h3 id="historial" className="text-lg font-bold"><Texto>{"Historial de acciones"}</Texto></h3>
             <ol className="relative flex flex-col gap-4 pl-6 before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-line-soft">
               {historial.map((h) => (
                 <li key={h.id} className="relative flex flex-col gap-1">
                   <span className={cn('absolute -left-6 top-1 size-4 rounded-full border-2 border-bg', PUNTO[h.estado])} aria-hidden />
                   <div className="flex flex-wrap items-center gap-2">
                     <EstadoAlertaBadge estado={h.estado} />
-                    <span className="text-xs text-muted">{fechaHora(h.fecha)}</span>
+                    <span className="text-xs text-muted">{tr(fechaHora(h.fecha))}</span>
                   </div>
-                  <span className="text-sm font-semibold text-ink">{nombreConRol(usuarios, h.usuarioId) ?? nombreUsuario(usuarios, h.usuarioId) ?? 'Usuario no disponible'}</span>
+                  <span className="text-sm font-semibold text-ink">{tr(nombreConRol(usuarios, h.usuarioId) ?? nombreUsuario(usuarios, h.usuarioId) ?? 'Usuario no disponible')}</span>
                   <p className="text-sm text-ink-2 leading-normal">{h.nota}</p>
                 </li>
               ))}
@@ -342,11 +335,9 @@ function Detalle({ alerta, adulto }: { alerta: Alerta; adulto: Adulto }) {
 
         {/* En móvil el formulario va primero: gestionar la alerta es la tarea principal de esta pantalla. */}
         <div className="flex flex-col gap-4 min-w-0 max-md:order-first">
-          {gestiona || soloCierre ? <PanelGestion alerta={alerta} soloCierre={soloCierre} /> : <NotaInfo>Tu rol puede consultar esta alerta, pero no gestionarla.</NotaInfo>}
+          {gestiona || soloCierre ? <PanelGestion alerta={alerta} soloCierre={soloCierre} /> : <NotaInfo><Texto>{"Tu rol puede consultar esta alerta, pero no gestionarla."}</Texto></NotaInfo>}
           {programa && adulto.estado === 'activo' && (
-            <ButtonLink fullWidth variant="soft" to={`${base}/visitas/programar?adulto=${adulto.id}`} icon={<CalendarPlus size={22} aria-hidden />}>
-              Programar visita
-            </ButtonLink>
+            <ButtonLink fullWidth variant="soft" to={`${base}/visitas/programar?adulto=${adulto.id}`} icon={<CalendarPlus size={22} aria-hidden />}><Texto>{"Programar visita"}</Texto></ButtonLink>
           )}
         </div>
       </div>

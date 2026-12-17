@@ -1,3 +1,6 @@
+import { localeActual } from '@/i18n/preferencias'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ReportesPage.tsx — Reportes y estadísticas (RF-08 · CU-12): el usuario elige el tipo de reporte (adultos mayores
  * registrados, visitas realizadas, necesidades frecuentes, casos prioritarios), aplica filtros de fecha (rango
@@ -12,7 +15,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { BriefcaseMedical, CalendarDays, FileDown, FileSpreadsheet, FileText, HandHelping, Map as MapaIcono, MapPin, PersonStanding, Printer, SearchX, ShieldAlert, Tags, TriangleAlert } from 'lucide-react'
+import { BriefcaseMedical, CalendarDays, FileDown, FileSpreadsheet, FileText, HandHelping, Map as MapaIcono, MapPin, PersonStanding, Printer, SearchX, ShieldAlert, Tags, TriangleAlert } from '@/components/icons'
 import { Button, RiesgoBadge, TextField, useToast } from '@/components/ui'
 import { auditarExportacion } from '@/domain/api'
 import { nombreCompleto, ROL_LABEL, useUser } from '@/domain/auth'
@@ -67,15 +70,15 @@ function TablaReporte({ r, base }: { r: Reporte; base: string }) {
   return (
     <section className="flex flex-col gap-3 min-w-0" aria-labelledby="tabla-reporte">
       <h3 id="tabla-reporte" className="text-lg font-bold">
-        {titulo} <span className="text-sm font-normal text-muted">({filas.length})</span>
+        {tr(titulo)} <span className="text-sm font-normal text-muted">({tr(filas.length)})</span>
       </h3>
-      <div className="relative overflow-x-auto rounded-md bg-surface shadow-1" tabIndex={0} aria-label={`${titulo}: desplázate horizontalmente si no ves todas las columnas`}>
+      <div className="relative overflow-x-auto rounded-md bg-surface shadow-1" tabIndex={0} aria-label={tr(`${titulo}: desplázate horizontalmente si no ves todas las columnas`)}>
         <table className="w-full text-sm">
           <thead className="bg-surface-2 text-left text-xs uppercase tracking-wide text-ink-2">
             <tr>
               {columnas.map((c) => (
                 <th key={c.etiqueta} scope="col" className={cn('px-3 py-3 whitespace-nowrap', c.tipo === 'numero' && 'text-right')}>
-                  {c.etiqueta}
+                  {tr(c.etiqueta)}
                 </th>
               ))}
             </tr>
@@ -89,7 +92,7 @@ function TablaReporte({ r, base }: { r: Reporte; base: string }) {
                     return (
                       <th key={i} scope="row" className="px-3 py-1 text-left font-semibold whitespace-nowrap">
                         <Link to={`${base}/adultos/${f.adultoId}`} className="inline-flex items-center min-h-12 text-navy hover:underline">
-                          {v}
+                          {tr(v)}
                         </Link>
                       </th>
                     )
@@ -219,12 +222,10 @@ export default function ReportesPage() {
   }
 
   return (
-    <Page title="Reportes y estadísticas" back={back} hideAvatar wide>
+    <Page title={tr("Reportes y estadísticas")} back={back} hideAvatar wide>
       {/* 1 · Tipo de reporte */}
       <section className="flex flex-col gap-2 no-print" aria-labelledby="tipo-reporte">
-        <h2 id="tipo-reporte" className="text-base font-semibold text-ink">
-          Tipo de reporte
-        </h2>
+        <h2 id="tipo-reporte" className="text-base font-semibold text-ink"><Texto>{"Tipo de reporte"}</Texto></h2>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="radiogroup" aria-labelledby="tipo-reporte">
           {TIPOS_REPORTE.map((t) => {
             const Icono = ICONO_TIPO[t.value]
@@ -242,7 +243,7 @@ export default function ReportesPage() {
                 )}
               >
                 <Icono size={20} className="flex-none" aria-hidden />
-                {t.label}
+                {tr(t.label)}
               </button>
             )
           })}
@@ -250,31 +251,31 @@ export default function ReportesPage() {
       </section>
 
       {/* 2 · Filtros opcionales */}
-      <section className="flex flex-col gap-3 min-w-0 no-print" aria-label="Filtros del reporte">
+      <section className="flex flex-col gap-3 min-w-0 no-print" aria-label={tr("Filtros del reporte")}>
         <FilaFiltros>
           <FilterChip<Rango>
-            etiqueta="Período"
+            etiqueta={tr("Período")}
             icono={<CalendarDays size={16} aria-hidden />}
             value={filtros.rango}
             onChange={(v) => set('rango', v)}
             opciones={RANGOS.map((x) => ({ value: x.value, label: x.label }))}
           />
           <FilterChip
-            etiqueta="Municipio"
+            etiqueta={tr("Municipio")}
             icono={<MapaIcono size={16} aria-hidden />}
             value={filtros.municipio}
             onChange={(v) => setFiltros((f) => ({ ...f, municipio: v, sector: '' }))}
             opciones={[{ value: '', label: 'Todos' }, ...municipios]}
           />
           <FilterChip
-            etiqueta="Sector"
+            etiqueta={tr("Sector")}
             icono={<MapPin size={16} aria-hidden />}
             value={filtros.sector}
             onChange={(v) => set('sector', v)}
             opciones={[{ value: '', label: 'Todos' }, ...sectores.map((z) => ({ value: z, label: z }))]}
           />
           <FilterChip<'' | Riesgo>
-            etiqueta="Riesgo"
+            etiqueta={tr("Riesgo")}
             icono={<ShieldAlert size={16} aria-hidden />}
             value={filtros.riesgo}
             onChange={(v) => set('riesgo', v)}
@@ -287,7 +288,7 @@ export default function ReportesPage() {
           />
           {filtros.tipo === 'necesidades' && (
             <FilterChip<'' | TipoNecesidad>
-              etiqueta="Categoría"
+              etiqueta={tr("Categoría")}
               icono={<Tags size={16} aria-hidden />}
               value={filtros.categoria}
               onChange={(v) => set('categoria', v)}
@@ -295,15 +296,13 @@ export default function ReportesPage() {
             />
           )}
           {hayFiltrosReporte(filtros) && (
-            <button type="button" className="min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-2" onClick={() => setFiltros((f) => ({ ...FILTROS_INICIALES, tipo: f.tipo }))}>
-              Quitar filtros
-            </button>
+            <button type="button" className="min-h-12 px-2 text-sm font-semibold text-navy underline underline-offset-2" onClick={() => setFiltros((f) => ({ ...FILTROS_INICIALES, tipo: f.tipo }))}><Texto>{"Quitar filtros"}</Texto></button>
           )}
         </FilaFiltros>
         {filtros.rango === 'personalizado' && (
           <div className="grid grid-cols-2 gap-3 max-w-md">
-            <TextField label="Desde" type="date" max={filtros.hasta || todayISO()} value={filtros.desde} onChange={(e) => set('desde', e.target.value)} />
-            <TextField label="Hasta" type="date" min={filtros.desde || undefined} max={todayISO()} value={filtros.hasta} onChange={(e) => set('hasta', e.target.value)} error={errorFechas} />
+            <TextField label={tr("Desde")} type="date" max={filtros.hasta || todayISO()} value={filtros.desde} onChange={(e) => set('desde', e.target.value)} />
+            <TextField label={tr("Hasta")} type="date" min={filtros.desde || undefined} max={todayISO()} value={filtros.hasta} onChange={(e) => set('hasta', e.target.value)} error={tr(errorFechas)} />
           </div>
         )}
       </section>
@@ -313,21 +312,17 @@ export default function ReportesPage() {
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
           <div>
             <h2 id="titulo-reporte" className="text-xl font-bold text-navy">
-              {r.titulo}
+              {tr(r.titulo)}
             </h2>
             <p className="text-sm text-ink-2">{r.descripcion}</p>
             <p className="text-xs text-muted">
-              {filtrosTexto.join(' · ')} · Datos actualizados: {fechaHora(generado.toISOString())}
+              {tr(filtrosTexto.join(' · '))}<Texto>{" · Datos actualizados: "}</Texto>{tr(fechaHora(generado.toISOString()))}
             </p>
           </div>
           <div className="flex flex-col gap-2 no-print xl:items-end">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&_button]:whitespace-nowrap" role="group" aria-label="Exportar el reporte">
-              <Button size="sm" variant="outline" icon={<FileDown size={18} aria-hidden />} onClick={exportarCSV} disabled={r.vacio}>
-                Exportar CSV
-              </Button>
-              <Button size="sm" variant="outline" icon={<FileText size={18} aria-hidden />} onClick={exportarPDF} disabled={r.vacio} loading={ocupado === 'pdf'}>
-                Exportar PDF
-              </Button>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&_button]:whitespace-nowrap" role="group" aria-label={tr("Exportar el reporte")}>
+              <Button size="sm" variant="outline" icon={<FileDown size={18} aria-hidden />} onClick={exportarCSV} disabled={r.vacio}><Texto>{"Exportar CSV"}</Texto></Button>
+              <Button size="sm" variant="outline" icon={<FileText size={18} aria-hidden />} onClick={exportarPDF} disabled={r.vacio} loading={ocupado === 'pdf'}><Texto>{"Exportar PDF"}</Texto></Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -336,12 +331,8 @@ export default function ReportesPage() {
                 disabled={r.vacio || !incluyeAvanzados}
                 loading={ocupado === 'excel'}
                 aria-describedby={incluyeAvanzados ? undefined : 'aviso-plan-excel'}
-              >
-                Exportar Excel
-              </Button>
-              <Button size="sm" variant="outline" icon={<Printer size={18} aria-hidden />} onClick={imprimir} disabled={r.vacio} loading={ocupado === 'imprimir'}>
-                Imprimir
-              </Button>
+              ><Texto>{"Exportar Excel"}</Texto></Button>
+              <Button size="sm" variant="outline" icon={<Printer size={18} aria-hidden />} onClick={imprimir} disabled={r.vacio} loading={ocupado === 'imprimir'}><Texto>{"Imprimir"}</Texto></Button>
             </div>
             {!incluyeAvanzados && <AvisoPlan funcionalidad="reportes_avanzados" que="Exportar a Excel" id="aviso-plan-excel" className="max-w-md" />}
           </div>
@@ -350,17 +341,17 @@ export default function ReportesPage() {
         {r.vacio ? (
           <div className="flex flex-col items-center gap-3 px-4 py-10 text-center rounded-md bg-surface shadow-1" role="status">
             <SearchX size={40} className="text-muted" aria-hidden />
-            <p className="text-lg font-bold">{SIN_DATOS}</p>
-            <p className="text-sm text-muted">Prueba con otro período o quita algún filtro.</p>
+            <p className="text-lg font-bold">{tr(SIN_DATOS)}</p>
+            <p className="text-sm text-muted"><Texto>{"Prueba con otro período o quita algún filtro."}</Texto></p>
           </div>
         ) : (
           <>
             <div className={cn('grid grid-cols-2 gap-3', r.kpis.length === 6 ? 'lg:grid-cols-3 xl:grid-cols-6' : 'lg:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]')}>
               {r.kpis.map((k) => (
                 <article key={k.etiqueta} className="flex flex-col gap-1 min-w-0 p-4 rounded-md bg-surface shadow-1">
-                  <h3 className="text-sm font-normal leading-tight text-ink-2">{k.etiqueta}</h3>
+                  <h3 className="text-sm font-normal leading-tight text-ink-2">{tr(k.etiqueta)}</h3>
                   <p className={cn('font-bold leading-tight break-words', typeof k.valor === 'string' && k.valor.length > 6 ? 'text-xl' : 'text-[28px]', k.peligro ? 'text-danger' : 'text-ink')}>
-                    {typeof k.valor === 'number' ? k.valor.toLocaleString('es-DO') : k.valor}
+                    {tr(typeof k.valor === 'number' ? k.valor.toLocaleString(localeActual()) : k.valor)}
                   </p>
                   {k.nota && <p className="text-xs text-muted">{k.nota}</p>}
                 </article>

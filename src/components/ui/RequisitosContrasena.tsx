@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * RequisitosContrasena.tsx — Requisito de contraseña (Figma «Requisito de contraseña»): pendiente = círculo gris
  * (radio_button_unchecked, nunca una «X» que se lea como error), cumplido = check verde. Cambia en vivo mientras se escribe.
@@ -21,8 +22,8 @@ export function RequisitoContrasena({ cumplido, children, className }: { cumplid
         <Icono nombre={cumplido ? 'check_circle' : 'radio_button_unchecked'} tamano={20} />
       </span>
       <span>
-        {children}
-        <span className="sr-only">{cumplido ? ' (cumplido)' : ' (pendiente)'}</span>
+        {tr(children)}
+        <span className="sr-only">{tr(cumplido ? ' (cumplido)' : ' (pendiente)')}</span>
       </span>
     </li>
   )
@@ -44,15 +45,15 @@ export function RequisitosContrasena({
   return (
     <div id={id} className={cn('rounded-md border border-line-soft bg-surface px-4 py-3', className)}>
       <p className="mb-2 text-ayuda font-semibold text-ink">
-        {titulo}
+        {tr(titulo)}
         <span className="sr-only" aria-live="polite">
-          {` ${cumplidos} de ${requisitos.length} requisitos cumplidos.`}
+          {tr(` ${cumplidos} de ${requisitos.length} requisitos cumplidos.`)}
         </span>
       </p>
       <ul className="grid gap-y-1.5">
         {requisitos.map((r) => (
           <RequisitoContrasena key={r.id} cumplido={r.cumplido}>
-            {r.texto}
+            {tr(r.texto)}
           </RequisitoContrasena>
         ))}
       </ul>

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Opcion.tsx — Tarjeta de opción seleccionable con ícono (Figma «Opción»): Normal / Seleccionada.
  * La selección se indica con borde grueso, fondo, color Y una marca de verificación (nunca solo color).
@@ -48,7 +49,7 @@ export function Opcion({
           {typeof icono === 'string' ? <Icono nombre={icono as NombreIcono} tamano={32} /> : icono}
         </span>
       )}
-      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <span className="min-w-0 wrap-anywhere">{tr(children)}</span>
     </button>
   )
 }

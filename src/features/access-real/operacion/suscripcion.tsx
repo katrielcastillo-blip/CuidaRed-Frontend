@@ -1,26 +1,30 @@
+import { formatoFecha,formatoNumero } from '@/i18n/formatos'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * suscripcion.tsx — Estado de la cuenta, planes compatibles y pagos de prueba.
  * Módulo: access-real · ID08, RF-20.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Aviso, Badge, Button, ButtonLink, ChoicePills, Icono, Sheet, type Tone } from '@/components/ui'
-import { cn } from '@/lib/cn'
+import { Aviso,Badge,Button,ButtonLink,ChoicePills,Icono,Sheet,type Tone } from '@/components/ui'
+import { avisar } from '@/domain/avisos'
 import { ETIQUETA_FUNCIONALIDAD } from '@/domain/planes'
-import type { Suscripcion, UsoCuenta } from '../api/cuentas'
-import { cancelarRenovacion, cambiarPlan, iniciarCheckoutSuscripcion, rutaSuscripcion, solicitarCotizacion, type CotizacionSuscripcion, type GestionSuscripcion, type OfertaSuscripcion, type PagoSuscripcion, type PlanCatalogoSuscripcion } from '../api/suscripcion'
-import { ApiError, type CuentaMe } from '../client'
+import { cn } from '@/lib/cn'
+import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import type { Suscripcion,UsoCuenta } from '../api/cuentas'
+import { cambiarPlan,cancelarRenovacion,iniciarCheckoutSuscripcion,rutaSuscripcion,solicitarCotizacion,type CotizacionSuscripcion,type GestionSuscripcion,type OfertaSuscripcion,type PagoSuscripcion,type PlanCatalogoSuscripcion } from '../api/suscripcion'
+import { ApiError,type CuentaMe } from '../client'
 import { suscripcionTexto } from '../cuentas-datos'
 import { mensajeDeError } from '../errores'
-import { Estado, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
+import { Estado,idRuta,Paginador,useConexionReal,useDatos,usePagina } from './controles'
 import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 
-const formatearFecha = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
+const formatearFecha = formatoFecha({ dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Santo_Domingo' })
 const fecha = (valor: string) => formatearFecha.format(new Date(valor))
 function monto(unidadesMenores: number, moneda: string) {
   const codigo = moneda.toUpperCase()
-  const formato = new Intl.NumberFormat('es-DO', { style: 'currency', currency: codigo, currencyDisplay: 'code' })
+  const formato = formatoNumero({ style: 'currency', currency: codigo, currencyDisplay: 'code' })
   // Stripe recibe dos decimales para ISK y UGX por compatibilidad, aunque los precios se muestran sin decimales.
   const digitos = codigo === 'ISK' || codigo === 'UGX' ? 2 : (formato.resolvedOptions().maximumFractionDigits ?? 2)
   return formato.format(unidadesMenores / (10 ** digitos))
@@ -176,26 +180,26 @@ function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocup
       {destacada && <p className="flex items-center gap-2 text-ayuda text-ink"><span className="size-2.5 flex-none rounded-full bg-teal" aria-hidden />{sugerido.texto}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={titulo} className="wrap-anywhere text-tarjeta font-semibold text-ink">{plan.nombre}</h3>
-        {actual && <Badge tone="info">Plan actual</Badge>}
+        {actual && <Badge tone="info">{tr("Plan actual")}</Badge>}
       </div>
+      {descripciones[plan.codigo] && <p className="text-ayuda text-muted wrap-anywhere">{tr(descripciones[plan.codigo])}</p>}
     </div>
-    <ChoicePills label="Periodicidad" options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
+    <ChoicePills label={tr("Periodicidad")} options={CICLOS} value={periodicidad} onChange={elegirCiclo} />
     <div className="grid grid-cols-1 gap-1" aria-live="polite">
-      {pagoEnCurso && <div><Badge tone="warning">Pago iniciado</Badge></div>}
-      {cambioEnCurso && <div><Badge tone="warning">Cambio en curso</Badge></div>}
+      {pagoEnCurso && <div><Badge tone="warning">{tr("Pago iniciado")}</Badge></div>}
+      {cambioEnCurso && <div><Badge tone="warning">{tr("Cambio en curso")}</Badge></div>}
       {estado && <div><Badge tone={estado.tono}>{estado.texto}</Badge></div>}
       {precio === undefined
         ? <p className="text-cuerpo font-semibold text-navy wrap-anywhere">{cotizacion?.estado === 'solicitada'
           ? 'Verás el precio y los cupos cuando publiquen la cotización.'
           : cotizado ? 'Precio y cupos por cotización' : 'Tarifa pendiente de publicación'}</p>
         : <p className="wrap-anywhere"><span className="text-pantalla text-ink">{monto(precio, oferta?.moneda ?? cotizacion?.moneda ?? 'USD')}</span>{' '}<span className="text-ayuda text-muted">{periodo({ periodicidad })}</span></p>}
-      {!oferta && plan.precios_referencia && <p className="text-ayuda text-muted wrap-anywhere">Precio de referencia, pendiente de publicación.</p>}
+      {!oferta && plan.precios_referencia && <p className="text-ayuda text-muted wrap-anywhere">{tr("Precio de referencia, pendiente de publicación.")}</p>}
       {actual && actual.periodicidad !== periodicidad && <p className="text-ayuda text-muted wrap-anywhere">
-        Facturación actual: {actual.periodicidad}.
+        {tr("Facturación actual: ")}{actual.periodicidad}.
       </p>}
       {actual && oferta && !oferta.actual && !oferta.en_curso && actual.periodicidad === periodicidad && <p className="text-ayuda text-muted wrap-anywhere">
-        Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción.
-      </p>}
+        {tr("Esta es una nueva oferta. Consulta las condiciones vigentes en el estado de la suscripción.")}</p>}
     </div>
     {descripciones[plan.codigo] && <p className="text-ayuda text-muted wrap-anywhere">{descripciones[plan.codigo]}</p>}
     <ul className="grid grid-cols-1 gap-2 text-ayuda text-ink">
@@ -205,13 +209,13 @@ function TarjetaPlan({ plan, tipo, gestion, cotizaciones, titular, enLinea, ocup
       </li>)}
     </ul>
     {cupos && <CuposCotizados limites={cupos} titulo={oferta?.actual ? 'Cupos contratados' : pagoEnCurso ? 'Cupos del pago iniciado' : undefined} />}
-    {superaLimites && <p className="flex items-center gap-2 text-ayuda text-ink wrap-anywhere"><Icono nombre="warning" tamano={20} className="flex-none text-warning-700" />Tu uso actual supera los límites de este plan.</p>}
+    {superaLimites && <p className="flex items-center gap-2 text-ayuda text-ink wrap-anywhere"><Icono nombre="warning" tamano={20} className="flex-none text-warning-700" />{tr("Tu uso actual supera los límites de este plan.")}</p>}
     <div className="mt-auto grid gap-3">
       {oferta && accionesOferta(oferta, destacada)}
       {titular && !oferta && cotizacion?.estado === 'sin_cotizar' && <Button variant={destacada ? 'primary' : 'outline'}
         loading={ocupada === `cotizacion:${cotizacion.codigo}`} disabled={!enLinea || !!ocupada || consultandoCotizaciones}
         aria-label={`Solicitar cotización para ${plan.nombre} (${periodicidad})`}
-        onClick={() => solicitar(cotizacion.codigo)}>Solicitar cotización</Button>}
+        onClick={() => solicitar(cotizacion.codigo)}>{tr("Solicitar cotización")}</Button>}
       {avisoPlan && varianteAviso && <Aviso tipo={avisoPlan.error ? 'error' : 'info'}>
         {varianteAviso.periodicidad !== periodicidad && <strong>{varianteAviso.periodicidad === 'mensual' ? 'Mensual. ' : 'Anual. '}</strong>}
         {avisoPlan.texto}
@@ -233,14 +237,13 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 id="planes-suscripcion" className={TITULO}>{organizacion ? 'Planes para organizaciones' : 'Planes para familias'}</h2>
       <Button size="sm" variant="outline" icon={<Icono nombre="sync" tamano={20} />} loading={consultandoPlanes}
-        disabled={!opciones.enLinea || !!opciones.ocupada} onClick={consultarPlanes}>Actualizar planes</Button>
+        disabled={!opciones.enLinea || !!opciones.ocupada} onClick={consultarPlanes}>{tr("Actualizar planes")}</Button>
     </div>
-    {organizacion && <p className="text-ayuda text-muted wrap-anywhere">Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización.</p>}
-    {!opciones.enLinea && <Aviso tipo="advertencia" icono="wifi_off">Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos.</Aviso>}
-    {!opciones.titular && <p className="text-ayuda text-muted wrap-anywhere">Solo la persona titular puede gestionar la contratación.</p>}
+    {organizacion && <p className="text-ayuda text-muted wrap-anywhere">{tr("Contrata Operación Base con tarifa publicada o solicita una cotización de Gestión Comunitaria Avanzada con cupos para tu organización.")}</p>}
+    {!opciones.enLinea && <Aviso tipo="advertencia" icono="wifi_off">{tr("Conéctate a Internet para actualizar planes, solicitar una cotización o gestionar pagos.")}</Aviso>}
+    {!opciones.titular && <p className="text-ayuda text-muted wrap-anywhere">{tr("Solo la persona titular puede gestionar la contratación.")}</p>}
     {opciones.titular && !opciones.gestion.pagos_disponibles && <Aviso tipo="advertencia">
-      Los pagos de prueba no están disponibles ahora.
-    </Aviso>}
+      {tr("Los pagos de prueba no están disponibles ahora.")}</Aviso>}
     <Estado consulta={catalogo} vacio={catalogo.datos?.length === 0 ? 'No hay planes activos para esta cuenta.' : undefined} />
     {organizacion && <Estado consulta={consultaCotizaciones} />}
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -254,7 +257,7 @@ function PlanesCuenta({ catalogo, consultaCotizaciones, tipo, consultarPlanes, c
 function HistorialPagos({ ruta, token, revision }: { ruta: string; token: string; revision: number }) {
   const pagos = usePagina<PagoSuscripcion>(ruta, token, revision)
   return <section aria-labelledby="historial-pagos" className="grid grid-cols-1 min-w-0 gap-3">
-    <h2 id="historial-pagos" className={TITULO}>Historial de pagos</h2>
+    <h2 id="historial-pagos" className={TITULO}>{tr("Historial de pagos")}</h2>
     <Estado consulta={pagos} vacio={pagos.datos?.data.length === 0 ? 'Aún no hay pagos de prueba registrados.' : undefined} />
     {pagos.datos && pagos.datos.data.length > 0 && <ul className="divide-y divide-surface-2 rounded-2xl bg-surface px-4 shadow-1">
       {pagos.datos.data.map((pago) => <li key={pago.pago_id} className="grid grid-cols-1 min-w-0 gap-2 py-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] sm:items-center">
@@ -266,9 +269,9 @@ function HistorialPagos({ ruta, token, revision }: { ruta: string; token: string
         </div>
         <div className="min-w-0">
           <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{monto(pago.importe_centavos, pago.moneda)}</p>
-          {pago.importe_reembolsado_centavos > 0 && <p className="text-ayuda text-muted wrap-anywhere">Reembolso {monto(pago.importe_reembolsado_centavos, pago.moneda)}</p>}
+          {pago.importe_reembolsado_centavos > 0 && <p className="text-ayuda text-muted wrap-anywhere">{tr("Reembolso ")}{monto(pago.importe_reembolsado_centavos, pago.moneda)}</p>}
         </div>
-        <div><Badge tone={estadoPago[pago.estado].tono}>{estadoPago[pago.estado].texto}</Badge></div>
+        <div><Badge tone={estadoPago[pago.estado].tono}>{tr(estadoPago[pago.estado].texto)}</Badge></div>
       </li>)}
     </ul>}
     <Paginador pagina={pagos.pagina} total={pagos.datos?.meta.totalPages ?? 0} cambiar={pagos.cambiar} />
@@ -293,14 +296,14 @@ function PruebaGratuita({ prueba }: { prueba: Suscripcion['prueba'] }) {
   const urgente = restantes <= 3
   return <section aria-labelledby="prueba-gratuita" className={TARJETA}>
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 id="prueba-gratuita" className="text-tarjeta font-semibold text-ink">Prueba gratuita</h2>
+      <h2 id="prueba-gratuita" className="text-tarjeta font-semibold text-ink">{tr("Prueba gratuita")}</h2>
       <p className="flex items-center gap-2 text-ayuda text-ink"><span className={cn('size-2.5 flex-none rounded-full', urgente ? 'bg-warning' : 'bg-teal')} aria-hidden />{termina}</p>
     </div>
-    <div role="progressbar" aria-label="Días de prueba usados" aria-valuemin={0} aria-valuemax={total} aria-valuenow={usados}
+    <div role="progressbar" aria-label={tr("Días de prueba usados")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={usados}
       className="h-2 overflow-hidden rounded-pill bg-surface-2">
       <div className={cn('h-full rounded-pill', urgente ? 'bg-warning' : 'bg-teal')} style={{ width: `${(usados / total) * 100}%` }} />
     </div>
-    <p className="text-ayuda text-muted wrap-anywhere">{usados} de {total} días usados · elige un plan antes del {fechaDia.format(fin)} para seguir usando CuidaRed.</p>
+    <p className="text-ayuda text-muted wrap-anywhere">{usados}{tr(" de ")}{total}{tr(" días usados · elige un plan antes del ")}{fechaDia.format(fin)}{tr(" para seguir usando CuidaRed.")}</p>
   </section>
 }
 
@@ -313,7 +316,7 @@ function UsoDeLaCuenta({ resumen, tipo }: { resumen: Suscripcion; tipo: CuentaMe
     ...(limites.familiares !== null || uso.familiares > 0 ? [{ etiqueta: 'Familiares', valor: uso.familiares, limite: limites.familiares }] : []),
   ]
   return <section aria-labelledby="uso-cuenta" className="grid grid-cols-1 min-w-0 gap-3">
-    <h2 id="uso-cuenta" className={TITULO}>Uso de la cuenta</h2>
+    <h2 id="uso-cuenta" className={TITULO}>{tr("Uso de la cuenta")}</h2>
     <ul className="grid grid-cols-1 gap-5 rounded-2xl bg-surface p-4 shadow-1">
       {filas.map(({ etiqueta, valor, limite }) => {
         const proporcion = limite === null ? 0 : limite === 0 ? 1 : Math.min(1, valor / limite)
@@ -342,7 +345,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   const [revision, revisar] = useState(0)
   const [ocupada, setOcupada] = useState<string>()
   const [error, setError] = useState('')
-  const [aviso, setAviso] = useState('')
+
   const [avisoPlan, setAvisoPlan] = useState<AvisoPlan>()
   const [revisionSolicitada, setRevisionSolicitada] = useState<number>()
   const [confirmacion, setConfirmacion] = useState<Confirmacion>()
@@ -420,7 +423,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       : accion.tipo === 'checkout' ? accion.oferta.codigo : accion.tipo
     setOcupada(identificador)
     setError('')
-    setAviso('')
+
     setAvisoPlan(undefined)
     let destino: string | null = null
     let mensaje = ''
@@ -445,7 +448,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         window.location.assign(destino)
       } else {
         if (accion.tipo === 'cotizacion') setAvisoPlan({ codigo: accion.codigo, texto: mensaje })
-        else setAviso(mensaje)
+        else avisar(mensaje)
         setConfirmacion(undefined)
         actualizar()
       }
@@ -479,12 +482,12 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         onClick={() => void ejecutar({ tipo: 'checkout', oferta })}>
         {retomar ? 'Retomar pago de prueba' : 'Elegir este plan'}
       </Button>}
-      {retomar && <p className="text-ayuda text-muted wrap-anywhere">Stripe muestra el importe del pago que iniciaste.</p>}
+      {retomar && <p className="text-ayuda text-muted wrap-anywhere">{tr("Stripe muestra el importe del pago que iniciaste.")}</p>}
       {modificarPlan && !retomar && !oferta.actual && (retomarCambio || (!cambio && oferta.publicada !== false)) && <Button variant="outline"
         disabled={!enLinea || !!ocupada || consultandoGestion}
         aria-label={`${retomarCambio ? 'Retomar cambio a' : 'Cambiar a'} ${oferta.nombre} (${oferta.periodicidad})`}
         onClick={() => { setError(''); setConfirmacion({ tipo: 'cambio', oferta, retomar: retomarCambio }) }}>
-        {retomarCambio ? 'Retomar cambio de plan' : 'Cambiar a este plan'}
+        {tr(retomarCambio ? 'Retomar cambio de plan' : 'Cambiar a este plan')}
       </Button>}
     </>
   }
@@ -497,38 +500,37 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       <span className="grid size-24 place-items-center rounded-full bg-teal-100" aria-hidden>
         <span className="grid size-10 place-items-center rounded-full bg-teal text-white"><Icono nombre="check" tamano={28} /></span>
       </span>
-      <h2 id="plan-activado" className="text-seccion text-ink">¡Listo! Tu plan está activo</h2>
+      <h2 id="plan-activado" className="text-seccion text-ink">{tr("¡Listo! Tu plan está activo")}</h2>
       <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">
         {actual.nombre}{gestion.vigencia_hasta ? ` · vigente hasta el ${fechaLarga.format(new Date(gestion.vigencia_hasta))}` : ''}.
       </p>
-      <ButtonLink to={`/operacion/${idRuta(cuenta.cuenta_id)}/cuenta`} className="w-full max-w-form">Volver al inicio</ButtonLink>
+      <ButtonLink to={`/operacion/${idRuta(cuenta.cuenta_id)}/cuenta`} className="w-full max-w-form">{tr("Volver al inicio")}</ButtonLink>
     </section>}
 
     {prueba && <PruebaGratuita prueba={prueba} />}
 
     <section aria-labelledby="estado-suscripcion" className={TARJETA}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="estado-suscripcion" className="text-tarjeta font-semibold text-ink">Estado de la suscripción</h2>
-        <Badge tone="info">Stripe Sandbox</Badge>
+        <h2 id="estado-suscripcion" className="text-tarjeta font-semibold text-ink">{tr("Estado de la suscripción")}</h2>
+        <Badge tone="info">{tr("Stripe Sandbox")}</Badge>
       </div>
-      {gestion?.pagos_disponibles && <p className="text-ayuda text-muted wrap-anywhere">Stripe procesa únicamente pagos de prueba.</p>}
+      {gestion?.pagos_disponibles && <p className="text-ayuda text-muted wrap-anywhere">{tr("Stripe procesa únicamente pagos de prueba.")}</p>}
       {retorno === 'retorno' && <Aviso tipo="info">
         {esperandoPago ? 'Volviste de Stripe. El estado y el historial se actualizan cuando CuidaRed recibe la confirmación del pago.' : 'Volviste de Stripe. Consulta los pagos confirmados en el historial.'}
       </Aviso>}
       {retorno === 'cancelado' && <Aviso tipo="info">
-        Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan.
-      </Aviso>}
-      {aviso && <Aviso tipo="info">{aviso}</Aviso>}
+        {tr("Saliste de la pantalla de pago. Si el pago sigue abierto, puedes retomarlo desde la tarjeta del plan.")}</Aviso>}
+
       {error && !confirmacion && <Aviso tipo="error">{error}</Aviso>}
       <Estado consulta={consulta} />
       {gestion && <dl className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
-        <DatoSuscripcion etiqueta="Estado" valor={suscripcionTexto(gestion.estado)} />
-        <DatoSuscripcion etiqueta="Acceso a la plataforma" valor={gestion.acceso_operativo ? 'Operativo' : 'Limitado a la cuenta'} />
-        {actual && <DatoSuscripcion etiqueta="Plan contratado" valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} ${periodo(actual)}`} />}
-        {gestion.vigencia_hasta && <DatoSuscripcion etiqueta="Vigente hasta" valor={fecha(gestion.vigencia_hasta)} />}
-        {gestion.cancelacion_programada && <DatoSuscripcion etiqueta="Renovación" valor="Cancelación programada" />}
+        <DatoSuscripcion etiqueta={tr("Estado")} valor={suscripcionTexto(gestion.estado)} />
+        <DatoSuscripcion etiqueta={tr("Acceso a la plataforma")} valor={gestion.acceso_operativo ? 'Operativo' : 'Limitado a la cuenta'} />
+        {actual && <DatoSuscripcion etiqueta={tr("Plan contratado")} valor={`${actual.nombre} · ${monto(actual.importe_centavos, actual.moneda)} ${periodo(actual)}`} />}
+        {gestion.vigencia_hasta && <DatoSuscripcion etiqueta={tr("Vigente hasta")} valor={fecha(gestion.vigencia_hasta)} />}
+        {gestion.cancelacion_programada && <DatoSuscripcion etiqueta={tr("Renovación")} valor="Cancelación programada" />}
       </dl>}
-      {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo="Cupos contratados" />}
+      {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo={tr("Cupos contratados")} />}
       {cambio && <Aviso tipo="info">
         {cambio.modo === 'proximo_corte' && cambio.efectivo_en
           ? `Cambio programado para el ${fecha(cambio.efectivo_en)}.`
@@ -540,10 +542,10 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       {gestion && (conciliacionPendiente || (modificar && !gestion.cancelacion_programada)) && <div className="flex flex-wrap gap-2">
         {conciliacionPendiente && <Button size="sm" variant="outline" disabled={!enLinea || revisando} loading={revisando}
           onClick={() => { setRevisionSolicitada(revision + 1); actualizar() }}>
-          {revisando ? 'Consultando…' : 'Consultar estado del pago'}
+          {tr(revisando ? 'Consultando…' : 'Consultar estado del pago')}
         </Button>}
         {modificar && !gestion.cancelacion_programada && <Button size="sm" variant="outline" disabled={!enLinea || !!ocupada || consultandoGestion}
-          onClick={() => { setError(''); setConfirmacion({ tipo: 'cancelacion' }) }}>Cancelar renovación</Button>}
+          onClick={() => { setError(''); setConfirmacion({ tipo: 'cancelacion' }) }}><Texto>{"Cancelar renovación"}</Texto></Button>}
       </div>}
     </section>
 
@@ -555,12 +557,12 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       solicitar={(codigo) => void ejecutar({ tipo: 'cotizacion', codigo })} />}
     <HistorialPagos ruta={`${ruta}/pagos`} token={token} revision={revision} />
 
-    <Sheet open={!!confirmacion} onClose={cerrar} title={confirmacion?.tipo === 'cambio' ? 'Cambiar plan de prueba' : 'Cancelar renovación'}
+    <Sheet open={!!confirmacion} onClose={cerrar} title={tr(confirmacion?.tipo === 'cambio' ? 'Cambiar plan de prueba' : 'Cancelar renovación')}
       footer={<>
-        <Button size="sm" variant="outline" disabled={!!ocupada} onClick={cerrar}>Volver</Button>
+        <Button size="sm" variant="outline" disabled={!!ocupada} onClick={cerrar}><Texto>{"Volver"}</Texto></Button>
         <Button size="sm" variant={confirmacion?.tipo === 'cancelacion' ? 'danger' : 'primary'}
           loading={!!ocupada} disabled={!enLinea || !confirmarAccion || consultandoGestion}
-          onClick={() => { if (confirmacion && confirmarAccion) void ejecutar(confirmacion) }}>Confirmar</Button>
+          onClick={() => { if (confirmacion && confirmarAccion) void ejecutar(confirmacion) }}><Texto>{"Confirmar"}</Texto></Button>
       </>}>
       {confirmacion?.tipo === 'cambio' && <>
         <p className="text-cuerpo font-semibold text-ink wrap-anywhere">{confirmacion.oferta.nombre} · {monto(confirmacion.oferta.importe_centavos, confirmacion.oferta.moneda)} {periodo(confirmacion.oferta)}</p>
@@ -569,7 +571,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
           ? 'Se abrirá la factura de prueba en Stripe si el pago todavía necesita confirmación.'
           : condicionesCambio(confirmacion.oferta, actual)}</p>
       </>}
-      {confirmacion?.tipo === 'cancelacion' && <p className="text-ayuda text-muted wrap-anywhere">La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.</p>}
+      {confirmacion?.tipo === 'cancelacion' && <p className="text-ayuda text-muted wrap-anywhere">{tr("La cuenta conserva el acceso hasta el final del período pagado. Después se limitará el acceso a la cuenta y a su suscripción.")}</p>}
       {error && confirmacion && <Aviso tipo="error">{error}</Aviso>}
     </Sheet>
   </>

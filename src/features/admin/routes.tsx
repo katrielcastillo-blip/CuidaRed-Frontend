@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * routes.tsx — Área del ADMINISTRADOR (/admin, cuentas Organización). Navegación: Inicio · Adultos · Miembros · Alertas · Más.
  * Los módulos administrativos son solo de este rol (RNF-3.3): el área exige el rol (RequireRole), cada pantalla exige
@@ -33,7 +34,7 @@ import Dashboard from './pages/Dashboard'
 import Mas from './pages/Mas'
 import Suscripcion from './pages/Suscripcion'
 
-const con = (accion: Accion, el: ReactNode) => <RequirePermiso accion={accion}>{el}</RequirePermiso>
+const con = (accion: Accion, el: ReactNode) => <RequirePermiso accion={accion}>{tr(el)}</RequirePermiso>
 
 export const adminRoutes: RouteObject = {
   path: BASE_ADMIN,

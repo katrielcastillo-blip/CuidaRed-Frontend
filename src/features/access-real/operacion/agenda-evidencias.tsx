@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Evidencias de las tareas de la agenda · RF-16, RS-013 (Figma «Por validar», «Detalle de tarea» y «Rechazar evidencia»).
  * Tarjeta de evidencia con vista previa, estado, observación y las acciones Rechazar y Validar; hoja para rechazar con motivo;
@@ -5,13 +6,13 @@
  * `visitas-evidencias.tsx`, que comparte con las visitas la reducción de fotos y la subida firmada.
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useState, type FormEvent } from 'react'
-import { Aviso, Button, EmptyState, Icono, Sheet, TextareaField } from '@/components/ui'
+import { Aviso,Button,EmptyState,Icono,Sheet,TextareaField } from '@/components/ui'
 import { cn } from '@/lib/cn'
+import { useState,type FormEvent } from 'react'
 import { ApiError } from '../client'
 import { mensajeDeError } from '../errores'
 import { momentoEvidencia } from './agenda-fechas'
-import { Estado, Paginador, useConexionReal, useDatos } from './controles'
+import { Estado,Paginador,useConexionReal,useDatos } from './controles'
 
 export interface Evidencia {
   evidencia_id: string
@@ -90,14 +91,14 @@ export function HojaRechazo({ tarea, abierta, cerrar, rechazar }: {
       setEnviando(false)
     }
   }
-  return <Sheet open={abierta} onClose={cerrar} title="Rechazar evidencia">
+  return <Sheet open={abierta} onClose={cerrar} title={tr("Rechazar evidencia")}>
     <form onSubmit={(evento) => void enviar(evento)} className="grid grid-cols-1 gap-5" aria-busy={enviando}>
       <p className="-mt-2 text-ayuda text-muted wrap-anywhere">{tarea.titulo}{tarea.cuidador_nombre && ` · ${tarea.cuidador_nombre}`}</p>
-      <TextareaField label="Motivo del rechazo" required minLength={5} maxLength={200} value={motivo} disabled={enviando}
-        onChange={(evento) => setMotivo(evento.currentTarget.value)} placeholder="Ej.: La foto no se ve clara, vuelve a tomarla."
+      <TextareaField label={tr("Motivo del rechazo")} required minLength={5} maxLength={200} value={motivo} disabled={enviando}
+        onChange={(evento) => setMotivo(evento.currentTarget.value)} placeholder={tr("Ej.: La foto no se ve clara, vuelve a tomarla.")}
         hint={`${primerNombre ? `${primerNombre} recibirá` : 'Quien la subió recibirá'} un aviso para subirla de nuevo.`} />
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <Button type="submit" variant="danger-soft" fullWidth loading={enviando} disabled={!enLinea}>Rechazar evidencia</Button>
+      <Button type="submit" variant="danger-soft" fullWidth loading={enviando} disabled={!enLinea}>{tr("Rechazar evidencia")}</Button>
     </form>
   </Sheet>
 }
@@ -145,16 +146,16 @@ export function TarjetaEvidencia({ evidencia, tarea, validar, encabezado }: {
       {!encabezado && evidencia.fecha_registro && <span className="text-muted">· {momentoEvidencia(evidencia.fecha_registro)}</span>}
     </p>
     {evidencia.observacion && <p className="text-cuerpo text-ink whitespace-pre-line wrap-anywhere">«{evidencia.observacion}»</p>}
-    {evidencia.motivo_rechazo && <p className="text-ayuda text-danger wrap-anywhere">Motivo de rechazo: {evidencia.motivo_rechazo}</p>}
+    {evidencia.motivo_rechazo && <p className="text-ayuda text-danger wrap-anywhere">{tr("Motivo de rechazo: ")}{evidencia.motivo_rechazo}</p>}
     {evidencia.url_descarga
       ? <a href={evidencia.url_descarga} rel="noreferrer" target="_blank" className="inline-flex min-h-12 items-center gap-2 self-start text-ayuda font-semibold text-navy underline underline-offset-4">
-        Abrir archivo privado <Icono nombre="open_in_new" tamano={16} />
+        {tr("Abrir archivo privado ")}<Icono nombre="open_in_new" tamano={16} />
       </a>
       : <p className="text-ayuda text-muted wrap-anywhere">{evidencia.es_historica ? 'Archivo histórico disponible para consulta de sus datos.' : 'El archivo no está disponible para abrir.'}</p>}
     {error && <Aviso tipo="error">{error}</Aviso>}
     {puedeValidar && <div className="grid grid-cols-2 gap-3">
-      <Button variant="outline" disabled={!enLinea || ocupado} onClick={() => setRechazando(true)}>Rechazar</Button>
-      <Button loading={ocupado} disabled={!enLinea} onClick={() => void aceptar()}>Validar</Button>
+      <Button variant="outline" disabled={!enLinea || ocupado} onClick={() => setRechazando(true)}>{tr("Rechazar")}</Button>
+      <Button loading={ocupado} disabled={!enLinea} onClick={() => void aceptar()}>{tr("Validar")}</Button>
     </div>}
     {puedeValidar && validar && <HojaRechazo tarea={tarea} abierta={rechazando} cerrar={() => setRechazando(false)} rechazar={(motivo) => validar(evidencia.evidencia_id, false, motivo)} />}
   </article>
@@ -169,8 +170,8 @@ export function ListaEvidencias({ ruta, token, tarea, revision, validar }: {
   validar?: Validar
 }) {
   const consulta = useDatos<Evidencia[]>(`${ruta}/evidencias`, token, revision)
-  return <section className="grid grid-cols-1 gap-3" aria-label="Evidencias privadas">
-    <h3 className="text-seccion text-ink">Evidencia</h3>
+  return <section className="grid grid-cols-1 gap-3" aria-label={tr("Evidencias privadas")}>
+    <h3 className="text-seccion text-ink">{tr("Evidencia")}</h3>
     <Estado consulta={consulta} vacio={consulta.datos?.length === 0 ? 'Aún no hay evidencias adjuntas.' : undefined} />
     {!!consulta.datos?.length && <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
       {consulta.datos.map((evidencia) => <li key={evidencia.evidencia_id} className="min-w-0">
@@ -218,9 +219,9 @@ export function PorValidar({ tareas, rutaTarea, token, revision, validar, abrir 
   const total = Math.max(1, Math.ceil(tareas.length / POR_PAGINA))
   const actual = Math.min(pagina, total)
   if (tareas.length === 0) {
-    return <EmptyState icono="check_circle" title="No hay evidencias por validar" text="Cuando el cuidador suba una evidencia, aparecerá aquí para que la valides o la rechaces." />
+    return <EmptyState icono="check_circle" title={tr("No hay evidencias por validar")} text="Cuando el cuidador suba una evidencia, aparecerá aquí para que la valides o la rechaces." />
   }
-  return <section className="grid grid-cols-1 gap-4" aria-label="Evidencias por validar">
+  return <section className="grid grid-cols-1 gap-4" aria-label={tr("Evidencias por validar")}>
     <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {tareas.slice((actual - 1) * POR_PAGINA, actual * POR_PAGINA).map((tarea) => <PendientesDeTarea key={tarea.tarea_id} tarea={tarea}
         ruta={rutaTarea(tarea.tarea_id)} token={token} revision={revision} validar={validar} abrir={() => abrir(tarea.tarea_id)} />)}

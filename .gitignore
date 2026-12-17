@@ -32,5 +32,8 @@ playwright-report/
 test-results/
 test-results*/
 
-# Salida generada por vite-plugin-pwa en desarrollo (npm run dev:web-push)
-dev-dist/
+# Salidas reproducibles; no forman parte del código ni de los recursos PWA.
+/dev-dist/
+/capturas/
+/coverage/
+*.tsbuildinfo

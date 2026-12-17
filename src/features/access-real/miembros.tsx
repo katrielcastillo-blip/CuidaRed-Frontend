@@ -1,35 +1,40 @@
+import { formatoFecha } from '@/i18n/formatos'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * miembros.tsx — Lista, invitación en tres pasos, perfil y cambio de rol de los miembros de la cuenta activa
  * (RF-09, RF-11, CR-162). Figma «Módulo · Miembros»: la lista y las pantallas principales viven en el marco de la
  * sección; el perfil, «Agregar miembro» y «Cambiar rol» son pantallas secundarias (volver + título).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Avatar, Aviso, Badge, Button, ButtonLink, ChoicePills, Chip, EmptyState, Icono, INPUT, SelectField, Sheet, Spinner, StepBar, TextField } from '@/components/ui'
+import { Avatar,Aviso,Badge,Button,ButtonLink,Checkbox,Chip,ChoicePills,EmptyState,Icono,INPUT,SelectField,Sheet,Spinner,StepBar,TextField } from '@/components/ui'
+import { avisar } from '@/domain/avisos'
 import { cn } from '@/lib/cn'
+import { createContext,useCallback,useContext,useEffect,useId,useRef,useState,type FormEvent,type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Navigate,useLocation,useNavigate,useSearchParams } from 'react-router-dom'
 import type { PaginatedResponse } from '../../lib/api-contract'
 import { obtenerSuscripcion } from './api/cuentas'
 import {
-  cambiarRolMiembro,
-  desactivarMiembro,
-  invitarMiembro,
-  listarMiembros,
-  obtenerMiembro,
-  reactivarMiembro,
-  reenviarInvitacion,
-  type EstadoMembresia,
-  type FiltroMiembros,
-  type Miembro,
+cambiarRolMiembro,
+desactivarMiembro,
+invitarMiembro,
+listarMiembros,
+obtenerMiembro,
+reactivarMiembro,
+reenviarInvitacion,
+type EstadoMembresia,
+type FiltroMiembros,
+type Miembro,
 } from './api/miembros'
-import { api, type CuentaMe, type CurrentUser, type RolCuenta } from './client'
-import { puedeGestionarMiembros, ROL_TEXTO, rolesDelTipo, TIPO_TEXTO } from './cuentas-datos'
+import { api,type CuentaMe,type CurrentUser,type RolCuenta } from './client'
+import { puedeGestionarMiembros,ROL_TEXTO,rolesDelTipo,TIPO_TEXTO } from './cuentas-datos'
 import { mensajeDeError } from './errores'
-import { Paginador, useConexionReal } from './operacion/controles'
-import { FilaDato, Panel, TituloBloque } from './operacion/expediente-ui'
-import { BarraSecundaria, BarraSuperior, CabeceraEscritorio, EnlaceVolver } from './operacion/marco/barras'
+import { Estado,Paginador,useConexionReal,usePagina } from './operacion/controles'
+import { FilaDato,Panel,TituloBloque } from './operacion/expediente-ui'
+import { BarraSecundaria,BarraSuperior,CabeceraEscritorio,EnlaceVolver } from './operacion/marco/barras'
 import { usePantallaSecundaria } from './operacion/marco/pantalla-secundaria'
+import type { AdultoNombre } from './operacion/visitas'
 
 const POR_PAGINA = 10
 const POR_PAGINA_BUSQUEDA = 100
@@ -62,7 +67,7 @@ const PASOS = ['Datos personales', 'Rol', 'Acceso']
 
 type Filtros = { rol: RolCuenta | 'todos'; estado: EstadoMembresia | 'todos'; orden: keyof typeof ORDENES }
 type Accion = 'rol' | 'desactivar' | 'reactivar' | 'reenviar'
-type VistaMiembros = 'lista' | 'invitar' | 'detalle'
+type VistaMiembros = 'lista' | 'invitar' | 'detalle' | 'soporte'
 type Errores = Record<string, string | undefined>
 type Plan = { limite: number | null; uso: number }
 
@@ -72,19 +77,25 @@ const nombreDe = (m: Miembro) => (m.usuario.nombres + ' ' + m.usuario.apellidos)
 const correoValido = (correo: string) => correo.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)
 const paraBuscar = (valor: string) => valor.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const fechaLarga = (valor: string | null) => valor
-  ? new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(valor))
+  ? formatoFecha( { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(valor))
   : 'Sin fecha registrada'
-const diaMes = (valor: string) => new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(valor)).replace('.', '')
+const diaMes = (valor: string) => formatoFecha( { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(valor)).replace('.', '')
 
 /* ───────────── Marco ─────────────
  * Dentro del portal (`/operacion/:cuenta/miembros`) el portal solo pone el menú lateral y la barra inferior: aquí se
  * dibuja la barra superior (lista) o la barra secundaria (resto) con las piezas del marco. En `/cuenta/miembros`, fuera
  * del portal, la lista también es una pantalla secundaria que vuelve a Mi cuenta.
  */
+const MarcoIntegrado = createContext(false)
+export function MiembrosEnPanel(props: Parameters<typeof PantallaMiembros>[0]) {
+  return <MarcoIntegrado.Provider value><PantallaMiembros {...props} /></MarcoIntegrado.Provider>
+}
+
 type DatosMarco = { cuenta?: CuentaMe; nombreUsuario: string; rutaLista: string; rutaVolver: string }
 const ContextoMarco = createContext<DatosMarco>({ nombreUsuario: '', rutaLista: '/cuenta/miembros', rutaVolver: '/cuenta' })
 
 function Marco({ principal = false, titulo, volver, children }: { principal?: boolean; titulo: string; volver?: () => void; children: ReactNode }) {
+  const integrado = useContext(MarcoIntegrado)
   const { cuenta, nombreUsuario, rutaLista, rutaVolver } = useContext(ContextoMarco)
   const enPortal = useLocation().pathname.startsWith('/operacion/') && !!cuenta
   const enLinea = useConexionReal()
@@ -100,9 +111,10 @@ function Marco({ principal = false, titulo, volver, children }: { principal?: bo
     contenido.current?.focus({ preventScroll: true })
   }, [titulo])
 
+  if (integrado) return <section ref={contenido} id="contenido-miembros" tabIndex={-1} className="grid min-w-0 gap-5 focus:outline-none" aria-label={tr(titulo)}>{children}</section>
   const barras = enPortal && principal ? <>
     <BarraSuperior titulo={cuenta!.nombre} {...cabecera} />
-    <CabeceraEscritorio titulo="Miembros de la cuenta" {...cabecera} />
+    <CabeceraEscritorio titulo={tr("Miembros de la cuenta")} {...cabecera} />
   </> : enPortal ? <>
     <BarraSecundaria titulo={titulo} destino={destino} accion={volver} />
     <CabeceraEscritorio titulo={titulo} {...cabecera} volver={<EnlaceVolver destino={destino} accion={volver} />} />
@@ -188,7 +200,7 @@ function TarjetasRol({ id, name, label, roles, value, onChange, actual, error, d
   const fid = id ?? auto
   return (
     <fieldset id={fid} disabled={disabled} aria-describedby={error ? fid + '-err' : undefined} aria-invalid={!!error || undefined} className="m-0 grid min-w-0 gap-2 border-0 p-0">
-      <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{label}<span aria-hidden> *</span><span className="sr-only"> (obligatorio)</span></legend>
+      <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{label}<span aria-hidden> *</span><span className="sr-only">{tr(" (obligatorio)")}</span></legend>
       {roles.map((rol) => {
         const esActual = rol === actual
         return (
@@ -202,7 +214,7 @@ function TarjetasRol({ id, name, label, roles, value, onChange, actual, error, d
             <Icono nombre="radio_button_unchecked" tamano={24} className="mt-0.5 flex-none text-muted peer-checked:hidden" />
             <Icono nombre="check_circle" tamano={24} className="mt-0.5 hidden flex-none text-blue-principal peer-checked:block" />
             <span className="grid min-w-0 gap-0.5">
-              <span className="text-cuerpo font-bold text-ink wrap-anywhere">{ROL_TEXTO[rol]}{esActual && <span className="font-normal text-muted"> · Rol actual</span>}</span>
+              <span className="text-cuerpo font-bold text-ink wrap-anywhere">{ROL_TEXTO[rol]}{esActual && <span className="font-normal text-muted">{tr(" · Rol actual")}</span>}</span>
               <span className="text-ayuda text-muted wrap-anywhere">{ROL_DESCRIPCION[rol]}</span>
             </span>
           </label>
@@ -244,7 +256,7 @@ export function PantallaMiembros({ token, cuenta, usuarioId, volver = '/cuenta' 
   if (!cuenta || !puedeGestionarMiembros(cuenta)) {
     return (
       <ContextoMarco value={{ nombreUsuario: '', rutaLista: volver, rutaVolver: volver }}>
-        <Marco titulo="Miembros" volver={() => navigate(volver)}>
+        <Marco titulo={tr("Miembros")} volver={() => navigate(volver)}>
           <div className="grid max-w-form grid-cols-1 gap-5">
             <Aviso tipo="advertencia">
               {cuenta && !cuenta.acceso_operativo
@@ -253,7 +265,7 @@ export function PantallaMiembros({ token, cuenta, usuarioId, volver = '/cuenta' 
                   ? 'No tienes permiso para gestionar miembros en ' + cuenta.nombre + '.'
                   : 'Selecciona una cuenta con permiso para gestionar miembros.'}
             </Aviso>
-            <ButtonLink to={volver} variant="outline">Volver a mi cuenta</ButtonLink>
+            <ButtonLink to={volver} variant="outline">{tr("Volver a mi cuenta")}</ButtonLink>
           </div>
         </Marco>
       </ContextoMarco>
@@ -263,10 +275,12 @@ export function PantallaMiembros({ token, cuenta, usuarioId, volver = '/cuenta' 
 }
 
 function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: string; cuenta: CuentaMe; usuarioId: string; rutaVolver: string }) {
+  const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params, setParams] = useSearchParams()
   const membresiaId = params.get('miembro')
-  const vista: VistaMiembros = params.get('vista') === 'invitar' ? 'invitar' : membresiaId ? 'detalle' : 'lista'
+  const soporte = params.get('vista') === 'soporte' && cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador'
+  const vista: VistaMiembros = params.get('vista') === 'invitar' ? 'invitar' : soporte ? 'soporte' : membresiaId ? 'detalle' : 'lista'
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES)
   const [borrador, setBorrador] = useState<Filtros>(FILTROS_INICIALES)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
@@ -336,19 +350,19 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
   }, [enPortal, token])
 
   const mostrar = (id?: string) => {
-    setAviso('')
+
     setParams(id ? { miembro: id } : { vista: 'invitar' })
   }
   const volver = () => setParams({}, { replace: true })
   const alGuardar = (mensaje: string) => {
-    setAviso(mensaje)
+    avisar(mensaje)
     setRecarga((valor) => valor + 1)
     volver()
   }
   const aplicarFiltros = (nuevos: Filtros) => {
     setFiltros(nuevos)
     setPagina(1)
-    setAviso('')
+
     setFiltrosAbiertos(false)
   }
   const cerrarFiltros = useCallback(() => setFiltrosAbiertos(false), [])
@@ -358,33 +372,34 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
     aplicarFiltros(FILTROS_INICIALES)
   }
 
+  if (vista === 'soporte') return <Navigate to={`/operacion/${encodeURIComponent(cuenta.cuenta_id)}/soporte?${params}`} replace />
   const contexto: DatosMarco = { cuenta, nombreUsuario, rutaLista, rutaVolver }
   if (vista === 'invitar') return <ContextoMarco value={contexto}><InvitarMiembro token={token} cuenta={cuenta} volver={volver} alGuardar={alGuardar} /></ContextoMarco>
-  if (vista === 'detalle' && membresiaId) return <ContextoMarco value={contexto}><PerfilMiembro key={membresiaId} token={token} cuenta={cuenta} usuarioId={usuarioId} membresiaId={membresiaId} volver={volver} alGuardar={alGuardar} /></ContextoMarco>
+  if (vista === 'detalle' && membresiaId) return <ContextoMarco value={contexto}><PerfilMiembro key={membresiaId} token={token} cuenta={cuenta} usuarioId={usuarioId} membresiaId={membresiaId} volver={volver} alGuardar={alGuardar} solicitarEliminacion={cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador' ? () => navigate(`/operacion/${encodeURIComponent(cuenta.cuenta_id)}/soporte?miembro=${encodeURIComponent(membresiaId)}`) : undefined} /></ContextoMarco>
 
   return (
     <ContextoMarco value={contexto}>
-      <Marco principal titulo="Miembros de la cuenta">
+      <Marco principal titulo={tr("Miembros de la cuenta")}>
         <div data-testid="pantalla-miembros" className="grid min-w-0 grid-cols-1 gap-4">
           <header className="grid grid-cols-1 gap-1">
-            <h2 className="text-pantalla text-ink wrap-anywhere">Miembros</h2>
+            <h2 className="text-pantalla text-ink wrap-anywhere">{tr("Miembros")}</h2>
             <p className="text-cuerpo text-muted wrap-anywhere">{TIPO_TEXTO[cuenta.tipo]} · {cuenta.nombre}</p>
           </header>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
-          <Button className="md:justify-self-start" onClick={() => mostrar()}>Agregar miembro</Button>
+          <Button className="md:justify-self-start" onClick={() => mostrar()}>{tr("Agregar miembro")}</Button>
 
           {plan && (
-            <section aria-label="Usuarios del plan" className="grid gap-3 rounded-2xl bg-surface p-4 shadow-1 md:max-w-xl">
+            <section aria-label={tr("Usuarios del plan")} className="grid gap-3 rounded-2xl bg-surface p-4 shadow-1 md:max-w-xl">
               <div className="flex items-baseline justify-between gap-3">
-                <h3 className="text-tarjeta text-ink">Usuarios del plan</h3>
+                <h3 className="text-tarjeta text-ink">{tr("Usuarios del plan")}</h3>
                 <p className="text-tarjeta font-bold text-ink">{plan.limite === null ? plan.uso + ' · sin límite' : plan.uso + ' de ' + plan.limite}</p>
               </div>
               {plan.limite !== null && plan.limite > 0 && (
-                <div role="progressbar" aria-label="Usuarios del plan en uso" aria-valuemin={0} aria-valuemax={plan.limite} aria-valuenow={Math.min(plan.uso, plan.limite)} className="h-2 overflow-hidden rounded-full bg-surface-2">
+                <div role="progressbar" aria-label={tr("Usuarios del plan en uso")} aria-valuemin={0} aria-valuemax={plan.limite} aria-valuenow={Math.min(plan.uso, plan.limite)} className="h-2 overflow-hidden rounded-full bg-surface-2">
                   <div className={cn('h-full rounded-full', plan.uso >= plan.limite ? 'bg-warning' : 'bg-teal')} style={{ width: Math.min(100, (plan.uso / plan.limite) * 100) + '%' }} />
                 </div>
               )}
-              <p className="text-ayuda text-muted">Los voluntarios no cuentan para este límite.</p>
+              <p className="text-ayuda text-muted">{tr("Los voluntarios no cuentan para este límite.")}</p>
             </section>
           )}
 
@@ -395,11 +410,11 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
             setAviso('')
           }}>
             <div className="relative min-w-0 flex-1">
-              <label htmlFor="buscar-miembros" className="sr-only">Buscar miembros por nombre o correo</label>
+              <label htmlFor="buscar-miembros" className="sr-only">{tr("Buscar miembros por nombre o correo")}</label>
               <Icono nombre="search" tamano={24} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-              <input id="buscar-miembros" type="search" enterKeyHint="search" className={cn(INPUT, 'rounded-pill ps-12')} value={texto} placeholder="Nombre o correo" onChange={(e) => setTexto(e.target.value)} />
+              <input id="buscar-miembros" type="search" enterKeyHint="search" className={cn(INPUT, 'rounded-pill ps-12')} value={texto} placeholder={tr("Nombre o correo")} onChange={(e) => setTexto(e.target.value)} />
             </div>
-            <Button variant="outline" fullWidth={false} aria-haspopup="dialog" aria-label="Filtros" title="Filtros"
+            <Button variant="outline" fullWidth={false} aria-haspopup="dialog" aria-label={tr("Filtros")} title={tr("Filtros")}
               className="relative size-[52px] min-h-0 flex-none rounded-md px-0 py-0"
               onClick={() => { setBorrador(filtros); setFiltrosAbiertos(true) }}>
               <Icono nombre="tune" tamano={24} />
@@ -407,7 +422,7 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
               <span className="sr-only">{filtrosActivos ? '(hay filtros aplicados)' : ''}</span>
             </Button>
           </form>
-          <div role="group" aria-label="Filtrar por rol" className="-mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)] pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+          <div role="group" aria-label={tr("Filtrar por rol")} className="-mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)] pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
             {opcionesRol.map((opcion) => (
               <Chip key={opcion.value} active={rol === opcion.value} onClick={() => aplicarFiltros({ ...filtros, rol: opcion.value })}>{opcion.label}</Chip>
             ))}
@@ -415,21 +430,21 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
           {hayFiltros && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-ayuda text-muted">{busqueda ? 'Resultados de búsqueda por «' + busqueda + '»' : 'Filtros aplicados'}</p>
-              <Button size="sm" variant="ghost" onClick={limpiar}>Quitar filtros y búsqueda</Button>
+              <Button size="sm" variant="ghost" onClick={limpiar}>{tr("Quitar filtros y búsqueda")}</Button>
             </div>
           )}
 
-          <section aria-label="Personas de la cuenta" aria-busy={cargando} className="grid grid-cols-1 gap-3">
+          <section aria-label={tr("Personas de la cuenta")} aria-busy={cargando} className="grid grid-cols-1 gap-3">
             <div className="flex items-baseline justify-between gap-3">
-              <h3 className="text-seccion text-ink">Personas</h3>
+              <h3 className="text-seccion text-ink">{tr("Personas")}</h3>
               {meta && <p data-testid="total-miembros" className="text-cuerpo font-semibold text-muted" aria-label={meta.total + (meta.total === 1 ? ' persona' : ' personas')}>{meta.total}</p>}
             </div>
             {cargando && <div className="flex items-center gap-3 py-5" role="status"><Spinner /><p>{busqueda ? 'Buscando miembros…' : 'Cargando miembros…'}</p></div>}
-            {error && <div className="grid gap-3"><Aviso tipo="error"><p>{error}</p></Aviso><Button variant="outline" size="sm" className="justify-self-start" onClick={() => setRecarga((n) => n + 1)}>Reintentar</Button></div>}
+            {error && <div className="grid gap-3"><Aviso tipo="error"><p>{error}</p></Aviso><Button variant="outline" size="sm" className="justify-self-start" onClick={() => setRecarga((n) => n + 1)}>{tr("Reintentar")}</Button></div>}
             {datos && datos.data.length === 0 && <EmptyState
               title={meta && meta.total > 0 ? 'No hay personas en esta página' : hayFiltros ? 'No hay resultados' : 'Aún no hay miembros'}
               text={hayFiltros ? 'Prueba con otra búsqueda o cambia los filtros.' : 'Puedes invitar a alguien a la cuenta.'}
-              action={meta && meta.total > 0 ? <Button size="sm" variant="outline" onClick={() => setPagina(1)}>Ir a la primera página</Button> : undefined}
+              action={meta && meta.total > 0 ? <Button size="sm" variant="outline" onClick={() => setPagina(1)}>{tr("Ir a la primera página")}</Button> : undefined}
             />}
             {datos && datos.data.length > 0 && (
               <ul data-testid="lista-miembros" className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:grid-cols-2 md:gap-3 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent lg:grid-cols-3">
@@ -450,8 +465,8 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
                           <span className="truncate text-ayuda text-muted" title={detalle}>{detalle}</span>
                           {(miembro.es_titular || propia) && (
                             <span className="mt-1 flex flex-wrap gap-1.5">
-                              {miembro.es_titular && <Badge tone="info">Titular</Badge>}
-                              {propia && <Badge tone="info">Tú</Badge>}
+                              {miembro.es_titular && <Badge tone="info">{tr("Titular")}</Badge>}
+                              {propia && <Badge tone="info">{tr("Tú")}</Badge>}
                             </span>
                           )}
                         </span>
@@ -466,14 +481,14 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
           </section>
         </div>
 
-        <Sheet open={filtrosAbiertos} onClose={cerrarFiltros} title="Filtros" footer={
+        <Sheet open={filtrosAbiertos} onClose={cerrarFiltros} title={tr("Filtros")} footer={
           <>
-            <Button size="sm" variant="outline" onClick={limpiar}>Limpiar filtros</Button>
-            <Button size="sm" onClick={() => aplicarFiltros(borrador)}>Aplicar filtros</Button>
+            <Button size="sm" variant="outline" onClick={limpiar}>{tr("Limpiar filtros")}</Button>
+            <Button size="sm" onClick={() => aplicarFiltros(borrador)}>{tr("Aplicar filtros")}</Button>
           </>
         }>
-          <ChoicePills<Filtros['estado']> label="Estado" options={OPCIONES_ESTADO} value={borrador.estado} onChange={(valor) => setBorrador({ ...borrador, estado: valor })} />
-          <SelectField label="Ordenar por" options={Object.entries(ORDENES).map(([value, opcion]) => ({ value, label: opcion.label }))} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value as Filtros['orden'] })} />
+          <ChoicePills<Filtros['estado']> label={tr("Estado")} options={OPCIONES_ESTADO} value={borrador.estado} onChange={(valor) => setBorrador({ ...borrador, estado: valor })} />
+          <SelectField label={tr("Ordenar por")} options={Object.entries(ORDENES).map(([value, opcion]) => ({ value, label: opcion.label }))} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value as Filtros['orden'] })} />
         </Sheet>
       </Marco>
     </ContextoMarco>
@@ -500,6 +515,9 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
     window.scrollTo(0, 0)
     encabezado.current?.focus({ preventScroll: true })
   }, [paso])
+  const [adultosIds, setAdultosIds] = useState<string[]>([])
+  const familiarOrganizacion = cuenta.tipo === 'organizacion' && invitacion.rol === 'familiar'
+  const adultos = usePagina<AdultoNombre>(familiarOrganizacion ? `/cuentas/${cuenta.cuenta_id}/envejecientes` : null, token, 0, { filters: { estado: 'activo' } })
 
   const cambiar = (campo: keyof typeof INVITACION_VACIA, valor: string) => {
     setInvitacion((actual) => ({ ...actual, [campo]: valor }))
@@ -533,6 +551,9 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
       if (!invitacion.rol) {
         setErrores({ rol: 'Elige el rol que tendrá en la cuenta.' })
         formulario.current?.querySelector<HTMLElement>('input[name="rol"]')?.focus()
+      } else if (familiarOrganizacion && !adultosIds.length) {
+        setErrores({ adultos: 'Selecciona al menos un adulto para esta persona familiar.' })
+        formulario.current?.querySelector<HTMLElement>('#invitar-adultos')?.focus()
       } else setPaso(3)
       return
     }
@@ -541,6 +562,7 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
     try {
       const creado = await invitarMiembro(token, cuenta.cuenta_id, {
         correo, cedula: invitacion.cedula, nombres: invitacion.nombres.trim(), apellidos: invitacion.apellidos.trim(), rol: invitacion.rol,
+        ...(familiarOrganizacion && { adultos_ids: adultosIds }),
       })
       alGuardar('Invitación enviada a ' + correo + '. ' + (creado.usuario_existente
         ? 'Verá la invitación al iniciar sesión.'
@@ -553,44 +575,54 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
   }
 
   return (
-    <Marco titulo="Agregar miembro" volver={irAtras}>
-      <section className="grid w-full max-w-form grid-cols-1 gap-5" aria-label="Agregar miembro">
+    <Marco titulo={tr("Agregar miembro")} volver={irAtras}>
+      <section className="grid w-full max-w-form grid-cols-1 gap-5" aria-label={tr("Agregar miembro")}>
         <div className="grid grid-cols-1 gap-2">
-          <p className="text-ayuda text-muted wrap-anywhere" aria-live="polite">Paso {paso} de 3 · {PASOS[paso - 1]}</p>
+          <p className="text-ayuda text-muted wrap-anywhere" aria-live="polite">{tr("Paso ")}{paso}{tr(" de 3 · ")}{PASOS[paso - 1]}</p>
           <StepBar step={paso} total={3} />
         </div>
         <form ref={formulario} className="grid grid-cols-1 gap-5" onSubmit={(e) => void enviar(e)} noValidate>
           {paso === 1 && <>
-            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">Datos de la persona</h2>
-            <TextField id="invitar-nombres" label="Nombre" required maxLength={100} autoComplete="off" placeholder="Ej.: Laura" value={invitacion.nombres} error={errores.nombres} onChange={(e) => cambiar('nombres', e.target.value)} />
-            <TextField id="invitar-apellidos" label="Apellido" required maxLength={100} autoComplete="off" placeholder="Ej.: Núñez" value={invitacion.apellidos} error={errores.apellidos} onChange={(e) => cambiar('apellidos', e.target.value)} />
-            <TextField id="invitar-correo" label="Correo electrónico" required type="email" maxLength={254} autoComplete="off" placeholder="nombre@correo.com" value={invitacion.correo} error={errores.correo} hint="Con este correo activará su cuenta." onChange={(e) => cambiar('correo', e.target.value)} />
-            <TextField id="invitar-cedula" label="Cédula" required inputMode="numeric" autoComplete="off" placeholder="00000000000" value={invitacion.cedula} error={errores.cedula} hint="11 dígitos, sin guiones. Si la persona ya tiene perfil, debe coincidir con el registro." onChange={(e) => cambiar('cedula', e.target.value.replace(/\D/g, '').slice(0, 11))} />
+            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">{tr("Datos de la persona")}</h2>
+            <TextField id="invitar-nombres" label={tr("Nombre")} required maxLength={100} autoComplete="off" placeholder={tr("Ej.: Laura")} value={invitacion.nombres} error={errores.nombres} onChange={(e) => cambiar('nombres', e.target.value)} />
+            <TextField id="invitar-apellidos" label={tr("Apellido")} required maxLength={100} autoComplete="off" placeholder={tr("Ej.: Núñez")} value={invitacion.apellidos} error={errores.apellidos} onChange={(e) => cambiar('apellidos', e.target.value)} />
+            <TextField id="invitar-correo" label={tr("Correo electrónico")} required type="email" maxLength={254} autoComplete="off" placeholder={tr("nombre@correo.com")} value={invitacion.correo} error={errores.correo} hint={tr("Puedes invitar a un correo que ya usa CuidaRed. Verá la invitación al iniciar sesión.")} onChange={(e) => cambiar('correo', e.target.value)} />
+            <TextField id="invitar-cedula" label={tr("Cédula")} required inputMode="numeric" autoComplete="off" placeholder="00000000000" value={invitacion.cedula} error={errores.cedula} hint={tr("11 dígitos, sin guiones. Si la persona ya tiene perfil, debe coincidir con el registro.")} onChange={(e) => cambiar('cedula', e.target.value.replace(/\D/g, '').slice(0, 11))} />
           </>}
           {paso === 2 && <>
-            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">¿Qué rol tendrá?</h2>
-            <TarjetasRol id="invitar-rol" name="rol" label="Rol en la cuenta" roles={roles} value={invitacion.rol} error={errores.rol} onChange={(rol) => cambiar('rol', rol)} />
+            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">{tr("¿Qué rol tendrá?")}</h2>
+            <TarjetasRol id="invitar-rol" name="rol" label={tr("Rol en la cuenta")} roles={roles} value={invitacion.rol} error={errores.rol} onChange={(rol) => cambiar('rol', rol)} />
+            {familiarOrganizacion && <fieldset id="invitar-adultos" tabIndex={-1} className="grid gap-3 rounded-md border border-line-soft p-4">
+              <legend className="px-1 font-semibold"><Texto>Adultos autorizados para este familiar</Texto></legend>
+              <p className="text-sm text-muted"><Texto>El acceso se activa cuando acepte la invitación. Solo podrá consultar a estas personas y registrar sus necesidades o solicitar una visita.</Texto></p>
+              <Estado consulta={adultos} vacio={adultos.datos?.data.length === 0 ? 'No hay adultos activos disponibles.' : undefined} />
+              {adultos.datos?.data.map(adulto => <Checkbox key={adulto.envejeciente_id} label={`${adulto.nombres} ${adulto.apellidos}`} checked={adultosIds.includes(adulto.envejeciente_id)} onChange={e => {
+                setAdultosIds(ids => e.target.checked ? [...ids, adulto.envejeciente_id].slice(0, 50) : ids.filter(id => id !== adulto.envejeciente_id)); setErrores(actual => ({ ...actual, adultos: undefined }))
+              }} />)}
+              {adultos.datos && <Paginador pagina={adultos.pagina} total={adultos.datos.meta.totalPages} cambiar={adultos.cambiar} />}
+              {errores.adultos && <p role="alert" className="text-sm text-danger">{tr(errores.adultos)}</p>}
+            </fieldset>}
+
           </>}
           {paso === 3 && invitacion.rol && <>
-            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">¿Cómo obtendrá su contraseña?</h2>
+            <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">{tr("¿Cómo obtendrá su contraseña?")}</h2><p className="text-ayuda text-muted">{tr('Puedes invitar a un correo que ya usa CuidaRed. Verá la invitación al iniciar sesión.')}</p>
             <div className="flex items-start gap-3 rounded-xl border-2 border-blue-principal bg-blue-100 px-4 py-3">
               <Icono nombre="check_circle" tamano={24} className="mt-0.5 flex-none text-blue-principal" />
               <p className="grid gap-0.5">
-                <span className="text-cuerpo font-bold text-ink">Enviar invitación (recomendado)</span>
-                <span className="text-ayuda text-muted">Recibe un código de activación y elige su propia contraseña. Así solo la persona la conoce.</span>
+                <span className="text-cuerpo font-bold text-ink">{tr("Enviar invitación (recomendado)")}</span>
+                <span className="text-ayuda text-muted">{tr("Recibe un código de activación y elige su propia contraseña. Así solo la persona la conoce.")}</span>
               </p>
             </div>
-            <section aria-label="Resumen de la invitación" className="grid grid-cols-1 gap-3">
-              <TituloBloque>Resumen</TituloBloque>
+            <section aria-label={tr("Resumen de la invitación")} className="grid grid-cols-1 gap-3">
+              <TituloBloque>{tr("Resumen")}</TituloBloque>
               <Panel className="py-0">
-                <FilaDato icono="person" etiqueta="Persona" valor={invitacion.nombres.trim() + ' ' + invitacion.apellidos.trim()} />
-                <FilaDato icono="mail" etiqueta="Correo electrónico" valor={correo} />
-                <FilaDato icono="badge" etiqueta="Rol" valor={ROL_TEXTO[invitacion.rol]} />
+                <FilaDato icono="person" etiqueta={tr("Persona")} valor={invitacion.nombres.trim() + ' ' + invitacion.apellidos.trim()} />
+                <FilaDato icono="mail" etiqueta={tr("Correo electrónico")} valor={correo} />
+                <FilaDato icono="badge" etiqueta={tr("Rol")} valor={ROL_TEXTO[invitacion.rol]} />
               </Panel>
             </section>
             <Aviso tipo="info">
-              Si ya tiene perfil, verá la invitación al iniciar sesión. Si es una persona nueva, recibirá un código por correo para activar su acceso. Su cuenta queda como Invitado hasta que la active.
-            </Aviso>
+              {tr("Si ya tiene perfil, verá la invitación al iniciar sesión. Si es una persona nueva, recibirá un código por correo para activar su acceso. Su cuenta queda como Invitado hasta que la active.")}</Aviso>
             {error && <Aviso tipo="error">{error}</Aviso>}
           </>}
           <Button type="submit" loading={invitando}>{paso < 3 ? 'Continuar' : 'Agregar miembro'}</Button>
@@ -600,8 +632,8 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
   )
 }
 
-function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuardar }: {
-  token: string; cuenta: CuentaMe; usuarioId: string; membresiaId: string; volver: () => void; alGuardar: (mensaje: string) => void
+function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuardar, solicitarEliminacion }: {
+  token: string; cuenta: CuentaMe; usuarioId: string; membresiaId: string; volver: () => void; alGuardar: (mensaje: string) => void; solicitarEliminacion?: () => void
 }) {
   const [resultado, setResultado] = useState<{ intento: number; miembro?: Miembro; error?: string }>()
   const [intento, setIntento] = useState(0)
@@ -685,19 +717,19 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
 
   if (miembro && pantallaRol) {
     return (
-      <Marco titulo="Cambiar rol" volver={cerrarRol}>
+      <Marco titulo={tr("Cambiar rol")} volver={cerrarRol}>
         <form className="grid w-full max-w-form grid-cols-1 gap-5" onSubmit={(e) => void confirmar(e)} noValidate>
           <div className="grid gap-1">
             <h2 className="text-seccion text-ink wrap-anywhere">{nombre}</h2>
-            <p className="text-ayuda text-muted">Rol actual: {ROL_TEXTO[miembro.rol]}</p>
+            <p className="text-ayuda text-muted">{tr("Rol actual: ")}{ROL_TEXTO[miembro.rol]}</p>
           </div>
-          <TarjetasRol name="rol-nuevo" label="Nuevo rol" roles={rolesDelTipo(cuenta.tipo)} value={rolNuevo} actual={miembro.rol} disabled={trabajando}
+          <TarjetasRol name="rol-nuevo" label={tr("Nuevo rol")} roles={rolesDelTipo(cuenta.tipo)} value={rolNuevo} actual={miembro.rol} disabled={trabajando}
             error={errorRol} onChange={(rol) => { setRolNuevo(rol); setErrorRol(''); setErrorAccion('') }} />
-          <Aviso tipo="info">Sus asignaciones se revisan según el nuevo rol. El historial se conserva.</Aviso>
+          <Aviso tipo="info">{tr("Sus asignaciones se revisan según el nuevo rol. El historial se conserva.")}</Aviso>
           {errorAccion && <Aviso tipo="error">{errorAccion}</Aviso>}
           <div className="grid gap-3">
-            <Button type="submit" loading={trabajando}>Guardar rol</Button>
-            <Button variant="outline" disabled={trabajando} onClick={cerrarRol}>Cancelar</Button>
+            <Button type="submit" loading={trabajando}>{tr("Guardar rol")}</Button>
+            <Button variant="outline" disabled={trabajando} onClick={cerrarRol}>{tr("Cancelar")}</Button>
           </div>
         </form>
       </Marco>
@@ -708,9 +740,9 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
   const textoConfirmar: Record<Exclude<Accion, 'rol'>, string> = { reactivar: 'Reactivar', reenviar: 'Reenviar código', desactivar: pendiente ? 'Cancelar invitación' : 'Desactivar' }
 
   return (
-    <Marco titulo="Miembro" volver={alVolver}>
-      {errorVisible && <div className="grid gap-3"><Aviso tipo="error"><p>{errorVisible}</p></Aviso>{idValido && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>}</div>}
-      {!miembro && !errorVisible && <div className="flex items-center gap-3 py-5" role="status"><Spinner /><p>Cargando perfil…</p></div>}
+    <Marco titulo={tr("Miembro")} volver={alVolver}>
+      {errorVisible && <div className="grid gap-3"><Aviso tipo="error"><p>{errorVisible}</p></Aviso>{idValido && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setIntento((n) => n + 1)}>{tr("Reintentar")}</Button>}</div>}
+      {!miembro && !errorVisible && <div className="flex items-center gap-3 py-5" role="status"><Spinner /><p>{tr("Cargando perfil…")}</p></div>}
       {miembro && (
         <article className="grid min-w-0 max-w-form grid-cols-1 gap-5">
           <header className="flex items-start gap-4">
@@ -721,47 +753,48 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
               <LineaEstado miembro={miembro} />
               {(miembro.es_titular || miembro.usuario.id === usuarioId) && (
                 <div className="mt-1 flex flex-wrap gap-1.5">
-                  {miembro.es_titular && <Badge tone="info">Titular</Badge>}
-                  {miembro.usuario.id === usuarioId && <Badge tone="info">Tú</Badge>}
+                  {miembro.es_titular && <Badge tone="info">{tr("Titular")}</Badge>}
+                  {miembro.usuario.id === usuarioId && <Badge tone="info">{tr("Tú")}</Badge>}
                 </div>
               )}
             </div>
           </header>
 
           {editable && (
-            <div className="flex items-stretch gap-3" role="group" aria-label="Acciones del miembro">
-              {miembro.estado === 'activa' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('rol')}>Cambiar rol</Button>}
-              {pendiente && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reenviar')}>Reenviar invitación</Button>}
-              {miembro.estado === 'inactiva' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reactivar')}>Reactivar miembro</Button>}
+            <div className="flex items-stretch gap-3" role="group" aria-label={tr("Acciones del miembro")}>
+              {miembro.estado === 'activa' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('rol')}>{tr("Cambiar rol")}</Button>}
+              {pendiente && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reenviar')}>{tr("Reenviar invitación")}</Button>}
+              {miembro.estado === 'inactiva' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reactivar')}>{tr("Reactivar miembro")}</Button>}
+              {miembro.estado === 'inactiva' && solicitarEliminacion && <Button variant="outline" onClick={solicitarEliminacion}>{tr("Solicitar eliminación a soporte")}</Button>}
               {miembro.estado !== 'inactiva' && (
-                <Button variant="outline" aria-label="Más acciones" aria-haspopup="dialog" fullWidth={false} className="size-14 flex-none px-0" onClick={() => setHoja(true)}>
-                  <Icono nombre="more_vert" tamano={24} /><span className="sr-only">Más acciones</span>
+                <Button variant="outline" aria-label={tr("Más acciones")} aria-haspopup="dialog" fullWidth={false} className="size-14 flex-none px-0" onClick={() => setHoja(true)}>
+                  <Icono nombre="more_vert" tamano={24} /><span className="sr-only">{tr("Más acciones")}</span>
                 </Button>
               )}
             </div>
           )}
-          {miembro.es_titular && <Aviso tipo="info">Para cambiar el acceso de la persona titular, primero transfiere la titularidad de la cuenta.</Aviso>}
+          {miembro.es_titular && <Aviso tipo="info">{tr("Para cambiar el acceso de la persona titular, primero transfiere la titularidad de la cuenta.")}</Aviso>}
 
-          <section aria-label="Información" className="grid grid-cols-1 gap-3">
-            <TituloBloque>Información</TituloBloque>
+          <section aria-label={tr("Información")} className="grid grid-cols-1 gap-3">
+            <TituloBloque>{tr("Información")}</TituloBloque>
             <Panel className="py-0">
-              <FilaDato icono="call" etiqueta="Teléfono" valor={miembro.usuario.telefono || 'Sin teléfono registrado'} />
-              <FilaDato icono="calendar_month" etiqueta="Miembro desde" valor={fechaLarga(miembro.fecha_inicio)} />
-              {miembro.estado === 'inactiva' && miembro.fecha_fin && <FilaDato icono="calendar_month" etiqueta="Sin acceso desde" valor={fechaLarga(miembro.fecha_fin)} />}
-              {miembro.cuidador?.tipo_cuidado && <FilaDato icono="volunteer_activism" tono="verde" etiqueta="Tipo de cuidado" valor={miembro.cuidador.tipo_cuidado} />}
+              <FilaDato icono="call" etiqueta={tr("Teléfono")} valor={miembro.usuario.telefono || 'Sin teléfono registrado'} />
+              <FilaDato icono="calendar_month" etiqueta={tr("Miembro desde")} valor={fechaLarga(miembro.fecha_inicio)} />
+              {miembro.estado === 'inactiva' && miembro.fecha_fin && <FilaDato icono="calendar_month" etiqueta={tr("Sin acceso desde")} valor={fechaLarga(miembro.fecha_fin)} />}
+              {miembro.cuidador?.tipo_cuidado && <FilaDato icono="volunteer_activism" tono="verde" etiqueta={tr("Tipo de cuidado")} valor={miembro.cuidador.tipo_cuidado} />}
             </Panel>
           </section>
         </article>
       )}
 
-      <Sheet open={hoja} onClose={cerrarHoja} title="Más acciones">
+      <Sheet open={hoja} onClose={cerrarHoja} title={tr("Más acciones")}>
         {miembro?.estado === 'activa' && (
-          <section aria-label="Gestionar miembro" className="grid grid-cols-1 gap-2">
-            <h3 className="text-ayuda font-semibold text-muted">Gestionar miembro</h3>
+          <section aria-label={tr("Gestionar miembro")} className="grid grid-cols-1 gap-2">
+            <h3 className="text-ayuda font-semibold text-muted">{tr("Gestionar miembro")}</h3>
             <div className="flex gap-2">
               <button type="button" onClick={() => abrirAccion('rol')} className="flex min-h-24 w-24 min-w-0 flex-col items-center gap-2 rounded-xl p-1 text-center hover:bg-blue-100/50">
                 <span aria-hidden className="grid size-[52px] flex-none place-items-center rounded-md bg-blue-100 text-blue-principal"><Icono nombre="badge" tamano={26} /></span>
-                <span className="text-ayuda font-semibold text-ink wrap-anywhere">Cambiar rol</span>
+                <span className="text-ayuda font-semibold text-ink wrap-anywhere">{tr("Cambiar rol")}</span>
               </button>
             </div>
           </section>
@@ -778,15 +811,15 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
         }>
           {accion === 'desactivar' && (pendiente
             ? <>
-              <p className="text-cuerpo text-ink">{nombre} no podrá activar su cuenta con el código que le enviaste.</p>
-              <p className="text-ayuda text-muted">Se cancelará la invitación enviada a {miembro.usuario.correo}. Si cambias de opinión, puedes volver a invitar a esta persona.</p>
+              <p className="text-cuerpo text-ink">{nombre}{tr(" no podrá activar su cuenta con el código que le enviaste.")}</p>
+              <p className="text-ayuda text-muted">{tr("Se cancelará la invitación enviada a ")}{miembro.usuario.correo}{tr(". Si cambias de opinión, puedes volver a invitar a esta persona.")}</p>
             </>
             : <>
-              <p className="text-cuerpo text-ink">{nombre} perderá el acceso a {cuenta.nombre}.</p>
-              <p className="text-ayuda text-muted">Su historial (membresía, visitas, necesidades, auditoría) se conserva. Puedes reactivarlo cuando quieras.</p>
+              <p className="text-cuerpo text-ink">{nombre}{tr(" perderá el acceso a ")}{cuenta.nombre}.</p>
+              <p className="text-ayuda text-muted">{tr("Su historial (membresía, visitas, necesidades, auditoría) se conserva. Puedes reactivarlo cuando quieras.")}</p>
             </>)}
-          {accion === 'reactivar' && <p className="text-cuerpo text-ink">{nombre} volverá a tener acceso a {cuenta.nombre} como {ROL_TEXTO[miembro.rol]}.</p>}
-          {accion === 'reenviar' && <p className="text-cuerpo text-ink">Si el perfil todavía está por activar, se enviará un código nuevo a {miembro.usuario.correo}.</p>}
+          {accion === 'reactivar' && <p className="text-cuerpo text-ink">{nombre}{tr(" volverá a tener acceso a ")}{cuenta.nombre}{tr(" como ")}{ROL_TEXTO[miembro.rol]}.</p>}
+          {accion === 'reenviar' && <p className="text-cuerpo text-ink">{tr("Si el perfil todavía está por activar, se enviará un código nuevo a ")}{miembro.usuario.correo}.</p>}
           {errorAccion && <Aviso tipo="error">{errorAccion}</Aviso>}
         </Confirmacion>
       )}

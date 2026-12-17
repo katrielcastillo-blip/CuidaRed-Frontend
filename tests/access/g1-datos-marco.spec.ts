@@ -84,7 +84,7 @@ test('Miembros conserva el menú lateral en escritorio y la barra inferior en el
   const menu = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
   await expect(menu).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Miembros' })).toHaveAttribute('aria-current', 'page')
-  await expect(page.getByRole('heading', { level: 1, name: 'Miembros de la cuenta' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Miembros', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Agregar miembro', exact: true })).toBeVisible()
   await menu.getByRole('link', { name: 'Adultos' }).click()
   await expect(page).toHaveURL(`${ruta}/envejecientes`)

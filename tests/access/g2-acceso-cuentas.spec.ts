@@ -87,7 +87,7 @@ test('activar: el teléfono se valida junto al campo y se envía normalizado; la
   // 3. La lista en vivo y la validación al enviar usan la misma regla: «Ñ» no cuenta como mayúscula.
   await page.getByLabel(/^Contraseña/).fill('Ñandú2024!')
   await page.getByLabel(/^Confirmar contraseña/).fill('Ñandú2024!')
-  await expect(page.getByRole('listitem').filter({ hasText: 'Una letra mayúscula (A-Z)' })).toContainText('(pendiente)')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Una mayúscula' })).toContainText('(pendiente)')
   await page.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Activar cuenta' }).click()
   await expect(page.getByRole('alert')).toContainText('Usa al menos 8 caracteres con mayúscula, minúscula, número y símbolo.')
@@ -172,12 +172,11 @@ test('códigos y contraseña actual: un límite o un corte no se anuncian como c
 
   // Código de recuperación.
   verificar = 'red'
-  await page.goto('/restablecer')
+  await page.goto('/recuperar')
   await page.getByLabel(/^Correo electrónico/).fill(sim.correo)
+  await page.getByRole('button', { name: 'Enviar código', exact: true }).click()
   await page.getByLabel(/^Código de verificación/).fill('123456')
-  await page.getByLabel(/^Nueva contraseña/).fill('Otra123!')
-  await page.getByLabel(/^Confirmar contraseña/).fill('Otra123!')
-  await page.getByRole('button', { name: 'Guardar nueva contraseña' }).click()
+  await page.getByRole('button', { name: 'Verificar código', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('No se pudo conectar')
   await expect(page.getByRole('alert')).not.toContainText('El código no es válido')
 
@@ -223,10 +222,9 @@ test('restablecer con la sesión abierta la cierra del todo y la portada avisa q
   await page.getByRole('link', { name: /Recupérala con un código/ }).click()
   await page.getByLabel(/^Correo electrónico/).fill(sim.correo)
   await page.getByRole('button', { name: 'Enviar código', exact: true }).click()
-  await page.getByRole('link', { name: 'Ingresar el código' }).click()
-  await expect(page.getByRole('heading', { name: 'Restablecer contraseña' })).toBeVisible()
-  await page.getByLabel(/^Correo electrónico/).fill(sim.correo)
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible()
   await page.getByLabel(/^Código de verificación/).fill('123456')
+  await page.getByRole('button', { name: 'Verificar código', exact: true }).click()
   await page.getByLabel(/^Nueva contraseña/).fill('Otra123!')
   await page.getByLabel(/^Confirmar contraseña/).fill('Otra123!')
   await page.getByRole('button', { name: 'Guardar nueva contraseña' }).click()

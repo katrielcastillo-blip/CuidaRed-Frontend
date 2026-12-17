@@ -5,10 +5,11 @@
  */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './styles/app.css'
 import App from './App.tsx'
-import { escucharFallosDeLaPwa } from './features/access-real/telemetria'
 import { aplicarTamanoTextoGuardado } from './features/access-real/operacion/marco/accesibilidad'
+import { escucharFallosDeLaPwa } from './features/access-real/telemetria'
+import { aplicarPreferencias } from './i18n/preferencias'
+import './styles/app.css'
 
 /** Momento de la última recarga por un archivo de la app que ya no existe (evita un ciclo de recargas). */
 const RECARGA_POR_VERSION = 'cuidared.recarga-por-version'
@@ -37,6 +38,7 @@ recargarAlCambiarDeVersion()
 escucharFallosDeLaPwa()
 // «Tamaño del texto» (Accesibilidad) se recuerda en este dispositivo y se aplica antes de pintar la primera pantalla.
 aplicarTamanoTextoGuardado()
+aplicarPreferencias()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

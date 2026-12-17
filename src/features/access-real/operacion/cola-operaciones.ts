@@ -1,8 +1,9 @@
 /*
- * cola-operaciones.ts — Sincronización de visitas persistentes y necesidades de la pestaña.
+ * cola-operaciones.ts — Capturas persistentes de visitas y necesidades por usuario y cuenta.
  * © 2026 Equipo CuidaRed – INTEC.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { avisar as notificar } from '@/domain/avisos'
 import { api, ApiError } from '../client'
 import { eliminarCaptura, guardarCaptura, leerCapturas } from './capturas-visita-db'
 
@@ -78,13 +79,12 @@ function rechazoDeCuenta(error: unknown) {
 const claveAviso = (cuentaId: string, entidad: Entidad) => `${cuentaId}/${entidad}`
 const claveOperacion = (cuentaId: string, operacion: Entrada) => `${cuentaId}/${operacion.entidad}/${operacion.registro_id}/${operacion.tipo}`
 
-async function guardarSiEsVisita(usuarioId: string, captura: Captura) {
-  const { operacion } = captura
-  if (operacion.entidad === 'visita') await guardarCaptura(usuarioId, { ...captura, operacion })
+async function guardarPersistida(usuarioId: string, captura: Captura) {
+  await guardarCaptura(usuarioId, captura)
 }
 
-async function eliminarSiEsVisita(usuarioId: string, captura: Captura) {
-  if (captura.operacion.entidad === 'visita') await eliminarCaptura(usuarioId, captura.operacion.id_cliente)
+async function eliminarPersistida(usuarioId: string, captura: Captura) {
+  await eliminarCaptura(usuarioId, captura.operacion.id_cliente)
 }
 
 export function useColaOperaciones(usuarioId: string | undefined, token: string | undefined) {
@@ -105,6 +105,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       && (!soloEntidad || c.operacion.entidad === soloEntidad))
     if (!disponibles.length) return
     actual.enviando = true
+    let huboConflictos = false
     const mensajes = new Map<string, Set<string>>()
     const avisar = (cuentaId: string, entidad: Entidad, mensaje: string) => {
       const clave = claveAviso(cuentaId, entidad)
@@ -124,6 +125,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
           if (!Array.isArray(resultados) || resultados.some((r) => !r || !RESULTADOS.has(r.resultado))) {
             throw new Error('Confirmación inválida')
           }
+          huboConflictos ||= resultados.some((resultado) => resultado.resultado === 'conflicto')
           const porId = new Map(resultados.map((r) => [r.id_cliente, r]))
           if (resultados.length !== lote.length || porId.size !== lote.length || lote.some((c) => !porId.has(c.operacion.id_cliente))) {
             throw new Error('Confirmación incompleta')
@@ -132,8 +134,8 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
             const r = porId.get(c.operacion.id_cliente)
             if (r?.motivo === 'VISIT_EVIDENCE_PENDING' && c.operacion.entidad === 'visita') return
             return r?.resultado === 'rechazada'
-              ? guardarSiEsVisita(usuarioId, { ...c, rechazada: true, motivo: r.motivo ?? undefined })
-              : eliminarSiEsVisita(usuarioId, c)
+              ? guardarPersistida(usuarioId, { ...c, rechazada: true, motivo: r.motivo ?? undefined })
+              : eliminarPersistida(usuarioId, c)
           }))
           actual.capturas = actual.capturas.flatMap((c) => {
             const resultado = porId.get(c.operacion.id_cliente)
@@ -165,7 +167,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
           const afectadas = motivo ? actual.capturas.filter((c) => c.cuentaId === cuentaId && !c.rechazada) : lote
           if (motivo) {
             const ids = new Set(afectadas.map((c) => c.operacion.id_cliente))
-            await Promise.all(afectadas.map((c) => guardarSiEsVisita(usuarioId, { ...c, rechazada: true, motivo })))
+            await Promise.all(afectadas.map((c) => guardarPersistida(usuarioId, { ...c, rechazada: true, motivo })))
             actual.capturas = actual.capturas.map((c) => ids.has(c.operacion.id_cliente) ? { ...c, rechazada: true, motivo } : c)
           }
           for (const entidad of new Set(afectadas.map((c) => c.operacion.entidad))) {
@@ -180,6 +182,10 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       publicar(actual, Object.fromEntries([...mensajes].map(([clave, avisos]) => [
         clave, [...avisos].join(' ') || 'Capturas sincronizadas.',
       ])))
+      const confirmadas = disponibles.filter((captura) => !actual.capturas.some((pendiente) => pendiente.operacion.id_cliente === captura.operacion.id_cliente)).length
+      const rechazadas = disponibles.filter((captura) => actual.capturas.some((pendiente) => pendiente.operacion.id_cliente === captura.operacion.id_cliente && pendiente.rechazada)).length
+      if (confirmadas) notificar(huboConflictos ? 'Sincronización completada con diferencias de versión. Revisa el detalle de las capturas.' : `${confirmadas} captura(s) sincronizada(s).`, huboConflictos ? 'warning' : 'ok')
+      if (rechazadas) notificar('Hay capturas rechazadas. Revisa el motivo antes de reintentar o descartar.', 'warning')
     } catch {
       for (const { cuentaId, operacion } of disponibles) {
         avisar(cuentaId, operacion.entidad, 'No pudimos actualizar las capturas de este dispositivo. Se reintentará la sincronización.')
@@ -238,7 +244,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
   const agregar = async (cuentaId: string, entrada: Entrada, aviso?: string) => {
     const actual = estado.current
     if (!usuarioId || actual.usuarioId !== usuarioId) throw new Error('Vuelve a iniciar sesión.')
-    if (entrada.entidad === 'visita' && !actual.cargadaVisitas) throw new Error('El almacenamiento de visitas todavía no está disponible.')
+    if (!actual.cargadaVisitas) throw new Error('El almacenamiento de capturas todavía no está disponible.')
     const clave = claveOperacion(cuentaId, entrada)
     if (actual.guardando.has(clave) || actual.capturas.some((c) => claveOperacion(c.cuentaId, c.operacion) === clave)) {
       throw new Error('Esta acción ya está pendiente de sincronización.')
@@ -246,20 +252,17 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
     const captura: Captura = { cuentaId, operacion: {
       ...entrada, id_cliente: crypto.randomUUID(), actualizado_en: new Date().toISOString(),
     } }
-    if (entrada.entidad === 'visita') {
-      actual.guardando.add(clave)
-      try {
-        await guardarSiEsVisita(usuarioId, captura)
-      } catch {
-        throw new Error('No pudimos guardar en este dispositivo. Conserva el formulario abierto y vuelve a intentar.')
-      } finally {
-        actual.guardando.delete(clave)
-      }
+    actual.guardando.add(clave)
+    try {
+      await guardarPersistida(usuarioId, captura)
+    } catch {
+      throw new Error('No pudimos guardar en este dispositivo. Conserva el formulario abierto y vuelve a intentar.')
+    } finally {
+      actual.guardando.delete(clave)
     }
     actual.capturas.push(captura)
-    publicar(actual, { [claveAviso(cuentaId, entrada.entidad)]: aviso ?? (entrada.entidad === 'visita'
-      ? 'Captura guardada en este dispositivo y pendiente de sincronización.'
-      : 'Captura pendiente de sincronización en esta pestaña.') })
+    notificar('Captura guardada en este dispositivo. Pendiente de sincronizar.', 'info')
+    publicar(actual, { [claveAviso(cuentaId, entrada.entidad)]: aviso ?? 'Captura guardada en este dispositivo y pendiente de sincronización.' })
     void enviar()
   }
 
@@ -274,7 +277,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
       .map((c) => ({ cuentaId, operacion: c.motivo === 'RELOJ_INVALIDO' ? { ...c.operacion, actualizado_en: ahora } : c.operacion }))
     actual.enviando = true
     try {
-      await Promise.all(reanudadas.map((c) => guardarSiEsVisita(usuarioId, c)))
+      await Promise.all(reanudadas.map((c) => guardarPersistida(usuarioId, c)))
       const porId = new Map(reanudadas.map((c) => [c.operacion.id_cliente, c]))
       actual.capturas = actual.capturas.map((c) => porId.get(c.operacion.id_cliente) ?? c)
     } catch {
@@ -293,7 +296,7 @@ export function useColaOperaciones(usuarioId: string | undefined, token: string 
     const avisar = (mensaje: string) => Object.fromEntries([...claves].map((clave) => [clave, mensaje]))
     actual.enviando = true
     try {
-      await Promise.all(descartadas.map((c) => eliminarSiEsVisita(usuarioId, c)))
+      await Promise.all(descartadas.map((c) => eliminarPersistida(usuarioId, c)))
       const ids = new Set(descartadas.map((c) => c.operacion.id_cliente))
       actual.capturas = actual.capturas.filter((c) => !ids.has(c.operacion.id_cliente))
       publicar(actual, avisar('Se descartaron las capturas rechazadas.'))

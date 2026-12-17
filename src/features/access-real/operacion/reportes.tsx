@@ -1,3 +1,5 @@
+import { localeActual,usePreferencias } from '@/i18n/preferencias'
+import { tr } from '@/i18n/traducir'
 /*
  * reportes.tsx — Reportes estadísticos conectados (RF-08 · CU-12): cuatro tipos, rango de fechas y filtros del
  * contrato, indicadores, gráficos de Chart.js con su tabla de datos, detalle, exportación a CSV (del servidor), PDF y
@@ -13,56 +15,57 @@
  * la acepta se genera el archivo. Así, si el código del generador no carga (p. ej. tras publicar una versión nueva de la
  * app), no queda registrada una exportación por cada intento.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Aviso, Button, Chip, EmptyState, Icono, RiesgoBadge, SelectField, TextField, type NombreIcono } from '@/components/ui'
-import { fechaCorta, fechaHora } from '@/domain/dates'
+import { Aviso,Button,Chip,EmptyState,Icono,RiesgoBadge,SelectField,TextField,type NombreIcono } from '@/components/ui'
+import { fechaCorta,fechaHora } from '@/domain/dates'
 import { PanelGrafico } from '@/features/gestion/components/reportes/PanelGrafico'
-import type { ContextoExportacion, ImagenGrafico } from '@/features/gestion/components/reportes/tipos'
+import type { ContextoExportacion,ImagenGrafico } from '@/features/gestion/components/reportes/tipos'
 import { useImagenesGraficos } from '@/features/gestion/components/reportes/useImagenesGraficos'
-import { descargarBlob, type AnalisisAvanzado, type Kpi, type TablaReporte } from '@/features/gestion/lib/reportes-comun'
+import { descargarBlob,type AnalisisAvanzado,type Kpi,type TablaReporte } from '@/features/gestion/lib/reportes-comun'
 import { cn } from '@/lib/cn'
+import { useEffect,useMemo,useState,type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import {
-  descargarCsv,
-  filtrosDeRespuesta,
-  registrarExportacion,
-  RUTA_DE_TIPO,
-  rutaAnalisisAvanzado,
-  rutaReporte,
-  type AnalisisAvanzadoApi,
-  type ExportacionApi,
-  type FiltrosReporte,
-  type FormatoRegistrado,
-  type OpcionesReporte,
-  type ReporteApi,
-  type TipoReporte,
+descargarCsv,
+filtrosDeRespuesta,
+registrarExportacion,
+RUTA_DE_TIPO,
+rutaAnalisisAvanzado,
+rutaReporte,
+type AnalisisAvanzadoApi,
+type ExportacionApi,
+type FiltrosReporte,
+type FormatoRegistrado,
+type OpcionesReporte,
+type ReporteApi,
+type TipoReporte,
 } from '../api/reportes'
-import { idRuta, useConexionReal, useDatos } from './controles'
+import { useMensajeAccion } from '../avisos-acciones'
+import { idRuta,useConexionReal,useDatos } from './controles'
 import { EstadoConsulta } from './estado-consulta'
 import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 import { mensajeReporte } from './reportes-errores'
 import {
-  avanzadoSinVisitas,
-  construirAvanzado,
-  construirReporte,
-  contextoDeExportacion,
-  describirFiltros,
-  errorRango,
-  filtrosDeSeleccion,
-  hayFiltros,
-  hoyRD,
-  incluyeFuncionalidad,
-  nombreDeArchivo,
-  opcionesUbicacion,
-  RANGOS,
-  reporteAvanzado,
-  SELECCION_INICIAL,
-  SIN_DATOS,
-  TEXTO_RIESGO,
-  TIPOS_REPORTE,
-  tiposDisponibles,
-  type Rango,
-  type SeleccionFiltros,
+avanzadoSinVisitas,
+construirAvanzado,
+construirReporte,
+contextoDeExportacion,
+describirFiltros,
+errorRango,
+filtrosDeSeleccion,
+hayFiltros,
+hoyRD,
+incluyeFuncionalidad,
+nombreDeArchivo,
+opcionesUbicacion,
+RANGOS,
+reporteAvanzado,
+SELECCION_INICIAL,
+SIN_DATOS,
+TEXTO_RIESGO,
+TIPOS_REPORTE,
+tiposDisponibles,
+type Rango,
+type SeleccionFiltros,
 } from './reportes-modelo'
 import type { OperacionProps } from './visitas'
 
@@ -166,7 +169,7 @@ function TablaDatos({ tabla, etiqueta, raiz, id }: { tabla: TablaReporte; etique
   const mostradas = filas.slice(0, visibles)
   return <section className="grid grid-cols-1 min-w-0 gap-3" aria-labelledby={id}>
     <h3 id={id} className="text-seccion text-ink">{tabla.titulo} <span className="text-ayuda font-normal text-muted">({filas.length.toLocaleString('es-DO')})</span></h3>
-    {filas.length === 0 ? <p role="status" className="rounded-2xl bg-surface p-4 text-ayuda text-ink-2 shadow-1">Sin filas para mostrar.</p>
+    {filas.length === 0 ? <p role="status" className="rounded-2xl bg-surface p-4 text-ayuda text-ink-2 shadow-1">{tr("Sin filas para mostrar.")}</p>
       : <div className="relative overflow-x-auto rounded-2xl bg-surface shadow-1" tabIndex={0} role="region" aria-label={`${etiqueta}: desplázate horizontalmente si no ves todas las columnas`}>
         <table className="w-full text-sm">
           <thead className="bg-surface-2/60 text-left text-xs uppercase tracking-wide text-ink-2">
@@ -185,7 +188,7 @@ function TablaDatos({ tabla, etiqueta, raiz, id }: { tabla: TablaReporte; etique
                 }
                 return <td key={i} className={cn('px-3 py-2', columna?.tipo === 'numero' ? 'whitespace-nowrap text-right tabular-nums' : 'min-w-28')}>
                   {columna?.tipo === 'riesgo' && fila.riesgo ? <RiesgoBadge riesgo={fila.riesgo} />
-                    : typeof valor === 'number' ? valor.toLocaleString('es-DO') : valor}
+                    : typeof valor === 'number' ? valor.toLocaleString(localeActual()) : valor}
                 </td>
               })}
             </tr>)}
@@ -193,8 +196,8 @@ function TablaDatos({ tabla, etiqueta, raiz, id }: { tabla: TablaReporte; etique
         </table>
       </div>}
     {filas.length > visibles && <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" size="sm" onClick={() => setVisibles((n) => n + FILAS_POR_TRAMO)}>Mostrar {Math.min(FILAS_POR_TRAMO, filas.length - visibles)} filas más</Button>
-      <span className="text-ayuda text-ink-2">Se muestran {visibles.toLocaleString('es-DO')} de {filas.length.toLocaleString('es-DO')}. El PDF y el Excel incluyen todas.</span>
+      <Button variant="outline" size="sm" onClick={() => setVisibles((n) => n + FILAS_POR_TRAMO)}>{tr("Mostrar ")}{Math.min(FILAS_POR_TRAMO, filas.length - visibles)}{tr(" filas más")}</Button>
+      <span className="text-ayuda text-ink-2">{tr("Se muestran ")}{visibles.toLocaleString('es-DO')}{tr(" de ")}{filas.length.toLocaleString('es-DO')}{tr(". El PDF y el Excel incluyen todas.")}</span>
     </div>}
     {tabla.nota && <div role="note"><Aviso tipo="advertencia" role="none">{tabla.nota}</Aviso></div>}
   </section>
@@ -208,7 +211,7 @@ function Bloqueo({ titulo, texto, cuenta, raiz, id }: { titulo: string; texto: s
       <h2 id={id} className="text-tarjeta text-ink wrap-anywhere">{titulo}</h2>
     </div>
     <p className="text-cuerpo text-muted wrap-anywhere">{texto}{prueba ? ' Tu cuenta está en prueba gratuita y esta funcionalidad no forma parte de ella.' : ''}</p>
-    {cuenta.permisos.includes('cuenta:suscripcion') && <div><Link to={`${raiz}/suscripcion`} className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-2">Ver la suscripción de la cuenta</Link></div>}
+    {cuenta.permisos.includes('cuenta:suscripcion') && <div><Link to={`${raiz}/suscripcion`} className="inline-flex min-h-12 items-center font-semibold text-navy underline underline-offset-2">{tr("Ver la suscripción de la cuenta")}</Link></div>}
   </section>
 }
 
@@ -239,7 +242,7 @@ function Descargas({ titulo, filas, mensaje, aviso }: {
 }) {
   return <section className="grid grid-cols-1 gap-3 md:max-w-xl" aria-labelledby="descargas-reporte">
     <h2 id="descargas-reporte" className="text-seccion text-ink">{titulo}</h2>
-    <div className="divide-y divide-surface-2 overflow-hidden rounded-2xl bg-surface shadow-1" role="group" aria-label="Exportar el reporte">
+    <div className="divide-y divide-surface-2 overflow-hidden rounded-2xl bg-surface shadow-1" role="group" aria-label={tr("Exportar el reporte")}>
       {filas.map(({ id, ...fila }) => <FilaDescarga key={id} {...fila} />)}
     </div>
     {aviso}
@@ -261,34 +264,33 @@ function PanelFiltros({ seleccion, set, restablecer, hoy, opciones, errorFechas,
   plano?: boolean
 }) {
   const selectores = <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-    <SelectField label="Municipio" value={seleccion.municipio} onChange={(event) => set('municipio', event.currentTarget.value)}
+    <SelectField label={tr("Municipio")} value={seleccion.municipio} onChange={(event) => set('municipio', event.currentTarget.value)}
       options={[{ value: '', label: 'Todos' }, ...opciones.municipios]} />
-    <SelectField label="Sector" value={seleccion.zona} onChange={(event) => set('zona', event.currentTarget.value)}
+    <SelectField label={tr("Sector")} value={seleccion.zona} onChange={(event) => set('zona', event.currentTarget.value)}
       options={[{ value: '', label: 'Todos' }, ...opciones.sectores]} />
-    <SelectField label="Riesgo" value={seleccion.riesgo} onChange={(event) => set('riesgo', event.currentTarget.value as SeleccionFiltros['riesgo'])}
+    <SelectField label={tr("Riesgo")} value={seleccion.riesgo} onChange={(event) => set('riesgo', event.currentTarget.value as SeleccionFiltros['riesgo'])}
       options={[{ value: '', label: 'Todos' }, ...Object.entries(TEXTO_RIESGO).map(([value, label]) => ({ value, label }))]} />
-    {categorias && <SelectField label="Categoría de necesidad" value={seleccion.categoria} onChange={(event) => set('categoria', event.currentTarget.value)}
+    {categorias && <SelectField label={tr("Categoría de necesidad")} value={seleccion.categoria} onChange={(event) => set('categoria', event.currentTarget.value)}
       options={[{ value: '', label: 'Todas' }, ...categorias.map((c) => ({ value: String(c.tipo_necesidad_id), label: c.nombre }))]} />}
   </div>
-  return <div className="grid grid-cols-1 gap-3" role="group" aria-label="Filtros del reporte">
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Período">
+  return <div className="grid grid-cols-1 gap-3" role="group" aria-label={tr("Filtros del reporte")}>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Período")}>
       {RANGOS.map((r) => <Chip key={r.value} active={seleccion.rango === r.value} onClick={() => set('rango', r.value as Rango)}>
         {r.value === 'personalizado' ? 'Personalizado' : r.label}
       </Chip>)}
     </div>
     {seleccion.rango === 'personalizado' && <div className="grid max-w-md grid-cols-2 gap-3">
-      <TextField label="Desde" type="date" max={seleccion.hasta || hoy} value={seleccion.desde} onChange={(event) => set('desde', event.currentTarget.value)} />
-      <TextField label="Hasta" type="date" min={seleccion.desde || undefined} max={hoy} value={seleccion.hasta} onChange={(event) => set('hasta', event.currentTarget.value)} error={errorFechas} />
+      <TextField label={tr("Desde")} type="date" max={seleccion.hasta || hoy} value={seleccion.desde} onChange={(event) => set('desde', event.currentTarget.value)} />
+      <TextField label={tr("Hasta")} type="date" min={seleccion.desde || undefined} max={hoy} value={seleccion.hasta} onChange={(event) => set('hasta', event.currentTarget.value)} error={errorFechas} />
     </div>}
-    {errorFechas && <p role="status" className="text-ayuda text-ink-2">Corrige el período para consultar y exportar reportes.</p>}
+    {errorFechas && <p role="status" className="text-ayuda text-ink-2">{tr("Corrige el período para consultar y exportar reportes.")}</p>}
     {plano ? selectores : <details className="group rounded-2xl bg-surface shadow-1">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-cuerpo font-semibold text-navy [&::-webkit-details-marker]:hidden">
-        <Icono nombre="tune" tamano={20} />Más filtros
-        <Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
+        <Icono nombre="tune" tamano={20} />{tr("Más filtros")}<Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
       </summary>
       <div className="px-4 pb-4 pt-1">{selectores}</div>
     </details>}
-    {hayFiltros(seleccion) && <div><Button variant="ghost" size="sm" onClick={restablecer}>Quitar filtros</Button></div>}
+    {hayFiltros(seleccion) && <div><Button variant="ghost" size="sm" onClick={restablecer}>{tr("Quitar filtros")}</Button></div>}
   </div>
 }
 
@@ -300,9 +302,11 @@ function SeccionAvanzada({ base, token, cuenta, filtros, revision, enLinea, ocup
   opciones: ReturnType<typeof opcionesUbicacion>
   mensaje: Mensaje | undefined
 }) {
+  usePreferencias()
+  const locale = localeActual()
   const consulta = useDatos<AnalisisAvanzadoApi>(rutaAnalisisAvanzado(base, filtros), token, revision)
   const datos = consulta.datos
-  const analisis = useMemo<AnalisisAvanzado | undefined>(() => (datos ? construirAvanzado(datos) : undefined), [datos])
+  const analisis = useMemo<AnalisisAvanzado | undefined>(() => (datos ? construirAvanzado(datos, locale) : undefined), [datos, locale])
   const graficos = useMemo(() => (analisis && datos && !datos.vacio ? [analisis.zonas, analisis.tendencias].filter((a) => !a.vacio).map((a) => a.grafico) : []), [analisis, datos])
   const { asegurar } = useImagenesGraficos(graficos)
   const nombresFiltro = { municipio: opciones.municipios.find((o) => o.value === datos?.filtros.municipio_cod)?.label }
@@ -318,24 +322,23 @@ function SeccionAvanzada({ base, token, cuenta, filtros, revision, enLinea, ocup
   })
   const listo = !!datos && enLinea && ocupado === null
   return <>
-    <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">Comparativo por sector y por municipio, y tendencias mensuales de los adultos mayores que cumplen los filtros de ubicación y riesgo.</p>
+    <p className="max-w-prose text-cuerpo text-muted wrap-anywhere">{tr("Comparativo por sector y por municipio, y tendencias mensuales de los adultos mayores que cumplen los filtros de ubicación y riesgo.")}</p>
     <EstadoConsulta consulta={consulta} />
     {datos && analisis && (datos.vacio
-      ? <EmptyState icono="monitoring" title="No hay datos para el análisis avanzado con los filtros seleccionados." text="Prueba con otro período o quita algún filtro." />
+      ? <EmptyState icono="monitoring" title={tr("No hay datos para el análisis avanzado con los filtros seleccionados.")} text="Prueba con otro período o quita algún filtro." />
       : <>
         {avanzadoSinVisitas(datos) && <div role="note" data-testid="aviso-sin-visitas"><Aviso tipo="info" role="none">
-          Las visitas no se muestran porque Visitas no está disponible para tu rol o para este tipo de cuenta.
-        </Aviso></div>}
+          {tr("Las visitas no se muestran porque Visitas no está disponible para tu rol o para este tipo de cuenta.")}</Aviso></div>}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-start">
           {!analisis.zonas.vacio && <PanelGrafico g={analisis.zonas.grafico} enLinea={enLinea} />}
           {!analisis.tendencias.vacio && <PanelGrafico g={analisis.tendencias.grafico} enLinea={enLinea} />}
         </div>
-        {!analisis.zonas.vacio && <TablaDatos tabla={analisis.zonas.tabla} etiqueta="Comparativo por sector" id="tabla-sectores" />}
-        {analisis.municipios && !analisis.municipios.vacio && <TablaDatos tabla={analisis.municipios.tabla} etiqueta="Comparativo por municipio" id="tabla-municipios" />}
-        {!analisis.tendencias.vacio && <TablaDatos tabla={analisis.tendencias.tabla} etiqueta="Tendencias mensuales" id="tabla-tendencias" />}
+        {!analisis.zonas.vacio && <TablaDatos tabla={analisis.zonas.tabla} etiqueta={tr("Comparativo por sector")} id="tabla-sectores" />}
+        {analisis.municipios && !analisis.municipios.vacio && <TablaDatos tabla={analisis.municipios.tabla} etiqueta={tr("Comparativo por municipio")} id="tabla-municipios" />}
+        {!analisis.tendencias.vacio && <TablaDatos tabla={analisis.tendencias.tabla} etiqueta={tr("Tendencias mensuales")} id="tabla-tendencias" />}
       </>)}
-    <Descargas titulo="Descargar el análisis" mensaje={mensaje}
-      aviso={!enLinea && <p role="status" className="text-ayuda text-muted">Sin conexión: las exportaciones necesitan Internet para quedar registradas en la auditoría.</p>}
+    <Descargas titulo={tr("Descargar el análisis")} mensaje={mensaje}
+      aviso={!enLinea && <p role="status" className="text-ayuda text-muted">{tr("Sin conexión: las exportaciones necesitan Internet para quedar registradas en la auditoría.")}</p>}
       filas={[
         { id: 'pdf', icono: 'picture_as_pdf', tono: 'rojo', titulo: 'PDF', descripcion: 'Para imprimir o compartir', etiqueta: 'Análisis en PDF', deshabilitada: !listo, cargando: ocupado === 'avanzado-pdf', alPulsar: () => exportar('pdf') },
         { id: 'xlsx', icono: 'table_view', tono: 'verde', titulo: 'Excel', descripcion: 'Para trabajar los datos', etiqueta: 'Análisis en Excel', deshabilitada: !listo, cargando: ocupado === 'avanzado-xlsx', alPulsar: () => exportar('xlsx') },
@@ -353,10 +356,12 @@ function PantallaReporte({ tipo, base, token, cuenta, planAvanzado, raiz, filtro
   /** Plegable con los filtros (se arma en la portada para compartir el mismo estado). */
   filtrosPanel: (categorias?: TipoNecesidad[]) => ReactNode
 }) {
+  usePreferencias()
+  const locale = localeActual()
   const consulta = useDatos<ReporteApi>(filtros && rutaReporte(base, tipo, filtros), token, revision)
   const categorias = useDatos<TipoNecesidad[]>(tipo === 'necesidades' ? '/catalogos/tipos-necesidad' : null, token)
   const datos = consulta.datos
-  const reporte = useMemo(() => (datos ? construirReporte(datos) : undefined), [datos])
+  const reporte = useMemo(() => (datos ? construirReporte(datos, locale) : undefined), [datos, locale])
   const graficos = useMemo(() => (reporte && !reporte.vacio ? reporte.graficos : []), [reporte])
   const { asegurar } = useImagenesGraficos(graficos)
   const nombresFiltro = {
@@ -389,20 +394,19 @@ function PantallaReporte({ tipo, base, token, cuenta, planAvanzado, raiz, filtro
     <div className="grid grid-cols-1 gap-1">
       <div className="flex items-center justify-between gap-3">
         <p className="flex min-w-0 items-center gap-2 text-cuerpo text-muted wrap-anywhere"><Icono nombre="calendar_month" tamano={20} className="flex-none" />{textoPeriodo(seleccion, filtros)}</p>
-        <Button variant="outline" size="sm" className="flex-none" icon={<Icono nombre="sync" tamano={20} />} onClick={actualizar}>Actualizar</Button>
+        <Button variant="outline" size="sm" className="flex-none" icon={<Icono nombre="sync" tamano={20} />} onClick={actualizar}>{tr("Actualizar")}</Button>
       </div>
-      {datos && <p className="text-ayuda text-muted wrap-anywhere">{filtrosTexto.join(' · ')} · Datos generados el <time dateTime={datos.generado_en}>{fechaHora(datos.generado_en)}</time></p>}
+      {datos && <p className="text-ayuda text-muted wrap-anywhere">{filtrosTexto.join(' · ')}{tr(" · Datos generados el ")}<time dateTime={datos.generado_en}>{fechaHora(datos.generado_en)}</time></p>}
     </div>
     <details className="group rounded-2xl bg-surface shadow-1">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-cuerpo font-semibold text-navy [&::-webkit-details-marker]:hidden">
-        <Icono nombre="tune" tamano={20} />Período y filtros
-        <Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
+        <Icono nombre="tune" tamano={20} />{tr("Período y filtros")}<Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
       </summary>
       <div className="px-4 pb-4 pt-1">{filtrosPanel(tipo === 'necesidades' ? (categorias.datos ?? []) : undefined)}</div>
     </details>
     {ubicaciones.error && <EstadoConsulta consulta={ubicaciones} />}
     {tipo === 'visitas' && (seleccion.municipio || seleccion.zona || seleccion.riesgo) &&
-      <p className="text-ayuda text-ink-2 wrap-anywhere">Las visitas institucionales sin expediente se incluyen al filtrar solo por período.</p>}
+      <p className="text-ayuda text-ink-2 wrap-anywhere">{tr("Las visitas institucionales sin expediente se incluyen al filtrar solo por período.")}</p>}
 
     {filtros && <EstadoConsulta consulta={consulta} />}
     {datos && reporte && <div className="grid grid-cols-1 min-w-0 gap-5" aria-live="polite">
@@ -428,11 +432,11 @@ function PantallaReporte({ tipo, base, token, cuenta, planAvanzado, raiz, filtro
       </>}
       {reporte.vacio && <EmptyState icono="search" title={SIN_DATOS} text="Prueba con otro período o quita algún filtro." />}
 
-      <Descargas titulo="Descargar el reporte" mensaje={mensaje}
+      <Descargas titulo={tr("Descargar el reporte")} mensaje={mensaje}
         aviso={<>
-          {!enLinea && <p role="status" className="text-ayuda text-muted">Sin conexión: las exportaciones necesitan Internet para quedar registradas en la auditoría.</p>}
+          {!enLinea && <p role="status" className="text-ayuda text-muted">{tr("Sin conexión: las exportaciones necesitan Internet para quedar registradas en la auditoría.")}</p>}
           {!planAvanzado && <p id="aviso-excel" role="note" className="flex items-start gap-2 text-ayuda text-ink-2">
-            <Icono nombre="lock" tamano={18} className="mt-0.5 flex-none text-warning-700" /><span><b className="text-ink">Exportar a Excel:</b> no está incluido en el plan de tu cuenta.</span>
+            <Icono nombre="lock" tamano={18} className="mt-0.5 flex-none text-warning-700" /><span><b className="text-ink">{tr("Exportar a Excel:")}</b>{tr(" no está incluido en el plan de tu cuenta.")}</span>
           </p>}
         </>}
         filas={[
@@ -464,6 +468,7 @@ function FilaReporte({ icono, tono, titulo, descripcion, bloqueado, alElegir }: 
 const LISTA = 'grid grid-cols-1 divide-y divide-surface-2 overflow-hidden rounded-2xl bg-surface shadow-1 md:max-w-2xl'
 
 function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps & { planAvanzado: boolean }) {
+  usePreferencias()
   const raiz = `/operacion/${idRuta(cuenta.cuenta_id)}`
   const disponibles = tiposDisponibles(cuenta)
   const [elegida, setElegida] = useState<Vista | null>(null)
@@ -472,11 +477,11 @@ function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps &
   const [seleccion, setSeleccion] = useState<SeleccionFiltros>(SELECCION_INICIAL)
   const [revision, setRevision] = useState(0)
   const [ocupado, setOcupado] = useState<string | null>(null)
-  const [mensaje, setMensaje] = useState<Mensaje>()
+  const [mensaje, setMensaje] = useMensajeAccion<Mensaje>()
   const enLinea = useConexionReal()
   const set = <K extends keyof SeleccionFiltros>(campo: K, valor: SeleccionFiltros[K]) => setSeleccion((anterior) => ({ ...anterior, [campo]: valor }))
   const errorFechas = errorRango(seleccion.rango, seleccion.desde, seleccion.hasta)
-  const filtros = useMemo(() => filtrosDeSeleccion(seleccion, hoy), [seleccion, hoy])
+  const filtros = useMemo(() => filtrosDeSeleccion({ ...seleccion, categoria: vista === 'necesidades' ? seleccion.categoria : '' }, hoy), [seleccion, hoy, vista])
   const ubicaciones = useDatos<OpcionesReporte>(`${base}/reportes/opciones`, token, revision)
   const opciones = opcionesUbicacion(ubicaciones.datos)
 
@@ -506,46 +511,45 @@ function ReportesActivos({ base, token, cuenta, planAvanzado }: OperacionProps &
       opciones={opciones} ubicaciones={ubicaciones} />
   }
   if (vista === 'avanzado') {
-    return <section className="grid grid-cols-1 min-w-0 gap-5" aria-label="Análisis avanzado" data-testid="analisis-avanzado">
+    return <section className="grid grid-cols-1 min-w-0 gap-5" aria-label={tr("Análisis avanzado")} data-testid="analisis-avanzado">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="flex min-w-0 flex-1 items-center gap-2 text-cuerpo text-muted wrap-anywhere"><Icono nombre="calendar_month" tamano={20} className="flex-none" />{textoPeriodo(seleccion, filtros)}</p>
-        {planAvanzado && <Button variant="outline" size="sm" icon={<Icono nombre="sync" tamano={20} />} onClick={actualizar}>Actualizar</Button>}
+        {planAvanzado && <Button variant="outline" size="sm" icon={<Icono nombre="sync" tamano={20} />} onClick={actualizar}>{tr("Actualizar")}</Button>}
       </div>
       <details className="group rounded-2xl bg-surface shadow-1">
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-cuerpo font-semibold text-navy [&::-webkit-details-marker]:hidden">
-          <Icono nombre="tune" tamano={20} />Período y filtros
-          <Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
+          <Icono nombre="tune" tamano={20} />{tr("Período y filtros")}<Icono nombre="keyboard_arrow_down" className="ml-auto transition-transform group-open:rotate-180" />
         </summary>
         <div className="px-4 pb-4 pt-1">{panel(true)()}</div>
       </details>
       {ubicaciones.error && <EstadoConsulta consulta={ubicaciones} />}
       {filtros && (planAvanzado
         ? <SeccionAvanzada base={base} token={token} cuenta={cuenta} filtros={filtros} revision={revision} enLinea={enLinea} ocupado={ocupado} ejecutar={ejecutar} opciones={opciones} mensaje={mensaje} />
-        : <Bloqueo id="avanzado-bloqueado" titulo="Comparativo por sector y tendencias no incluidos en tu plan" cuenta={cuenta} raiz={raiz}
+        : <Bloqueo id="avanzado-bloqueado" titulo={tr("Comparativo por sector y tendencias no incluidos en tu plan")} cuenta={cuenta} raiz={raiz}
           texto="El análisis avanzado compara los sectores y los municipios lado a lado y muestra la evolución mensual de visitas, necesidades y alertas." />)}
     </section>
   }
 
-  return <section className="grid grid-cols-1 gap-5" aria-label="Reportes y estadísticas">
-    <p className="max-w-prose text-ayuda text-muted wrap-anywhere">Consulta indicadores y gráficos de los adultos mayores de la cuenta, con filtros por período, ubicación y riesgo. Los reportes no incluyen cédula, teléfono ni dirección.</p>
+  return <section className="grid grid-cols-1 gap-5" aria-label={tr("Reportes y estadísticas")}>
+    <p className="max-w-prose text-ayuda text-muted wrap-anywhere">{tr("Consulta indicadores y gráficos de los adultos mayores de la cuenta, con filtros por período, ubicación y riesgo. Los reportes no incluyen cédula, teléfono ni dirección.")}</p>
     <section className="grid grid-cols-1 gap-3" aria-labelledby="periodo-reporte">
-      <h2 id="periodo-reporte" className="text-tarjeta text-ink">Período</h2>
+      <h2 id="periodo-reporte" className="text-tarjeta text-ink">{tr("Período")}</h2>
       {panel(false)()}
       {ubicaciones.error && <EstadoConsulta consulta={ubicaciones} />}
     </section>
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="tipo-reporte">
-      <h2 id="tipo-reporte" className="text-tarjeta text-ink">¿Qué quieres ver?</h2>
-      <ul className={LISTA} aria-label="Tipos de reporte">
+      <h2 id="tipo-reporte" className="text-tarjeta text-ink">{tr("¿Qué quieres ver?")}</h2>
+      <ul className={LISTA} aria-label={tr("Tipos de reporte")}>
         {TIPOS_REPORTE.filter((t) => disponibles.includes(t.value)).map((t) => <FilaReporte key={t.value} icono={ASPECTO_TIPO[t.value].icono} tono={ASPECTO_TIPO[t.value].tono}
           titulo={t.label} descripcion={ASPECTO_TIPO[t.value].resumen} alElegir={() => abrir(t.value)} />)}
       </ul>
     </section>
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="titulo-avanzado">
-      <h2 id="titulo-avanzado" className="text-tarjeta text-ink">Análisis avanzado</h2>
-      <ul className={LISTA} aria-label="Análisis avanzado">
-        <FilaReporte icono="monitoring" tono={planAvanzado ? 'azul' : 'ambar'} titulo="Comparativo y tendencias" bloqueado={!planAvanzado}
+      <h2 id="titulo-avanzado" className="text-tarjeta text-ink">{tr("Análisis avanzado")}</h2>
+      <ul className={LISTA} aria-label={tr("Análisis avanzado")}>
+        <FilaReporte icono="monitoring" tono={planAvanzado ? 'azul' : 'ambar'} titulo={tr("Comparativo y tendencias")} bloqueado={!planAvanzado}
           descripcion={planAvanzado ? 'Sectores y municipios lado a lado, y evolución mensual.' : 'No incluido en el plan de tu cuenta.'} alElegir={() => abrir('avanzado')} />
       </ul>
     </section>
@@ -556,11 +560,11 @@ export function Reportes(props: OperacionProps) {
   const { cuenta } = props
   const raiz = `/operacion/${idRuta(cuenta.cuenta_id)}`
   if (tiposDisponibles(cuenta).length === 0) {
-    return <Aviso tipo="error">Tu rol no tiene reportes disponibles en esta cuenta.</Aviso>
+    return <Aviso tipo="error">{tr("Tu rol no tiene reportes disponibles en esta cuenta.")}</Aviso>
   }
   // Sin `dashboard_metricas` no se llama a la API: se explica el bloqueo con el plan de la cuenta.
   if (!incluyeFuncionalidad(cuenta, 'dashboard_metricas')) {
-    return <Bloqueo id="reportes-bloqueados" titulo="Los reportes estadísticos no están incluidos en tu plan" cuenta={cuenta} raiz={raiz}
+    return <Bloqueo id="reportes-bloqueados" titulo={tr("Los reportes estadísticos no están incluidos en tu plan")} cuenta={cuenta} raiz={raiz}
       texto="Los reportes con indicadores, gráficos y exportaciones forman parte de los planes con métricas." />
   }
   return <ReportesActivos {...props} planAvanzado={incluyeFuncionalidad(cuenta, 'reportes_avanzados')} />

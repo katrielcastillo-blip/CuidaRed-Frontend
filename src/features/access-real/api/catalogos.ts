@@ -8,6 +8,12 @@
  */
 import { api, type TipoCuenta } from '../client'
 
+/** Opciones de contenido administradas por la plataforma, con código estable. */
+export interface OpcionCatalogo {
+  codigo: string
+  nombre: string
+}
+
 export interface CategoriaCuenta {
   categoria_cuenta_id: number
   nombre: string

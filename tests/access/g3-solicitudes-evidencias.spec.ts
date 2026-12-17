@@ -27,7 +27,7 @@ test('ID04: la bandeja interna muestra la entidad y autoriza una solicitud insti
     if (path.endsWith('/solicitudes-visita')) return r.fulfill({ json: pagina([{
       solicitud_visita_id: solicitudId, estado: autorizacion ? 'autorizada' : 'pendiente', tipo_visita: 'institucional',
       entidad_visitante: 'Fundación de prueba', cantidad_visitantes: 12, aporte_previsto: 'Actividad musical',
-      visitante: { nombres: 'Ana', apellidos: 'Prueba' }, persona_a_visitar: null, fecha_propuesta: fecha, hora_propuesta: '09:00',
+      visitante: { nombres: 'Ana', apellidos: 'Prueba' }, persona_a_visitar: null, fecha_propuesta: fecha, hora_propuesta: '09:00', hora_fin_propuesta: '10:00',
       motivo: 'Jornada recreativa',
     }]) })
     if (path.endsWith('/envejecientes')) { consultasAdultos++; return r.fulfill({ json: pagina([adulto]) }) }
@@ -44,12 +44,12 @@ test('ID04: la bandeja interna muestra la entidad y autoriza una solicitud insti
   await expect(page.getByText('12 visitante(s)')).toBeVisible()
   await expect(page.getByText('Aporte previsto · Actividad musical')).toBeVisible()
   await page.getByRole('button', { name: 'Autorizar', exact: true }).click()
-  await expect(page.getByLabel(/Expediente del adulto/)).toHaveCount(0)
+  await expect(page.getByLabel(/Persona mayor de la organización/)).toHaveCount(0)
   await expect(page.getByText(/sin un expediente concreto/)).toBeVisible()
-  await page.getByLabel(/Responsable de la visita/).selectOption(sim.usuarioId)
+  await page.getByLabel(/Responsable de la organización/).selectOption(sim.usuarioId)
   await page.getByRole('button', { name: 'Autorizar y programar' }).click()
-  await expect(page.getByText('Solicitud autorizada y visita programada.')).toBeVisible()
-  expect(autorizacion).toEqual({ participante_id: sim.usuarioId, fecha, hora: '09:00' })
+  await expect(page.getByText(/Solicitud autorizada y visita programada/)).toBeVisible()
+  expect(autorizacion).toEqual({ participante_id: sim.usuarioId, fecha, hora: '09:00', hora_fin_programada: '10:00' })
   expect(consultasAdultos).toBe(0)
 })
 

@@ -83,6 +83,10 @@ La API Express en `../CuidaRed-Backend/` valida tokens y sesión actual. Usa RPC
 
 Pruebas del acceso conectado: `npx playwright test --config playwright.access.config.ts`. Se interceptan Auth y API; no se envían correos ni se modifica una base real. Para instalar el navegador de pruebas: `npx playwright install chromium --only-shell`.
 
+La Ayuda flotante permanece disponible en los módulos, formularios y pantallas secundarias de la cuenta, además del perfil. El asistente conserva preguntas escritas, sugerencias, tarjetas y enlaces según los permisos actuales. Los seguimientos de alertas/cuidados se calculan en el backend, con contexto efímero por cuenta/rol y sin enviar mensajes ni datos operativos a Gemini. Consulta el [contrato del asistente](../CuidaRed-Backend/docs/ASISTENTE-CONSULTAS-Y-SEGUIMIENTO.md).
+
+Las suites de `tests/` y su configuración son parte del CI y se conservan como código de mantenimiento. Los resultados de navegador, cobertura, capturas de revisión y salidas de desarrollo se generan localmente y están excluidos mediante `.gitignore`; no deben confundirse con los iconos, fotografías, animaciones ni capturas de instalación servidos desde `public/`. Las capturas históricas de revisión y los documentos de diseño retirados se conservan en el historial de Git.
+
 ## Cuentas de demostración (contraseña `Demo1234`)
 
 Se muestran únicamente con `VITE_AUTH_MODE=demo` durante desarrollo. Sus datos y contraseñas son simulados y no se migran a la identidad real. La configuración Playwright histórica habilita este modo explícitamente; no reutilizar un servidor ya iniciado en otro modo.
@@ -132,6 +136,18 @@ npm run test:e2e                     # unitarias + E2E (móvil 360×640 y escrit
 npx playwright test --project=unit   # solo las unitarias del dominio
 node scripts/smoke.mjs               # recorrido de todas las rutas × 4 roles × 3 anchos
 ```
+
+## Idiomas y apariencia
+
+La interfaz conectada permite español e inglés desde Ayuda flotante. `src/i18n/en.json` contiene el catálogo inglés local; el texto español es la copia de origen. `Texto` localiza texto fijo y `tr()` localiza etiquetas o mensajes al renderizar. Las claves con `{{0}}` conservan los valores variables. Al añadir texto de interfaz, incorpora su traducción al catálogo y mantén separados los datos escritos por las personas: no traduzcas nombres, notas, direcciones, valores de controles, códigos, rutas ni cuerpos enviados a la API. Los componentes de datos personales muestran el valor recibido sin traducirlo. Los correos enviados por el backend son un flujo independiente.
+
+`src/i18n/preferencias.ts` administra idioma y tema en `cuidared.preferencias.v1` del almacenamiento local. Actualiza `html.lang`, `data-tema`, el esquema nativo y el color de la PWA; sincroniza pestañas y escucha la apariencia del dispositivo cuando se elige Sistema. `formatos.ts` consulta el idioma vigente en cada formato de visualización. Las fechas ISO operativas y la zona `America/Santo_Domingo` se conservan.
+
+Los colores están en `src/styles/tokens.css` y los componentes usan colores semánticos de Tailwind. En oscuro se adaptan superficies, texto, bordes, estados, controles nativos y gráficos. El catálogo está incluido en el compilado y en la caché de la PWA: cambiar idioma no requiere un proveedor externo de traducción ni una clave API.
+
+El alta del adulto mantiene el contrato del backend: la cédula se envía con 11 dígitos, sin guiones. La opción Otro conserva la descripción en `nota_condicion` con el prefijo `Otra condición: `, seguido de las notas separadas por una línea en blanco. El formulario restaura ese formato al editar; `condiciones` sigue conteniendo solo los valores admitidos por el servidor. La nota completa admite como máximo 500 caracteres. No requiere una migración de base de datos.
+
+Pruebas específicas: `tests/componentes/preferencias.test.tsx` y `tests/access/preferencias-registro.spec.ts`.
 
 ## Equipo
 

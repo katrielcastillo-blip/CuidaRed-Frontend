@@ -38,12 +38,14 @@ afterEach(() => {
 })
 
 describe('ayuda flotante', () => {
-  it('sin instalación disponible conserva las seis opciones', async () => {
+  it('sin instalación disponible conserva los cinco enlaces y no separa preguntas frecuentes', async () => {
     const { AyudaFlotante } = await cargar()
     const u = userEvent.setup()
     render(<MemoryRouter><AyudaFlotante raiz="/operacion/1" /></MemoryRouter>)
     await u.click(screen.getByRole('button', { name: 'Ayuda' }))
-    expect(screen.getByRole('dialog', { name: 'Ayuda' }).querySelectorAll('a')).toHaveLength(6)
+    expect(screen.getByRole('dialog', { name: 'Ayuda' }).querySelectorAll('a')).toHaveLength(5)
+    expect(screen.getByRole('link', { name: 'Aprende a usar CuidaRed' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Preguntas frecuentes' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Instalar la app' })).not.toBeInTheDocument()
   })
 

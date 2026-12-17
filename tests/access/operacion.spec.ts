@@ -281,7 +281,7 @@ test('RF-10: restaura y envía la misma captura de visita después de cerrar la 
 
 test('el gestor consulta auditoría y gestiona una solicitud de visita existente', async ({ page }) => {
   const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Organización sintética',
-    permisos: ['auditoria:ver', 'visitas:autorizar'] })
+    permisos: ['auditoria:ver', 'visitas:autorizar', 'visitas:ver'] })
   const sim = await simular(page, { cuentas: [cuenta] })
   const id = '44444444-4444-4444-8444-444444444444'
   const otraSolicitud = '55555555-5555-4555-8555-555555555555'
@@ -300,10 +300,11 @@ test('el gestor consulta auditoría y gestiona una solicitud de visita existente
       { solicitud_visita_id: id, estado: rechazo ? 'rechazada' : 'pendiente', visitante: { nombres: 'Juan', apellidos: 'Prueba' },
         persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', motivo: 'Visita comunitaria' },
       { solicitud_visita_id: otraSolicitud, estado: autorizacion ? 'autorizada' : 'pendiente', visitante: { nombres: 'Lina', apellidos: 'Prueba' },
-        persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', motivo: 'Acompañamiento' },
+        persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', hora_fin_propuesta: '10:00', motivo: 'Acompañamiento' },
     ]) })
     if (path.endsWith('/envejecientes')) return r.fulfill({ json: pagina([adulto]) })
     if (path.endsWith('/candidatos/visita')) return r.fulfill({ json: pagina([{ usuario_id: sim.usuarioId, nombre: 'Responsable de campo' }]) })
+    if (path.endsWith(visitaId)) return r.fulfill({ json: { data: { visita_id: visitaId, fecha, hora_programada: '09:00', hora_fin_programada: '10:00', estado: 'programada', razon: 'Acompañamiento', adultos: [adulto], participantes: [], autorizada_por: { usuario_id: sim.usuarioId } } } })
     if (path.endsWith(`/${id}/rechazar`)) {
       rechazo = r.request().postDataJSON()
       return r.fulfill({ json: { data: { solicitud_visita_id: id } } })
@@ -316,24 +317,24 @@ test('el gestor consulta auditoría y gestiona una solicitud de visita existente
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/auditoria`)
-  await expect(page.getByText('Alta · Cuenta')).toBeVisible()
-  await expect(page.getByText('Exportación · Reporte exportado')).toBeVisible()
-  await expect(page.getByText('Exportación · Informe médico')).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Alta', exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Reporte exportado', exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Informe médico', exact: true })).toBeVisible()
   await expect(page.getByText(/Persona Revisora/).first()).toBeVisible()
   await page.goto(`${ruta}/solicitudes-visita`)
   await page.getByRole('button', { name: 'Rechazar', exact: true }).first().click()
-  await page.getByLabel(/^Motivo del rechazo/).fill('La fecha debe confirmarse con el equipo.')
-  await page.getByRole('button', { name: 'Confirmar rechazo' }).click()
+  await page.getByLabel(/^Motivo que verá el visitante/).fill('La fecha debe confirmarse con el equipo.')
+  await page.getByRole('button', { name: 'Rechazar solicitud', exact: true }).click()
   await expect(page.getByText('Solicitud rechazada.')).toBeVisible()
   expect(rechazo).toEqual({ motivo: 'La fecha debe confirmarse con el equipo.' })
   const autorizar = page.getByRole('button', { name: 'Autorizar', exact: true })
   await expect(autorizar).toHaveCount(1)
   await autorizar.click()
-  await page.getByLabel(/Expediente del adulto/).selectOption(adultoId)
-  await page.getByLabel(/Responsable de la visita/).selectOption(sim.usuarioId)
+  await page.getByLabel(/Persona mayor de la organización/).selectOption(adultoId)
+  await page.getByLabel(/Responsable de la organización/).selectOption(sim.usuarioId)
   await page.getByRole('button', { name: 'Autorizar y programar' }).click()
-  await expect(page.getByText('Solicitud autorizada y visita programada.')).toBeVisible()
-  expect(autorizacion).toEqual({ envejeciente_id: adultoId, participante_id: sim.usuarioId, fecha, hora: '09:00' })
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
+  expect(autorizacion).toEqual({ envejeciente_id: adultoId, participante_id: sim.usuarioId, fecha, hora: '09:00', hora_fin_programada: '10:00' })
 })
 
 test('ID04: programa y autoriza una visita con adultos y visitantes seleccionados', async ({ page }) => {
@@ -351,6 +352,8 @@ test('ID04: programa y autoriza una visita con adultos y visitantes seleccionado
     if (path.endsWith('/candidatos/visita')) return r.fulfill({ json: pagina([visitante]) })
     if (path.endsWith('/visitas') && r.request().method() === 'POST') {
       alta = r.request().postDataJSON()
+      visita.pendiente_autorizacion = false
+      visita.autorizada_por = { usuario_id: sim.usuarioId }
       return r.fulfill({ status: 201, json: { data: visita } })
     }
     if (path.endsWith('/visitas')) return r.fulfill({ json: pagina([]) })
@@ -365,19 +368,19 @@ test('ID04: programa y autoriza una visita con adultos y visitantes seleccionado
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas`)
   await page.getByRole('button', { name: 'Programar visita', exact: true }).click()
+  await page.getByLabel(/^Nombre de quien realizará la visita/).fill('Patricia Prueba')
+  await page.getByLabel(/^Correo del visitante/).fill('patricia@example.test')
+  await page.getByRole('button', { name: 'Continuar con el horario' }).click()
   await page.getByLabel(/^Fecha/).fill(fecha)
   await page.getByLabel(/^Desde/).fill('09:00')
   await page.getByLabel(/^Hasta/).fill('10:00')
   await page.getByLabel(/^Motivo de la visita/).fill(visita.razon)
-  const programar = page.getByRole('button', { name: 'Guardar visita pendiente', exact: true })
+  const programar = page.getByRole('button', { name: 'Programar y autorizar visita', exact: true })
   const adultoSeleccion = page.getByRole('checkbox', { name: 'Juana Prueba' })
   await expect(programar).toBeDisabled()
   // Los adultos y los responsables se eligen en una hoja («Añadir») y quedan como fichas.
   await page.getByRole('button', { name: /^Añadir.*adultos de la visita/i }).click()
   await adultoSeleccion.check()
-  await page.getByRole('button', { name: 'Listo' }).click()
-  await page.getByRole('button', { name: /^Añadir.*responsables/i }).click()
-  await page.getByRole('checkbox', { name: visitante.nombre }).check()
   await page.getByRole('button', { name: 'Listo' }).click()
   await expect(programar).toBeEnabled()
   await page.getByRole('button', { name: 'Quitar Juana Prueba' }).click()
@@ -387,11 +390,9 @@ test('ID04: programa y autoriza una visita con adultos y visitantes seleccionado
   await page.getByRole('button', { name: 'Listo' }).click()
   await programar.click()
   await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
-  expect(alta).toEqual({ fecha, hora_programada: '09:00', hora_fin_programada: '10:00', autorizar: false,
+  expect(alta).toMatchObject({ fecha, hora_programada: '09:00', hora_fin_programada: '10:00', autorizar: true,
+    visitante_externo: { tipo: 'personal', nombre: 'Patricia Prueba', correo: 'patricia@example.test', cantidad: 1 },
     razon: visita.razon, envejeciente_ids: [adultoId], participante_ids: [visitante.usuario_id] })
-  await expect(page.getByText('Pendiente de autorización', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Autorizar visita', exact: true }).click()
-  await expect(page.getByText('Visita autorizada. El equipo responsable ya puede verla.')).toBeVisible()
   await expect(page.getByText('Pendiente de autorización', { exact: true })).toHaveCount(0)
 })
 
@@ -454,11 +455,11 @@ test(`ID04: administración agenda una solicitud ${institucional ? 'instituciona
   await expect(page.getByText(/complétalo en Organización \(Configuración en una cuenta familiar\) → Perfiles globales de cuidadores/)).toBeVisible()
   await expect(page.getByRole('option', { name: sinPerfil.nombre, exact: true })).toHaveCount(0)
   if (institucional) {
-    await expect(page.getByRole('combobox', { name: /Expediente del adulto/ })).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: /Persona mayor de la organización/ })).toHaveCount(0)
   } else {
-    await page.getByRole('combobox', { name: /Expediente del adulto/ }).selectOption(adultoId)
+    await page.getByRole('combobox', { name: /Persona mayor de la organización/ }).selectOption(adultoId)
   }
-  await page.getByRole('combobox', { name: /Responsable de la visita/ }).selectOption(cuidador.usuario_id)
+  await page.getByRole('combobox', { name: /Responsable de la organización/ }).selectOption(cuidador.usuario_id)
   await expect(page.getByRole('region', { name: 'Calendario de disponibilidad' })).toBeVisible()
   await page.getByLabel(/^Hasta/).fill('10:00')
   await page.getByRole('button', { name: 'Autorizar y programar' }).click()
@@ -482,6 +483,8 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   await page.route(`${backend}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/contexto')) return r.fulfill({ json: { data: cuenta } })
+    if (path.endsWith('/envejecientes') || path.endsWith('/cuidados/agenda')) return r.fulfill({ json: pagina([]) })
+    if (path.endsWith('/cuidados/pendientes')) return r.fulfill({ json: { data: { total: 1, alertas_activas: 0, necesidades_pendientes: 0, tareas_pendientes: 1, administraciones_pendientes: 0 } } })
     if (path.endsWith('/tareas')) return r.fulfill({ json: pagina([tarea]) })
     if (path.endsWith(tareaId)) return r.fulfill({ json: { data: tarea } })
     if (path.endsWith('/evidencias')) return r.fulfill({ json: { data: [] } })
@@ -489,6 +492,7 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/agenda`)
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await page.getByRole('button', { name: /Seguimiento de prueba/ }).click()
   await expect(page.getByText('Para completar esta tarea hace falta una evidencia validada.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Completar', exact: true })).toHaveCount(0)

@@ -156,7 +156,7 @@ test('CU-N19 · El coordinador abre una alerta pendiente desde Inicio, la pone e
   await activas.getByRole('link', { name: /Juana Prueba/ }).click()
   await expect(page).toHaveURL(`${raiz}/alertas?alerta=${alertas[0]!.alerta_envejeciente_id}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Riesgo alto' })).toBeVisible()
-  await expect(page.getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
+  await expect(page.getByRole('region', { name: '¿Qué pasó?' }).getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
   await expect(page.getByText('Pendiente', { exact: true }).filter({ visible: true })).toBeVisible()
 
   // Primero se pone en atención…
@@ -229,7 +229,7 @@ test('CU-N20 · La campana muestra los avisos sin leer; al abrirlos se llega a c
   await bandeja.getByRole('button', { name: /Alerta de riesgo alto/ }).click()
   await expect(page).toHaveURL(`${raiz}/alertas?alerta=${alertas[0]!.alerta_envejeciente_id}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Riesgo alto' })).toBeVisible()
-  await expect(page.getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
+  await expect(page.getByRole('region', { name: '¿Qué pasó?' }).getByText('Presión arterial alta en dos controles seguidos.')).toBeVisible()
   // El detalle es una pantalla secundaria (sin campana): se vuelve a la bandeja para ver el contador.
   await page.getByRole('link', { name: 'Volver' }).click()
   await expect(campana).toHaveAccessibleName('Notificaciones, 1 sin leer')
@@ -242,7 +242,7 @@ test('CU-N20 · La campana muestra los avisos sin leer; al abrirlos se llega a c
   await bandeja.getByRole('button', { name: /Seguimiento familiar/ }).click()
   await expect(page).toHaveURL(`${raiz}/alertas?alerta=${alertas[1]!.alerta_envejeciente_id}`)
   await expect(page.getByRole('heading', { level: 2, name: 'Seguimiento familiar' })).toBeVisible()
-  await expect(page.getByText('Lleva 16 días sin recibir una visita.')).toBeVisible()
+  await expect(page.getByRole('region', { name: '¿Qué pasó?' }).getByText('Lleva 16 días sin recibir una visita.')).toBeVisible()
   await page.getByRole('link', { name: 'Volver' }).click()
   await expect(campana).toHaveAccessibleName('Notificaciones')
   expect(posts(/\/leer$/).map((l) => l.ruta.split('/').at(-2))).toEqual([avisos[0]!.notificacion_id, avisos[1]!.notificacion_id])
@@ -433,7 +433,9 @@ test('CU-N22 · El cuidador completa una tarea de la agenda y deja de figurar co
   await page.goto(`${raiz}/cuenta`)
   await page.getByRole('link', { name: 'Agenda', exact: true }).click()
   await expect(page).toHaveURL(`${raiz}/agenda`)
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Nueva tarea' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await expect(filas(page)).toHaveCount(2)
 
   // Abre la tarea y la completa (no requiere evidencia).
@@ -588,7 +590,7 @@ test('CU-N24 · Activar las notificaciones push del dispositivo, con permiso con
 
   // Activar: el navegador pide el permiso, se concede y el dispositivo queda registrado.
   await panel.getByRole('button', { name: 'Activar notificaciones', exact: true }).click()
-  await expect(panel.getByText('Notificaciones activadas para este dispositivo.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Notificaciones activadas para este dispositivo.' })).toBeVisible()
   await expect(panel.getByText('Los avisos están activos para este dispositivo.')).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Desactivar notificaciones' })).toBeVisible()
   expect(await page.evaluate(() => Notification.permission)).toBe('granted')
@@ -597,7 +599,7 @@ test('CU-N24 · Activar las notificaciones push del dispositivo, con permiso con
 
   // Desactivar: el servidor revoca el dispositivo y el navegador cancela su suscripción; el permiso del navegador no cambia.
   await panel.getByRole('button', { name: 'Desactivar notificaciones' }).click()
-  await expect(panel.getByText('Notificaciones de este dispositivo desactivadas.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: 'Notificaciones de este dispositivo desactivadas.' })).toBeVisible()
   await expect(panel.getByText('Activa los avisos para recibirlos aunque CuidaRed esté cerrada.')).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Activar notificaciones', exact: true })).toBeVisible()
   expect(servidor.filter((p) => p.ruta === 'revocar').map((p) => p.cuerpo)).toEqual([{ endpoint }])

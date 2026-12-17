@@ -132,7 +132,7 @@ test('CU-N01 · Crear una cuenta de organización: registro público completo co
   await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toBeVisible()
   await page.getByLabel(/^Nombre de la organización/).fill('Fundación Esperanza Viva')
   await page.getByLabel(/^Tipo de organización/).selectOption({ label: 'Fundación u ONG' })
-  await page.getByLabel(/^Teléfono institucional/).fill('809-555-1234')
+  await page.getByLabel(/^Teléfono/).fill('809-555-1234')
   await page.getByLabel(/^Provincia/).selectOption({ label: 'Santiago' })
   await page.getByLabel(/^Municipio/).selectOption({ label: 'Santiago de los Caballeros' })
   await page.getByLabel(/^Dirección/).fill('Calle del Sol 15, Los Jardines')
@@ -196,7 +196,7 @@ test('CU-N02 · Activar una invitación de coordinador: código, datos personale
   await expect(page.getByRole('heading', { name: 'Crea tu contraseña' })).toBeVisible()
   await page.getByLabel(/^Contraseña/).fill('Coordina#2026')
   await page.getByLabel(/^Confirmar contraseña/).fill('Coordina#2026')
-  for (const requisito of ['Al menos 8 caracteres', 'Una letra mayúscula (A-Z)', 'Una letra minúscula (a-z)', 'Un número', 'Un carácter especial']) {
+  for (const requisito of ['Al menos 8 caracteres', 'Una mayúscula', 'Una minúscula', 'Un número', 'Un símbolo (! @ # $)']) {
     await expect(page.getByRole('listitem').filter({ hasText: requisito })).toContainText('(cumplido)')
   }
   await page.getByRole('checkbox').check()
@@ -207,7 +207,7 @@ test('CU-N02 · Activar una invitación de coordinador: código, datos personale
   await expect(page.getByRole('heading', { level: 2, name: 'Laura María Díaz Peña' })).toBeVisible()
   await expect(page.getByText('809 555 1234', { exact: true })).toBeVisible()
   const invitaciones = page.getByTestId('invitaciones-pendientes')
-  await expect(invitaciones).toContainText('Te invitaron a Fundación Esperanza como Coordinador')
+  await expect(invitaciones).toContainText('Te invitaron a Fundación Esperanza con el rol de Coordinador')
   await invitaciones.getByRole('button', { name: 'Aceptar' }).click()
   await expect(page.getByText('Aceptaste la invitación a Fundación Esperanza.')).toBeVisible()
   await expect(page.getByTestId('cuentas-conectadas').getByRole('button', { name: /Fundación Esperanza/ })).toHaveAttribute('aria-current', 'true')
@@ -246,10 +246,10 @@ test('CU-N03 · Recuperar la contraseña: pedir el código, crear la nueva y ent
   expect(sim.peticiones.some((p) => p.ruta.endsWith('/recover') && p.cuerpo.email === sim.correo)).toBe(true)
 
   // Código + contraseña nueva.
-  await page.getByRole('link', { name: 'Ingresar el código' }).click()
-  await expect(page.getByRole('heading', { name: 'Restablecer contraseña' })).toBeVisible()
-  await page.getByLabel(/^Correo electrónico/).fill(sim.correo)
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible()
+  await expect(page.getByLabel(/^Correo electrónico/)).toHaveCount(0)
   await page.getByLabel(/^Código de verificación/).fill('654321')
+  await page.getByRole('button', { name: 'Verificar código', exact: true }).click()
   await page.getByLabel(/^Nueva contraseña/).fill(NUEVA)
   await page.getByLabel(/^Confirmar contraseña/).fill(NUEVA)
   await page.getByRole('button', { name: 'Guardar nueva contraseña' }).click()

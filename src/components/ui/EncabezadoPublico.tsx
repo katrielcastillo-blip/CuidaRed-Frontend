@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * EncabezadoPublico.tsx — Encabezado con degradado de las pantallas públicas (Figma «Encabezado»): flecha de regreso
  * de 48×48 a la izquierda y título grande centrado. Tono azul (general) o verde (recuperar contraseña). Sin ícono de
@@ -45,17 +46,17 @@ export function EncabezadoPublico({
     >
       <div className="flex min-h-12 w-full items-start justify-between">
         {volver ? (
-          <Link to={volver} className={BOTON_VOLVER} aria-label={etiquetaVolver}>
-            {flecha}
+          <Link to={volver} className={BOTON_VOLVER} aria-label={tr(etiquetaVolver)}>
+            {tr(flecha)}
           </Link>
         ) : onVolver ? (
-          <button type="button" onClick={onVolver} className={BOTON_VOLVER} aria-label={etiquetaVolver}>
-            {flecha}
+          <button type="button" onClick={onVolver} className={BOTON_VOLVER} aria-label={tr(etiquetaVolver)}>
+            {tr(flecha)}
           </button>
         ) : null}
       </div>
-      <h1 className="w-full px-2 text-center text-pantalla wrap-anywhere">{titulo}</h1>
-      {children}
+      <h1 className="w-full px-2 text-center text-pantalla wrap-anywhere">{tr(titulo)}</h1>
+      {tr(children)}
     </header>
   )
 }

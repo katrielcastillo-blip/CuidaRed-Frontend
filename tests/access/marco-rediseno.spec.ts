@@ -1,6 +1,6 @@
 /*
  * marco-rediseno.spec.ts — Marco de la app conectada tras el rediseño: barra superior y secundaria, barra inferior por rol,
- * hoja «Más» (con Cerrar sesión), ayuda flotante (seis opciones) y sus pantallas, Accesibilidad (tamaño del texto), Notificaciones
+ * hoja «Más» (con Cerrar sesión), ayuda flotante (cinco accesos) y sus pantallas, Accesibilidad (tamaño del texto), Notificaciones
  * agrupadas por día y Conexión y sincronización. Corre en el proyecto `desktop`
  * (cada prueba fija su propio ancho). Mocks con page.route, como el resto de las pruebas de acceso.
  * © 2026 Equipo CuidaRed – INTEC.
@@ -17,7 +17,6 @@ test.beforeEach(({ browserName: _navegador }, testInfo) => {
 const MOVIL = { width: 390, height: 844 }
 const TITULOS = {
   aprende: 'Aprende a usar CuidaRed',
-  preguntas: 'Preguntas frecuentes',
   idioma: 'Cambiar idioma',
   soporte: 'Contactar soporte',
   tema: 'Modo claro u oscuro',
@@ -162,7 +161,7 @@ test.describe('hoja Más: cuenta', () => {
 })
 
 test.describe('ayuda flotante', () => {
-  test('abre con seis opciones, cierra con Escape y con la X, y devuelve el foco al botón', async ({ page }) => {
+  test('abre con cinco accesos, cierra con Escape y con la X, y devuelve el foco al botón', async ({ page }) => {
     await abrir(page, 'cuenta')
     const fab = page.getByRole('button', { name: 'Ayuda', exact: true })
     await expect(fab).toHaveAttribute('aria-expanded', 'false')
@@ -170,7 +169,7 @@ test.describe('ayuda flotante', () => {
     const menu = page.getByRole('dialog', { name: 'Ayuda' })
     await expect(menu).toBeVisible()
     await expect(menu.getByRole('link')).toHaveText(Object.values(TITULOS))
-    await expect(menu.getByRole('link')).toHaveCount(6)
+    await expect(menu.getByRole('link')).toHaveCount(5)
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
     await expect(fab).toBeFocused()
@@ -201,8 +200,10 @@ test.describe('ayuda flotante', () => {
       await expect(cabecera.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
       await expect(cabecera.getByRole('link', { name: 'Volver' })).toBeVisible()
       await expect(barraInferior(page)).toHaveCount(0)
-      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(0)
-        // Volver regresa a la pantalla desde la que se abrió la ayuda.
+      // La ayuda también permanece disponible en las pantallas secundarias, sin duplicarse.
+      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(1)
+      await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toBeInViewport({ ratio: 1 })
+      // Volver regresa a la pantalla desde la que se abrió la ayuda.
       await cabecera.getByRole('link', { name: 'Volver' }).click()
       await expect(page).toHaveURL(`${ruta}/cuenta`)
       await expect(barraInferior(page)).toBeVisible()
@@ -259,28 +260,34 @@ test.describe('ayuda flotante', () => {
     await expect(page).toHaveURL(`${ruta}/soporte`)
   })
 
-  test('Idioma: solo Español está seleccionado y los demás dicen Próximamente', async ({ page }) => {
+  test('Idioma: Español y English permiten cambiar, recordar y recuperar la selección', async ({ page }) => {
     await abrir(page, 'idioma')
     const lista = page.getByRole('list', { name: 'Idiomas' })
     await expect(lista.getByRole('listitem').filter({ hasText: 'Español' })).toContainText('seleccionado')
-    const otros = lista.getByRole('listitem').filter({ hasNotText: 'Español' })
-    await expect(otros).not.toHaveCount(0)
-    for (const item of await otros.all()) {
-      await expect(item).toContainText('Próximamente')
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
-    }
+    await lista.getByRole('button', { name: /^English/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('heading', { name: 'Change language', exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^English/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: /^Español/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'es-DO')
+    await expect(page.getByRole('heading', { name: 'Cambiar idioma', exact: true })).toBeVisible()
   })
 
-  test('Modo claro u oscuro: Claro seleccionado; Oscuro y Según el sistema dicen Próximamente', async ({ page }) => {
+  test('Modo claro u oscuro: las tres opciones se aplican y recuerdan', async ({ page }) => {
     await abrir(page, 'tema')
     const lista = page.getByRole('list', { name: 'Modo de color' })
     await expect(lista.getByRole('listitem')).toHaveCount(3)
-    await expect(lista.getByRole('listitem').filter({ hasText: 'Claro' })).toContainText('seleccionado')
-    for (const nombre of ['Oscuro', 'Según el sistema']) {
-      const item = lista.getByRole('listitem').filter({ hasText: nombre })
-      await expect(item).toContainText('Próximamente')
-      await expect(item).toHaveAttribute('aria-disabled', 'true')
-    }
+    await expect(lista.getByRole('button', { name: /^Claro/ })).toHaveAttribute('aria-pressed', 'true')
+    await lista.getByRole('button', { name: /^Oscuro/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    await page.reload()
+    await expect(page.getByRole('button', { name: /^Oscuro/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.getByRole('button', { name: /^Según el sistema/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'oscuro')
+    await page.getByRole('button', { name: /^Claro/ }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-tema', 'claro')
   })
 
   test('Accesibilidad: Tamaño del texto cambia el font-size de <html>, se recuerda y no va en la URL', async ({ page }) => {
@@ -337,14 +344,15 @@ test.describe('ayuda flotante', () => {
 })
 
 test.describe('pantallas secundarias', () => {
-  test('un módulo fuera de las pestañas muestra volver + título y no tiene barra inferior ni ayuda', async ({ page }) => {
+  test('un módulo fuera de las pestañas muestra volver, título y ayuda sin barra inferior', async ({ page }) => {
     await abrir(page, 'reportes', { rol: 'administrador' })
     const cabecera = page.getByRole('banner')
     await expect(cabecera.getByRole('heading', { level: 1, name: 'Reportes y estadísticas' })).toBeVisible()
     await expect(cabecera.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', `${ruta}/cuenta`)
     await expect(cabecera.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0)
     await expect(barraInferior(page)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: 'Ayuda', exact: true })).toBeInViewport({ ratio: 1 })
   })
 
   test('en pantallas anchas Volver, título y acciones están en la cabecera de contenido y la ayuda sigue abajo a la derecha', async ({ page }) => {
@@ -368,7 +376,7 @@ test.describe('pantallas secundarias', () => {
     await expect(page).toHaveURL(`${ruta}/notificaciones`)
     const region = page.getByRole('region', { name: 'Notificaciones de alertas' })
     // Fecha de cada aviso: hoy, ayer y hace cinco días (ver `haceDias`).
-    await expect(region.getByRole('heading', { level: 2 })).toHaveText(['Hoy', 'Ayer', 'Anteriores'])
+    await expect(region.getByRole('heading', { level: 2, name: /^(Hoy|Ayer|Anteriores)$/ })).toHaveText(['Hoy', 'Ayer', 'Anteriores'])
     await expect(region.getByRole('region', { name: 'Hoy' }).getByText('Tienes una alerta asignada número 1.')).toBeVisible()
     await expect(region.getByRole('region', { name: 'Ayer' }).getByText('Tienes una alerta asignada número 2.')).toBeVisible()
     await expect(region.getByRole('region', { name: 'Anteriores' }).getByText('Tienes una alerta asignada número 3.')).toBeVisible()
@@ -380,7 +388,7 @@ test.describe('pantallas secundarias', () => {
     // Cada tarjeta con alerta es un botón (tocarla abre la alerta).
     await expect(region.getByRole('list').getByRole('button')).toHaveCount(3)
     await region.getByRole('button', { name: 'Sin leer (2)' }).click()
-    await expect(region.getByRole('heading', { level: 2 })).toHaveText(['Hoy', 'Ayer'])
+    await expect(region.getByRole('heading', { level: 2, name: /^(Hoy|Ayer|Anteriores)$/ })).toHaveText(['Hoy', 'Ayer'])
     await region.getByRole('button', { name: /^Todas/ }).click()
 
     const leida = page.waitForRequest((peticion) => peticion.method() === 'POST' && /\/notificaciones-alerta\/[^/]+\/leer$/.test(new URL(peticion.url()).pathname))

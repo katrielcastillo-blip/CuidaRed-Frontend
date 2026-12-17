@@ -304,6 +304,7 @@ test.describe('sin sesión', () => {
         await p.getByLabel('Tus apellidos').fill('Prueba')
         await p.getByLabel('Cédula', { exact: true }).fill('00123456780')
         await p.getByLabel('Teléfono').fill('8095550100')
+        await p.getByLabel(/^Correo electrónico/).fill('visitante@example.test')
         await p.getByRole('button', { name: 'Siguiente', exact: true }).click()
         await p.getByRole('radio', { name: /Visita de una institución o grupo/ }).check()
       },
@@ -317,6 +318,7 @@ test.describe('sin sesión', () => {
         await p.getByLabel('Tus apellidos').fill('Prueba')
         await p.getByLabel('Cédula', { exact: true }).fill('00123456780')
         await p.getByLabel('Teléfono').fill('8095550100')
+        await p.getByLabel(/^Correo electrónico/).fill('visitante@example.test')
         await p.getByRole('button', { name: 'Siguiente', exact: true }).click()
         await p.getByRole('radio', { name: /Visita de una institución o grupo/ }).check()
         await p.getByLabel('Nombre de la institución o del grupo').fill('Fundación de prueba')

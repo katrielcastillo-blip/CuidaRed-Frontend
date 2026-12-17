@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * AdultoNuevoPage.tsx — Registrar perfil de adulto mayor (CU-02 · RF-01 · RF-06).
  * Flujo principal: formulario en tres pasos → validación → registro por la capa de servicios (Envejeciente +
@@ -35,11 +36,11 @@ export default function AdultoNuevoPage() {
   const alListado = () => navigate(`${base}/adultos`, { replace: true, state: { resaltar: creado?.id } })
 
   return (
-    <Page title="Nuevo perfil" back={back} hideAvatar>
+    <Page title={tr("Nuevo perfil")} back={back} hideAvatar>
       <AdultoForm
         claveBorrador="adulto:nuevo"
         inicial={inicial}
-        titulo="Registrar adulto mayor"
+        titulo={tr("Registrar adulto mayor")}
         intro="Completa los datos para registrar el perfil y comenzar su seguimiento. Lo que escribas no se pierde si sales de la pantalla."
         enviarTexto="Registrar"
         onGuardar={(d) => crearAdulto(user, d)}

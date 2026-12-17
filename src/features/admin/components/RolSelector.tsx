@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RolSelector.tsx — Selector de rol en tarjetas de 48 px (radio accesible). Solo ofrece los roles que existen en el
  * tipo de cuenta (Familia: Coordinador, Cuidador y Familiar; Organización: los 5 roles).
@@ -5,7 +7,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useId } from 'react'
-import { Check } from 'lucide-react'
+import { Check } from '@/components/icons'
 import { HelpTip } from '@/components/ui'
 import { ROL_LABEL } from '@/domain/auth'
 import type { Rol } from '@/domain/types'
@@ -32,11 +34,9 @@ export function RolSelector({
   return (
     <div className="flex flex-col gap-2 min-w-0">
       <span className="flex items-center gap-1 text-base font-semibold text-ink" id={`${id}-l`}>
-        {etiqueta}
+        {tr(etiqueta)}
         <span aria-hidden> *</span>
-        <HelpTip label={`Ayuda: ${etiqueta}`}>
-          El rol define a qué funciones y datos tendrá acceso la persona en esta cuenta. Puedes cambiarlo después; el cambio se aplica de inmediato en todos los módulos.
-        </HelpTip>
+        <HelpTip label={tr(`Ayuda: ${etiqueta}`)}><Texto>{"El rol define a qué funciones y datos tendrá acceso la persona en esta cuenta. Puedes cambiarlo después; el cambio se aplica de inmediato en todos los módulos."}</Texto></HelpTip>
       </span>
       <div role="radiogroup" aria-labelledby={`${id}-l`} aria-describedby={error ? `${id}-err` : bloqueado ? `${id}-b` : undefined} className="grid grid-cols-2 gap-2 lg:grid-cols-3">
         {roles.map((r) => {
@@ -58,18 +58,18 @@ export function RolSelector({
               <span aria-hidden className={cn('grid place-items-center size-5 flex-none rounded-full border-2', on ? 'border-white bg-white text-navy' : 'border-line')}>
                 {on && <Check size={12} strokeWidth={4} />}
               </span>
-              {ROL_LABEL[r]}
+              {tr(ROL_LABEL[r])}
             </button>
           )
         })}
       </div>
       {error ? (
         <p className="text-danger text-sm" role="alert" id={`${id}-err`}>
-          {error}
+          {tr(error)}
         </p>
       ) : bloqueado ? (
         <p className="text-muted text-sm" id={`${id}-b`}>
-          {bloqueado}
+          {tr(bloqueado)}
         </p>
       ) : null}
     </div>

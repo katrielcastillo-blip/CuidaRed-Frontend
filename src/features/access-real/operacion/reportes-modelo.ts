@@ -1,3 +1,5 @@
+import { tr } from '@/i18n/traducir'
+import { localeActual } from '@/i18n/preferencias'
 /*
  * reportes-modelo.ts — Reglas puras de los reportes conectados (fase 7): rangos de fechas, filtros, textos y paso de la
  * respuesta del servidor al modelo de reporte que ya dibujan, exportan a PDF y a Excel las pantallas del prototipo.
@@ -126,13 +128,14 @@ const TIPO_ALERTA: Record<string, string> = { riesgo_alto: 'Riesgo alto', medica
 
 const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 /** `2026-11` → «Nov 2026». Lo que no es un mes se deja tal cual. */
-export function etiquetaMes(clave: string): string {
+export function etiquetaMes(clave: string, locale = localeActual()): string {
   const coincidencia = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(clave)
+  if (coincidencia && locale === 'en-US') return new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${clave}-01T12:00:00Z`))
   return coincidencia ? `${MES_CORTO[Number(coincidencia[2]) - 1]} ${coincidencia[1]}` : clave
 }
 
-const decimales = (valor: number, digitos: number) => valor.toLocaleString('es-DO', { minimumFractionDigits: digitos, maximumFractionDigits: digitos })
-const entero = (valor: number) => valor.toLocaleString('es-DO')
+const decimales = (valor: number, digitos: number) => valor.toLocaleString(localeActual(), { minimumFractionDigits: digitos, maximumFractionDigits: digitos })
+const entero = (valor: number) => valor.toLocaleString(localeActual())
 const nombre = (persona: { nombres: string; apellidos: string }) => `${persona.nombres} ${persona.apellidos}`.trim()
 const fecha = (valor: string | null | undefined) => (valor ? fechaCorta(valor) : '—')
 
@@ -256,14 +259,14 @@ const SERIES: Record<TipoReporte, DefSerie[]> = {
 }
 
 const NIVELES: string[] = ['alto', 'medio', 'bajo']
-const barraDe = (punto: PuntoSerie, serie: string): Barra => ({
-  etiqueta: serie === 'por_mes' ? etiquetaMes(punto.clave) : punto.etiqueta,
+const barraDe = (punto: PuntoSerie, serie: string, locale: string): Barra => ({
+  etiqueta: serie === 'por_mes' ? etiquetaMes(punto.clave, locale) : punto.etiqueta,
   valor: punto.valor,
   pct: punto.porcentaje,
   ...(serie === 'por_riesgo' && NIVELES.includes(punto.clave) && { riesgo: punto.clave as NivelRiesgo }),
 })
 
-export function graficosDeReporte(api: ReporteApi): Grafico[] {
+export function graficosDeReporte(api: ReporteApi, locale = localeActual()): Grafico[] {
   return SERIES[api.tipo].flatMap((def): Grafico[] => {
     const puntos = api.series[def.clave]
     if (!Array.isArray(puntos)) return []
@@ -274,7 +277,7 @@ export function graficosDeReporte(api: ReporteApi): Grafico[] {
       forma: def.forma,
       ...(def.dona && { visual: 'dona' as const }),
       unidad: def.unidad,
-      barras: puntos.map((punto) => barraDe(punto, def.clave)),
+      barras: puntos.map((punto) => barraDe(punto, def.clave, locale)),
     }]
   })
 }
@@ -291,8 +294,8 @@ function tablaAdultos(detalle: DetalleAdulto[]): Pick<TablaReporte, 'columnas' |
   return {
     columnas,
     filas: detalle.map((d) => fila(d.envejeciente_id, [
-      nombre(d), ubicacion(d.municipio), d.zona ?? '—', d.edad ?? '—', d.sexo ? (SEXO[d.sexo] ?? d.sexo) : '—',
-      textoRiesgo(d.riesgo_vigente), ESTADO_ADULTO[d.estado] ?? d.estado, fecha(d.fecha_alta), d.personal_asignado,
+      nombre(d), ubicacion(d.municipio), d.zona ?? '—', d.edad ?? '—', d.sexo ? tr(SEXO[d.sexo] ?? d.sexo) : '—',
+      textoRiesgo(d.riesgo_vigente), tr(ESTADO_ADULTO[d.estado] ?? d.estado), fecha(d.fecha_alta), d.personal_asignado,
     ], { adultoId: d.envejeciente_id, ...(d.riesgo_vigente && { riesgo: d.riesgo_vigente }) })),
   }
 }
@@ -307,10 +310,10 @@ function tablaVisitas(detalle: DetalleVisita[]): Pick<TablaReporte, 'columnas' |
       fecha(d.fecha),
       d.hora_inicio ? `${d.hora_inicio}${d.hora_fin ? ` – ${d.hora_fin}` : ''}` : '—',
       d.razon ?? '—',
-      ORIGEN_VISITA[d.origen] ?? d.origen,
-      d.tipo_visita === 'institucional' ? 'Institucional sin expediente' : 'Con expediente',
+      tr(ORIGEN_VISITA[d.origen] ?? d.origen),
+      tr(d.tipo_visita === 'institucional' ? 'Institucional sin expediente' : 'Con expediente'),
       d.responsables.map(nombre).join(', ') || '—',
-      d.adultos.map((a) => `${nombre(a)}${a.estado_general ? ` (${ESTADO_GENERAL[a.estado_general] ?? a.estado_general})` : ''}`).join('; ') || '—',
+      d.adultos.map((a) => `${nombre(a)}${a.estado_general ? ` (${tr(ESTADO_GENERAL[a.estado_general] ?? a.estado_general)})` : ''}`).join('; ') || '—',
     ])),
   }
 }
@@ -338,7 +341,7 @@ function tablaCasos(detalle: DetalleCasoPrioritario[]): Pick<TablaReporte, 'colu
     columnas,
     filas: detalle.map((d) => fila(d.envejeciente_id, [
       nombre(d), ubicacion(d.municipio), d.zona ?? '—', textoRiesgo(d.riesgo_vigente), d.alertas, d.alertas_abiertas,
-      d.tipos.map((t) => TIPO_ALERTA[t] ?? t).join(', ') || '—', ESTADO_ALERTA[d.estado_actual] ?? d.estado_actual, fecha(d.ultima_alerta),
+      d.tipos.map((t) => tr(TIPO_ALERTA[t] ?? t)).join(', ') || '—', tr(ESTADO_ALERTA[d.estado_actual] ?? d.estado_actual), fecha(d.ultima_alerta),
     ], { adultoId: d.envejeciente_id, ...(d.riesgo_vigente && { riesgo: d.riesgo_vigente }) })),
   }
 }
@@ -358,7 +361,7 @@ function tablaDeReporte(api: ReporteApi): Pick<TablaReporte, 'columnas' | 'filas
 }
 
 /** Modelo de reporte que dibujan y exportan las pantallas del prototipo, armado con lo que respondió el servidor. */
-export function construirReporte(api: ReporteApi): Reporte {
+export function construirReporte(api: ReporteApi, locale = localeActual()): Reporte {
   const def = definicion(api.tipo)
   const nota = notaDeDetalle(api)
   return {
@@ -367,7 +370,7 @@ export function construirReporte(api: ReporteApi): Reporte {
     descripcion: def.descripcion,
     vacio: api.vacio,
     kpis: indicadoresDeReporte(api),
-    graficos: graficosDeReporte(api),
+    graficos: graficosDeReporte(api, locale),
     tabla: { titulo: def.detalle, ...tablaDeReporte(api), ...(nota && { nota }) },
   }
 }
@@ -411,7 +414,7 @@ export function etiquetasDeSectores(filas: Array<Pick<FilaComparativo, 'zona' | 
   })
 }
 
-export function construirAvanzado(api: AnalisisAvanzadoApi): AnalisisAvanzado {
+export function construirAvanzado(api: AnalisisAvanzadoApi, locale = localeActual()): AnalisisAvanzado {
   const sectores = etiquetasDeSectores(api.comparativo_zonas)
   const visitasZonas = !sinVisitas(api.comparativo_zonas.map((d) => d.visitas_realizadas))
   const visitasMunicipios = !sinVisitas(api.comparativo_municipios.map((d) => d.visitas_realizadas))
@@ -445,7 +448,7 @@ export function construirAvanzado(api: AnalisisAvanzadoApi): AnalisisAvanzado {
       descripcion: `${api.tendencias.length === 1 ? 'Un mes' : `${api.tendencias.length} meses`} de ${visitasTendencias ? 'visitas, ' : ''}necesidades y alertas`,
       forma: 'lineas',
       unidad: ['registro', 'registros'],
-      etiquetas: api.tendencias.map((d) => etiquetaMes(d.mes)),
+      etiquetas: api.tendencias.map((d) => etiquetaMes(d.mes, locale)),
       series: [
         ...(visitasTendencias ? [{ nombre: 'Visitas realizadas', valores: api.tendencias.map((d) => d.visitas_realizadas ?? 0) }] : []),
         { nombre: 'Necesidades registradas', valores: api.tendencias.map((d) => d.necesidades_registradas) },
@@ -461,7 +464,7 @@ export function construirAvanzado(api: AnalisisAvanzadoApi): AnalisisAvanzado {
         { etiqueta: 'Necesidades registradas', tipo: 'numero' }, { etiqueta: 'Alertas prioritarias', tipo: 'numero' }, { etiqueta: 'Perfiles nuevos', tipo: 'numero' },
       ],
       filas: api.tendencias.map((d) => fila(d.mes, [
-        etiquetaMes(d.mes),
+        etiquetaMes(d.mes, locale),
         ...(visitasTendencias ? [celdaConteo(d.visitas_realizadas), variacion(d.variacion_visitas)] : []),
         d.necesidades_registradas, d.alertas_prioritarias, d.perfiles_nuevos,
       ])),

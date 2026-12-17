@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Button.tsx — Botones del sistema (Button y ButtonLink).
  * Módulo: kit de componentes UI.
@@ -18,7 +19,7 @@ interface CommonProps {
 }
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 border-2 font-semibold text-center select-none transition ' +
+  'inline-flex min-w-0 max-w-full items-center justify-center gap-2 border-2 font-semibold text-center select-none transition [&>svg]:shrink-0 ' +
   'active:enabled:translate-y-px disabled:opacity-55 disabled:cursor-not-allowed aria-disabled:opacity-55'
 
 // Figma «Botón»: Primario (azul noche sólido) · Secundario (borde azul noche) · Texto (enlace subrayado) · Peligro (rojo pálido con borde rojo).
@@ -77,7 +78,7 @@ export function Button({
       ) : (
         icon
       )}
-      <span>{children}</span>
+      <span className="min-w-0 wrap-anywhere">{tr(children)}</span>
     </button>
   )
 }
@@ -94,8 +95,8 @@ export function ButtonLink({
 }: CommonProps & LinkProps) {
   return (
     <Link className={cn(cls(variant, fullWidth, size), className)} {...rest}>
-      {icon}
-      <span>{children}</span>
+      {tr(icon)}
+      <span className="min-w-0 wrap-anywhere">{tr(children)}</span>
     </Link>
   )
 }

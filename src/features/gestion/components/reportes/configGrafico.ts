@@ -22,8 +22,9 @@ import {
   type ChartConfiguration,
   type Plugin,
 } from 'chart.js'
-import { esGraficoSeries, type Grafico, type GraficoReporte, type GraficoSeries } from '../../lib/reportes-comun'
+import { esGraficoSeries, localizarGrafico, type Grafico, type GraficoReporte, type GraficoSeries } from '../../lib/reportes-comun'
 import { alturaGrafico, horizontalSeries } from './alturaGrafico'
+import { esOscuro } from '@/i18n/preferencias'
 
 Chart.register(ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Legend, LinearScale, LineController, LineElement, PointElement, Tooltip)
 
@@ -39,7 +40,7 @@ const TRAZOS: number[][] = [[], [7, 4], [2, 3], [10, 3, 2, 3]]
 const PUNTOS = ['circle', 'rect', 'triangle', 'rectRot'] as const
 const PALETA_DONA = ['#0c3b6e', '#378add', '#14a085', '#d4880a', '#c0392b', '#64748b']
 
-Chart.defaults.font.family = "'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+Chart.defaults.font.family = "'Open Sans Variable', 'Open Sans', system-ui, sans-serif"
 Chart.defaults.font.size = 12
 Chart.defaults.color = TEXTO_2
 
@@ -66,7 +67,7 @@ const etiquetasValor: Plugin = {
     const horizontal = (chart.options as { indexAxis?: string }).indexAxis === 'y'
     const { ctx } = chart
     ctx.save()
-    ctx.fillStyle = TEXTO
+    ctx.fillStyle = (chart.options.color as string) ?? TEXTO
     ctx.font = `600 12px ${Chart.defaults.font.family}`
     ctx.textAlign = horizontal ? 'left' : 'center'
     ctx.textBaseline = horizontal ? 'middle' : 'bottom'
@@ -199,7 +200,26 @@ function configSeries(g: GraficoSeries, { animar }: OpcionesConfig): Config {
 
 /** Configuración de Chart.js para el gráfico (el mismo código dibuja la pantalla y la imagen exportada). */
 export function construirConfig(g: GraficoReporte, opciones: OpcionesConfig = {}): Config {
+  g = localizarGrafico(g)
   const config = esGraficoSeries(g) ? configSeries(g, opciones) : g.visual === 'dona' ? (configAnillo(g, opciones) as unknown as Config) : configBarras(g, opciones)
+  const oscuro = !opciones.imagen && esOscuro()
+  const texto = oscuro ? '#edf3fa' : TEXTO
+  config.options = { ...config.options, color: texto }
+  if (oscuro) {
+    for (const eje of Object.values(config.options.scales ?? {})) {
+      if (!eje) continue
+      eje.ticks = { ...eje.ticks, color: texto }
+      eje.grid = { ...eje.grid, color: '#3e5269' }
+    }
+    const leyenda = config.options.plugins?.legend
+    if (leyenda && typeof leyenda === 'object') leyenda.labels = { ...leyenda.labels, color: texto }
+    for (const serie of config.data.datasets) {
+      if (serie.backgroundColor === NAVY) serie.backgroundColor = '#75b2ef'
+      if (Array.isArray(serie.backgroundColor)) serie.backgroundColor = serie.backgroundColor.map((color) => color === NAVY ? '#75b2ef' : color)
+      if (serie.borderColor === NAVY) serie.borderColor = '#75b2ef'
+      if (serie.borderColor === '#ffffff') serie.borderColor = '#172536'
+    }
+  }
   return { ...config, plugins: [etiquetasValor, ...(opciones.imagen ? [fondoBlanco] : [])] }
 }
 

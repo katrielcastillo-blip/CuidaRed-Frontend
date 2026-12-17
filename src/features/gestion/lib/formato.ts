@@ -1,3 +1,4 @@
+import { localeActual } from '@/i18n/preferencias'
 /*
  * formato.ts — Textos, máscaras y utilidades de presentación del módulo de gestión (estados, prioridades,
  * cantidades de necesidades y vigencia de indicaciones).
@@ -83,7 +84,7 @@ export const TONO_INDICACION: Record<IndicacionMedica['estado'], Tone> = { vigen
 export const ESTADO_TAREA_TEXTO: Record<EstadoTarea, string> = { pendiente: 'Pendiente', en_curso: 'En curso', completada: 'Completada', cancelada: 'Cancelada' }
 
 /** "30 tabletas" (Cantidad + Unidad_Medida) o cadena vacía. */
-export const cantidadTexto = (n: Pick<Necesidad, 'cantidad' | 'unidad'>) => (n.cantidad ? `${n.cantidad.toLocaleString('es-DO')} ${n.unidad ?? ''}`.trim() : '')
+export const cantidadTexto = (n: Pick<Necesidad, 'cantidad' | 'unidad'>) => (n.cantidad ? `${n.cantidad.toLocaleString(localeActual())} ${n.unidad ?? ''}`.trim() : '')
 
 /** "Desde 12/08/2026 · hasta 30/09/2026" (Fecha_Inicio / Fecha_Fin). */
 export const vigenciaTexto = (i: Pick<IndicacionMedica, 'fechaInicio' | 'fechaFin'>) =>

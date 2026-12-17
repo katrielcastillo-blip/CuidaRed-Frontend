@@ -140,7 +140,7 @@ test('Expediente: formularios de edición, evaluación y retiro del consentimien
     ['ubicacion', 'Ubicación y cuidado', (p: Page) => p.getByText('Ubicación y cuidado', { exact: true }).first()],
     ['contactos', 'Contactos', (p: Page) => p.getByRole('region', { name: 'Contactos de emergencia' })],
     ['estado', 'Cambiar estado', (p: Page) => p.getByText('Cambiar estado del expediente', { exact: true }).first()],
-    ['retiro', 'Registrar retiro del consentimiento', (p: Page) => p.getByText('Retirar consentimiento', { exact: true }).first()],
+    ['retiro', 'Registrar retiro del consentimiento', (p: Page) => p.getByRole('banner').getByRole('heading', { name: 'Retirar consentimiento', exact: true })],
   ] as const) {
     await abrirAccion(page, texto)
     await expect(visible(page)).toBeVisible()
@@ -178,7 +178,7 @@ test('Expediente: informe médico generado y formularios de indicaciones y asign
 test('Visitas: resumen, pestañas de período y listado paginado', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visitas', 'visitas')
   await expect(page.getByRole('heading', { name: 'Visitas', level: 2 })).toBeVisible()
-  await a.paso('hoy', { visibles: [boton(page, 'Programar visita'), page.getByRole('tab', { name: 'Solicitudes' }), boton(page, 'Calendario de visitas')] })
+  await a.paso('hoy', { visibles: [boton(page, 'Programar visita'), page.getByRole('tab', { name: 'Solicitudes' }), page.getByRole('tab', { name: 'Calendario', exact: true })] })
   await boton(page, 'Próximas').click()
   await a.paso('proximas')
   await boton(page, 'Historial').click()
@@ -188,12 +188,15 @@ test('Visitas: resumen, pestañas de período y listado paginado', async ({ page
 
 test('Visitas: programar visita con serie recurrente', async ({ page }, testInfo) => {
   const a = await recorrer(page, testInfo, 'visitas-programar', 'visitas?accion=programar')
-  await expect(page.getByRole('heading', { name: 'Programar visita', level: 3 })).toBeVisible()
+  await page.getByLabel(/^Nombre de quien realizará la visita/).fill('Visitante de prueba')
+  await page.getByLabel(/^Correo del visitante/).fill('visitante@example.test')
+  await a.paso('contacto', { visibles: [boton(page, 'Continuar con el horario')] })
+  await boton(page, 'Continuar con el horario').click()
+  await expect(page.getByRole('heading', { name: 'Paso 2 de 2 · Horario y coordinación', level: 3 })).toBeVisible()
   await expect(page.getByText('0 de 4 elegidos.')).toBeVisible()
-  await a.paso('formulario', { visibles: [boton(page, 'Guardar visita pendiente')] })
+  await a.paso('formulario', { visibles: [boton(page, 'Programar y autorizar visita')] })
   await page.getByRole('radio', { name: 'Semanal' }).check()
-  await page.getByRole('checkbox', { name: 'Lunes' }).check()
-  await a.paso('serie-semanal', { visibles: [boton(page, 'Programar serie')] })
+  await a.paso('serie-semanal', { visibles: [boton(page, 'Programar y autorizar serie')] })
   a.verificar()
 })
 
@@ -205,7 +208,7 @@ test('Visitas: solicitudes externas y calendario', async ({ page }, testInfo) =>
   await expect(page.getByRole('heading', { name: 'Autorizar solicitud', level: 3 })).toBeVisible()
   await a.paso('autorizar', { visibles: [boton(page, 'Autorizar y programar')] })
   await page.goto(`${ruta}/visitas?accion=calendario`)
-  await expect(page.getByRole('region', { name: 'Calendario de disponibilidad' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Calendario de visitas', exact: true })).toBeVisible()
   await a.paso('calendario')
   a.verificar()
 })
@@ -247,7 +250,7 @@ test('Solicitudes de visita: bandeja, autorizar y rechazar', async ({ page }, te
   const a = await recorrer(page, testInfo, 'solicitudes', 'solicitudes-visita')
   await expect(page.getByRole('region', { name: 'Bandeja interna de solicitudes' })).toBeVisible()
   await a.paso('lista')
-  await boton(page, 'Autorizar', ).first().click()
+  await boton(page, 'Autorizar').first().click()
   await a.paso('autorizar')
   await boton(page, 'Cancelar').first().click()
   await boton(page, 'Rechazar').first().click()
@@ -329,9 +332,18 @@ test('Necesidades: registrar con datos opcionales', async ({ page }, testInfo) =
   const a = await recorrer(page, testInfo, 'necesidades-registrar', 'necesidades')
   await boton(page, 'Registrar necesidad').click()
   await expect(page.getByRole('heading', { name: 'Registrar necesidad', level: 3 })).toBeVisible()
-  await page.getByRole('radio', { name: /^Equipos médicos/ }).check()
+  await page.getByRole('combobox', { name: /^Categoría de la necesidad/ }).selectOption('1')
+  await page.getByLabel(/^Adulto mayor/).selectOption({ index: 1 })
+  await page.getByLabel(/^Necesidad del catálogo/).selectOption({ index: 1 })
+  await page.getByRole('form', { name: 'Registrar necesidad' }).getByLabel(/^Prioridad/).selectOption('1')
+  await page.getByLabel(/^Descripción de la necesidad/).fill('Apoyo para una necesidad de prueba.')
+  await a.paso('necesidad', { visibles: [boton(page, 'Continuar')] })
+  await boton(page, 'Continuar').click()
   await page.getByLabel(/^Cantidad/).fill('3')
-  await a.paso('formulario', { visibles: [boton(page, 'Registrar necesidad').last()] })
+  await page.getByLabel(/^Unidad de medida/).fill('unidades')
+  await a.paso('detalle', { visibles: [boton(page, 'Continuar')] })
+  await boton(page, 'Continuar').click()
+  await a.paso('confirmacion', { visibles: [boton(page, 'Registrar necesidad').last()] })
   a.verificar()
 })
 
@@ -346,7 +358,7 @@ test('Alertas: casos prioritarios, alertas, notificaciones y detalle', async ({ 
   await page.getByRole('button', { name: 'Notificaciones', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Notificaciones de alertas' })).toBeVisible()
   await a.paso('notificaciones')
-  await page.getByRole('button', { name: /^Ver alerta$/ }).first().click()
+  await page.getByRole('region', { name: 'Notificaciones de alertas' }).getByRole('list').getByRole('button').first().click()
   await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
   await a.paso('detalle')
   a.verificar()

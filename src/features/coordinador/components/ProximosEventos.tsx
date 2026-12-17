@@ -1,3 +1,6 @@
+import { localeActual } from '@/i18n/preferencias'
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * ProximosEventos.tsx — Próximos eventos del coordinador: visitas programadas y tareas de la agenda de hoy y de los
  * próximos días, agrupados por día. Las visitas de personas externas indican el visitante y quién las autorizó.
@@ -6,7 +9,7 @@
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Camera, CalendarCheck, ListChecks, Repeat } from 'lucide-react'
+import { Camera, CalendarCheck, ListChecks, Repeat } from '@/components/icons'
 import { Badge } from '@/components/ui'
 import { fechaCorta, todayISO } from '@/domain/dates'
 import { ESTADO_TAREA, etiquetaDia, horaTarea } from '@/features/agenda/lib/agenda'
@@ -27,7 +30,7 @@ function titularDia(fecha: string) {
   const dia = etiquetaDia(fecha)
   if (dia === 'Hoy' || dia === 'Mañana') return dia
   const d = new Date(`${fecha}T00:00:00`)
-  const semana = d.toLocaleDateString('es-DO', { weekday: 'long' })
+  const semana = d.toLocaleDateString(localeActual(), { weekday: 'long' })
   return `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${fechaCorta(fecha)}`
 }
 
@@ -53,7 +56,7 @@ export function ProximosEventos({
     <div className="flex flex-col gap-4">
       {[...grupos.entries()].map(([fecha, lista]) => (
         <div key={fecha} className="flex flex-col gap-2">
-          <h3 className={cn('px-1 text-sm font-bold uppercase tracking-wide', fecha === todayISO() ? 'text-navy' : 'text-muted')}>{titularDia(fecha)}</h3>
+          <h3 className={cn('px-1 text-sm font-bold uppercase tracking-wide', fecha === todayISO() ? 'text-navy' : 'text-muted')}>{tr(titularDia(fecha))}</h3>
           <ul className="flex flex-col rounded-md border border-line-soft bg-surface divide-y divide-line-soft">
             {lista.map((e) => (
               <li key={`${e.tipo}-${e.id}`}>{e.tipo === 'visita' ? <FilaVisita e={e} base={base} nombres={nombres} /> : <FilaTarea e={e} base={base} nombres={nombres} />}</li>
@@ -63,17 +66,12 @@ export function ProximosEventos({
       ))}
       {ocultos > 0 && (
         <p className="px-1 text-sm text-muted">
-          {ocultos === 1 ? 'Hay 1 evento más' : `Hay ${ocultos} eventos más`} en los próximos días:{' '}
-          <Link to={`${base}/visitas?tab=proximas`} className="font-bold text-navy hover:underline">
-            ver visitas próximas
-          </Link>
+          {tr(ocultos === 1 ? 'Hay 1 evento más' : `Hay ${ocultos} eventos más`)}<Texto>{" en los próximos días:"}</Texto>{tr(' ')}
+          <Link to={`${base}/visitas?tab=proximas`} className="font-bold text-navy hover:underline"><Texto>{"ver visitas próximas"}</Texto></Link>
           {puedeVerAgenda && (
             <>
-              {' '}
-              o{' '}
-              <Link to={`${base}/agenda`} className="font-bold text-navy hover:underline">
-                la agenda de tareas
-              </Link>
+              {tr(' ')}<Texto>{"o"}</Texto>{tr(' ')}
+              <Link to={`${base}/agenda`} className="font-bold text-navy hover:underline"><Texto>{"la agenda de tareas"}</Texto></Link>
             </>
           )}
           .
@@ -89,8 +87,8 @@ const FILA = 'flex items-start gap-3 min-h-16 px-4 py-3 hover:bg-blue-100/50'
 function ColumnaHora({ hora, children }: { hora: string; children: ReactNode }) {
   return (
     <span className="flex flex-none flex-col items-start gap-1.5 w-[76px] pt-0.5">
-      <span className="text-sm font-bold leading-tight text-navy">{hora}</span>
-      {children}
+      <span className="text-sm font-bold leading-tight text-navy">{tr(hora)}</span>
+      {tr(children)}
     </span>
   )
 }
@@ -102,18 +100,18 @@ function FilaVisita({ e, base, nombres }: { e: Extract<EventoProximo, { tipo: 'v
   return (
     <Link to={`${base}/visitas/${v.id}`} className={FILA}>
       <ColumnaHora hora={horaPautada12(v.horaPautada)}>
-        <Badge tone={est.tono}>{est.label}</Badge>
+        <Badge tone={est.tono}>{tr(est.label)}</Badge>
       </ColumnaHora>
       <span className="flex flex-col flex-1 min-w-0">
         <strong className="flex items-start gap-1.5 text-base leading-snug text-ink">
-          <CalendarCheck size={16} className="flex-none mt-1 text-navy" aria-label="Visita" />
-          <span className="wrap-anywhere">{nombres.adulto(v.adultoId)}</span>
+          <CalendarCheck size={16} className="flex-none mt-1 text-navy" aria-label={tr("Visita")} />
+          <span className="wrap-anywhere">{tr(nombres.adulto(v.adultoId))}</span>
         </strong>
-        <span className="text-sm text-ink-2 wrap-anywhere">{v.razon || v.tipo}</span>
-        <span className="text-sm text-muted wrap-anywhere">{visitante ?? `Responsable: ${nombres.usuario(v.cuidadorId)}`}</span>
+        <span className="text-sm text-ink-2 wrap-anywhere">{tr(v.razon || v.tipo)}</span>
+        <span className="text-sm text-muted wrap-anywhere">{tr(visitante ?? `Responsable: ${nombres.usuario(v.cuidadorId)}`)}</span>
         {v.pendienteSync && (
           <span className="mt-1">
-            <Badge tone="warning">Pendiente de sincronización</Badge>
+            <Badge tone="warning"><Texto>{"Pendiente de sincronización"}</Texto></Badge>
           </span>
         )}
       </span>
@@ -127,20 +125,20 @@ function FilaTarea({ e, base, nombres }: { e: Extract<EventoProximo, { tipo: 'ta
   return (
     <Link to={`${base}/agenda/${t.id}`} className={FILA}>
       <ColumnaHora hora={horaTarea(t.horaProgramada)}>
-        <Badge tone={est.tono}>{est.label}</Badge>
+        <Badge tone={est.tono}>{tr(est.label)}</Badge>
       </ColumnaHora>
       <span className="flex flex-col flex-1 min-w-0">
         <strong className="flex items-start gap-1.5 text-base leading-snug text-ink">
-          <ListChecks size={16} className="flex-none mt-1 text-success-700" aria-label="Tarea de agenda" />
-          <span className="wrap-anywhere">{t.titulo}</span>
+          <ListChecks size={16} className="flex-none mt-1 text-success-700" aria-label={tr("Tarea de agenda")} />
+          <span className="wrap-anywhere">{tr(t.titulo)}</span>
         </strong>
         <span className="text-sm text-muted wrap-anywhere">
-          {nombres.adulto(t.adultoId)} · {nombres.cuidador(t.cuidadorId)}
+          {tr(nombres.adulto(t.adultoId))} · {tr(nombres.cuidador(t.cuidadorId))}
         </span>
         {(t.requiereEvidencia || t.repetitiva) && (
           <span className="mt-0.5 flex gap-2 text-navy">
-            {t.requiereEvidencia && <Camera size={16} aria-label="Requiere evidencia" />}
-            {t.repetitiva && <Repeat size={16} aria-label="Repetitiva" />}
+            {t.requiereEvidencia && <Camera size={16} aria-label={tr("Requiere evidencia")} />}
+            {t.repetitiva && <Repeat size={16} aria-label={tr("Repetitiva")} />}
           </span>
         )}
       </span>

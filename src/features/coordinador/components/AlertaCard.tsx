@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * AlertaCard.tsx — Tarjeta de alerta del panel del coordinador: borde y etiqueta por urgencia, adulto,
  * descripción, categoría y estado (pendiente o en atención). Enlaza al detalle de la alerta (CU-09 · CU-10).
@@ -30,26 +32,26 @@ export function AlertaCard({ alerta, adulto, to }: { alerta: Alerta; adulto: Adu
       <div className="flex items-start gap-3">
         <Avatar nombre={nombreCompleto(adulto)} src={adulto.foto} size={44} />
         <div className="flex flex-col flex-1 min-w-0 pt-0.5">
-          <strong className="text-base font-bold text-ink truncate">{nombreCorto(adulto)}</strong>
-          <span className="text-sm text-muted truncate">{alerta.titulo}</span>
+          <strong className="text-base font-bold text-ink truncate">{tr(nombreCorto(adulto))}</strong>
+          <span className="text-sm text-muted truncate">{tr(alerta.titulo)}</span>
         </div>
         <time className="flex-none text-xs font-medium text-muted" dateTime={alerta.creadaEn}>
-          {haceTiempo(alerta.creadaEn)}
+          {tr(haceTiempo(alerta.creadaEn))}
         </time>
       </div>
       <p className="text-base leading-normal text-ink-2 line-clamp-3">{alerta.descripcion}</p>
       <div className="flex flex-wrap gap-2">
         <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-pill text-[11px] font-bold tracking-[0.04em] uppercase', e.sev)}>
-          <span className="sr-only">Urgencia </span>
-          {e.label}
+          <span className="sr-only"><Texto>{"Urgencia "}</Texto></span>
+          {tr(e.label)}
         </span>
         <span className={cn('inline-flex items-center px-2.5 py-0.5 rounded-pill text-[11px] font-bold tracking-[0.04em] uppercase', e.cat)}>
-          {alerta.categoria}
+          {tr(alerta.categoria)}
         </span>
         {alerta.estado !== 'atendida' && (
           <Badge tone={alerta.estado === 'en_atencion' ? 'info' : 'neutral'} className="self-center">
-            <span className="sr-only">Estado: </span>
-            {alerta.estado === 'en_atencion' ? 'En atención' : 'Pendiente'}
+            <span className="sr-only"><Texto>{"Estado: "}</Texto></span>
+            {tr(alerta.estado === 'en_atencion' ? 'En atención' : 'Pendiente')}
           </Badge>
         )}
       </div>

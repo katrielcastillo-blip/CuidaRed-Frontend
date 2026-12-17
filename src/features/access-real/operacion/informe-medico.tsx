@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * informe-medico.tsx — Informe médico por adulto mayor en el expediente conectado (fase 7, permiso `informe:exportar`:
  * Coordinador y Cuidador con alcance; el Administrador no). Pantalla completa (Figma 22): qué incluye el informe, aviso de
@@ -37,12 +39,12 @@ function Nota({ tono, children, ...rest }: { tono: 'advertencia' | 'info' | 'neu
     : tono === 'info' ? 'border-navy bg-blue-100 font-semibold text-navy' : 'border-transparent bg-surface-2 text-ink-2'
   return <div role="note" className={`flex items-start gap-3 rounded-md border p-3 text-ayuda ${estilo}`} {...rest}>
     <Icono nombre={tono === 'advertencia' ? 'warning' : 'info'} tamano={20} className="mt-px flex-none" />
-    <div className="min-w-0 flex-1 wrap-anywhere">{children}</div>
+    <div className="min-w-0 flex-1 wrap-anywhere">{tr(children)}</div>
   </div>
 }
 
 function Omitida({ seccion }: { seccion: SeccionInforme }) {
-  return <Nota tono="neutra">{MOTIVO_OMISION[seccion]}</Nota>
+  return <Nota tono="neutra">{tr(MOTIVO_OMISION[seccion])}</Nota>
 }
 
 const TARJETA = 'grid grid-cols-1 gap-1 rounded-xl border border-surface-2 bg-surface p-3'
@@ -52,91 +54,89 @@ function Vista({ informe }: { informe: InformeMedicoApi }) {
   const { identificacion: id, riesgo, indicaciones, visitas } = informe
   const omitidas = informe.secciones_omitidas
   return <div className="grid grid-cols-1 gap-5">
-    <p className="text-ayuda text-ink-2 wrap-anywhere">
-      Generado el <time dateTime={informe.generado_en}>{fechaHora(informe.generado_en)}</time> por {nombre(informe.generado_por)} ({ROL_TEXTO[informe.generado_por.rol as RolCuenta] ?? informe.generado_por.rol}) · {informe.cuenta.nombre}.
-      {' '}Constancia: <span className="break-all">{informe.informe_id}</span>
+    <p className="text-ayuda text-ink-2 wrap-anywhere"><Texto>{"Generado el "}</Texto><time dateTime={informe.generado_en}>{tr(fechaHora(informe.generado_en))}</time><Texto>{" por "}</Texto>{nombre(informe.generado_por)} ({tr(ROL_TEXTO[informe.generado_por.rol as RolCuenta] ?? informe.generado_por.rol)}) · {informe.cuenta.nombre}.
+      {tr(' ')}<Texto>{"Constancia: "}</Texto><span className="break-all">{tr(informe.informe_id)}</span>
     </p>
     {omitidas.length > 0 && <Nota tono="advertencia" data-testid="secciones-omitidas">
-      <b>Secciones omitidas según tus permisos:</b> {resumenOmitidas(omitidas)}.
+      <b><Texto>{"Secciones omitidas según tus permisos:"}</Texto></b> {tr(resumenOmitidas(omitidas))}.
     </Nota>}
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="informe-identificacion">
-      <h4 id="informe-identificacion" className={TITULO_SECCION}>1. Datos de identificación</h4>
+      <h4 id="informe-identificacion" className={TITULO_SECCION}><Texto>{"1. Datos de identificación"}</Texto></h4>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Datum label="Nombre completo" value={nombre(id)} />
-        <Datum label="Cédula" value={id.cedula ?? '—'} />
-        <Datum label="Fecha de nacimiento" value={id.fecha_nacimiento ? `${fechaCorta(id.fecha_nacimiento)}${id.edad !== null ? ` (${id.edad} años)` : ''}` : '—'} />
-        <Datum label="Sexo" value={id.sexo ? (SEXO[id.sexo] ?? id.sexo) : '—'} />
-        <Datum label="Municipio" value={[id.municipio?.nombre, id.provincia?.nombre].filter(Boolean).join(', ') || '—'} />
-        <Datum label="Estado del expediente" value={ESTADO_EXPEDIENTE[id.estado]} />
+        <Datum label={tr("Nombre completo")} value={nombre(id)} />
+        <Datum label={tr("Cédula")} value={id.cedula ?? '—'} />
+        <Datum label={tr("Fecha de nacimiento")} value={id.fecha_nacimiento ? `${fechaCorta(id.fecha_nacimiento)}${id.edad !== null ? ` (${id.edad} años)` : ''}` : '—'} />
+        <Datum label={tr("Sexo")} value={id.sexo ? (SEXO[id.sexo] ?? id.sexo) : '—'} />
+        <Datum label={tr("Municipio")} value={[id.municipio?.nombre, id.provincia?.nombre].filter(Boolean).join(', ') || '—'} />
+        <Datum label={tr("Estado del expediente")} value={ESTADO_EXPEDIENTE[id.estado]} />
       </div>
     </section>
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="informe-indicaciones">
-      <h4 id="informe-indicaciones" className={TITULO_SECCION}>2. Indicaciones médicas vigentes</h4>
+      <h4 id="informe-indicaciones" className={TITULO_SECCION}><Texto>{"2. Indicaciones médicas vigentes"}</Texto></h4>
       {!indicaciones ? <Omitida seccion="indicaciones" /> : <>
-        {indicaciones.vigentes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere">Sin indicaciones vigentes registradas.</p>
+        {indicaciones.vigentes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere"><Texto>{"Sin indicaciones vigentes registradas."}</Texto></p>
           : <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{indicaciones.vigentes.map((i) => <li key={i.indicacion_medica_id}>
             <div className={TARJETA}>
-              <p className="font-semibold wrap-anywhere">{i.titulo} <span className="text-ayuda font-normal text-muted">· {i.tipo.nombre}</span></p>
+              <p className="font-semibold wrap-anywhere">{tr(i.titulo)} <span className="text-ayuda font-normal text-muted">· {i.tipo.nombre}</span></p>
               {i.descripcion && <p className="whitespace-pre-line text-ayuda text-ink-2 wrap-anywhere">{i.descripcion}</p>}
               <p className="text-ayuda text-muted wrap-anywhere">{[i.frecuencia_horario, vigenciaIndicacion(i.fecha_inicio, i.fecha_fin), i.registrada_por ? `Registrada por ${nombre(i.registrada_por)}` : null].filter(Boolean).join(' · ')}</p>
             </div>
           </li>)}</ul>}
-        <p className="text-ayuda text-muted wrap-anywhere">{indicaciones.no_vigentes > 0 ? `No se incluyen ${indicaciones.no_vigentes} ${indicaciones.no_vigentes === 1 ? 'indicación' : 'indicaciones'} fuera de vigencia. ` : ''}Solo se transcribe lo indicado por personal de salud.</p>
+        <p className="text-ayuda text-muted wrap-anywhere">{tr(indicaciones.no_vigentes > 0 ? `No se incluyen ${indicaciones.no_vigentes} ${indicaciones.no_vigentes === 1 ? 'indicación' : 'indicaciones'} fuera de vigencia. ` : '')}<Texto>{"Solo se transcribe lo indicado por personal de salud."}</Texto></p>
       </>}
     </section>
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="informe-riesgo">
-      <h4 id="informe-riesgo" className={TITULO_SECCION}>3. Riesgo vigente e historial</h4>
+      <h4 id="informe-riesgo" className={TITULO_SECCION}><Texto>{"3. Riesgo vigente e historial"}</Texto></h4>
       {!riesgo ? <Omitida seccion="riesgo" /> : <>
-        <div className="flex flex-wrap items-center gap-2"><span className="text-ayuda text-ink-2">Nivel vigente:</span>
-          {riesgo.nivel_vigente ? <RiesgoBadge riesgo={riesgo.nivel_vigente} /> : <Badge>{textoRiesgo(null)}</Badge>}</div>
-        {riesgo.vigentes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere">Sin factores de riesgo vigentes.</p>
+        <div className="flex flex-wrap items-center gap-2"><span className="text-ayuda text-ink-2"><Texto>{"Nivel vigente:"}</Texto></span>
+          {riesgo.nivel_vigente ? <RiesgoBadge riesgo={riesgo.nivel_vigente} /> : <Badge>{tr(textoRiesgo(null))}</Badge>}</div>
+        {riesgo.vigentes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere"><Texto>{"Sin factores de riesgo vigentes."}</Texto></p>
           : <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{riesgo.vigentes.map((r) => <li key={r.envejeciente_riesgo_id}>
             <div className={TARJETA}>
               <p className="font-semibold wrap-anywhere">{r.factor.nombre} · {r.nivel.nombre}</p>
               {(r.motivo || r.observacion) && <p className="text-ayuda text-ink-2 wrap-anywhere">{[r.motivo, r.observacion ? `Observación: ${r.observacion}` : null].filter(Boolean).join('. ')}</p>}
-              <p className="text-ayuda text-muted wrap-anywhere">{fechaCorta(r.fecha)}</p>
+              <p className="text-ayuda text-muted wrap-anywhere">{tr(fechaCorta(r.fecha))}</p>
             </div>
           </li>)}</ul>}
         {riesgo.historial.length > 0 && <div className="grid grid-cols-1 gap-2">
-          <h5 className="text-cuerpo font-semibold">Historial de riesgos</h5>
-          <div className="overflow-x-auto rounded-md border border-line-soft" tabIndex={0} role="region" aria-label="Historial de riesgos: desplázate horizontalmente si no ves todas las columnas">
+          <h5 className="text-cuerpo font-semibold"><Texto>{"Historial de riesgos"}</Texto></h5>
+          <div className="overflow-x-auto rounded-md border border-line-soft" tabIndex={0} role="region" aria-label={tr("Historial de riesgos: desplázate horizontalmente si no ves todas las columnas")}>
             <table className="w-full text-ayuda">
               <thead className="bg-surface-2 text-left text-etiqueta uppercase text-ink-2"><tr>
-                {['Fecha', 'Factor', 'Nivel', 'Estado', 'Motivo'].map((c) => <th key={c} scope="col" className="whitespace-nowrap px-3 py-2">{c}</th>)}
+                {['Fecha', 'Factor', 'Nivel', 'Estado', 'Motivo'].map((c) => <th key={c} scope="col" className="whitespace-nowrap px-3 py-2">{tr(c)}</th>)}
               </tr></thead>
               <tbody>{riesgo.historial.map((r) => <tr key={r.envejeciente_riesgo_id} className="border-t border-line-soft">
-                <td className="whitespace-nowrap px-3 py-2">{fechaCorta(r.fecha)}</td><td className="px-3 py-2">{r.factor.nombre}</td>
-                <td className="px-3 py-2">{r.nivel.nombre}</td><td className="px-3 py-2 capitalize">{r.estado}</td><td className="min-w-40 px-3 py-2">{r.motivo ?? '—'}</td>
+                <td className="whitespace-nowrap px-3 py-2">{tr(fechaCorta(r.fecha))}</td><td className="px-3 py-2">{r.factor.nombre}</td>
+                <td className="px-3 py-2">{r.nivel.nombre}</td><td className="px-3 py-2 capitalize">{tr(r.estado)}</td><td className="min-w-40 px-3 py-2">{tr(r.motivo ?? '—')}</td>
               </tr>)}</tbody>
             </table>
           </div>
-          {riesgo.historial_total > riesgo.historial.length && <p className="text-ayuda text-muted wrap-anywhere">Se muestran los {riesgo.historial.length} registros más recientes de {riesgo.historial_total}.</p>}
+          {riesgo.historial_total > riesgo.historial.length && <p className="text-ayuda text-muted wrap-anywhere"><Texto>{"Se muestran los "}</Texto>{tr(riesgo.historial.length)}<Texto>{" registros más recientes de "}</Texto>{tr(riesgo.historial_total)}.</p>}
         </div>}
       </>}
     </section>
 
     <section className="grid grid-cols-1 gap-3" aria-labelledby="informe-visitas">
-      <h4 id="informe-visitas" className={TITULO_SECCION}>4. Visitas recientes</h4>
+      <h4 id="informe-visitas" className={TITULO_SECCION}><Texto>{"4. Visitas recientes"}</Texto></h4>
       {!visitas ? <Omitida seccion="visitas" /> : <>
-        {visitas.recientes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere">Aún no hay visitas realizadas. Atención inicial pendiente.</p>
+        {visitas.recientes.length === 0 ? <p className="text-ayuda text-ink-2 wrap-anywhere"><Texto>{"Aún no hay visitas realizadas. Atención inicial pendiente."}</Texto></p>
           : <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">{visitas.recientes.map((v) => <li key={v.visita_id}>
             <div className={TARJETA}>
-              <p className="font-semibold wrap-anywhere">{fechaCorta(v.fecha)}{v.hora_inicio ? ` · ${v.hora_inicio}${v.hora_fin ? ` – ${v.hora_fin}` : ''}` : ''}
-                <span className="text-ayuda font-normal text-muted"> · {v.estado_general ? (ESTADO_GENERAL[v.estado_general] ?? v.estado_general) : SIN_PERMISO}</span></p>
+              <p className="font-semibold wrap-anywhere">{tr(fechaCorta(v.fecha))}{tr(v.hora_inicio ? ` · ${v.hora_inicio}${v.hora_fin ? ` – ${v.hora_fin}` : ''}` : '')}
+                <span className="text-ayuda font-normal text-muted"> · {tr(v.estado_general ? (ESTADO_GENERAL[v.estado_general] ?? v.estado_general) : SIN_PERMISO)}</span></p>
               <p className="text-ayuda text-ink-2 wrap-anywhere">{v.observacion ?? (v.estado_general === null ? SIN_PERMISO : 'Sin observaciones')}</p>
-              <p className="text-ayuda text-muted wrap-anywhere">{v.responsables.length > 0 ? `Responsables: ${v.responsables.map(nombre).join(', ')}` : 'Sin responsables registrados'}</p>
+              <p className="text-ayuda text-muted wrap-anywhere">{tr(v.responsables.length > 0 ? `Responsables: ${v.responsables.map(nombre).join(', ')}` : 'Sin responsables registrados')}</p>
             </div>
           </li>)}</ul>}
-        <p className="text-ayuda text-muted wrap-anywhere">Última visita realizada: {visitas.ultima_fecha ? fechaCorta(visitas.ultima_fecha) : '—'} · {visitas.realizadas_total} {visitas.realizadas_total === 1 ? 'visita realizada' : 'visitas realizadas'} en total.</p>
+        <p className="text-ayuda text-muted wrap-anywhere"><Texto>{"Última visita realizada: "}</Texto>{tr(visitas.ultima_fecha ? fechaCorta(visitas.ultima_fecha) : '—')} · {tr(visitas.realizadas_total)} {tr(visitas.realizadas_total === 1 ? 'visita realizada' : 'visitas realizadas')}<Texto>{" en total."}</Texto></p>
       </>}
     </section>
 
     <Nota tono="info">
-      {informe.aviso} Este informe resume información registrada por la red de cuidado comunitario y debe ser interpretado por personal de salud. Contiene datos sensibles: compártelo solo con quien corresponda.
-    </Nota>
+      {tr(informe.aviso)}<Texto>{" Este informe resume información registrada por la red de cuidado comunitario y debe ser interpretado por personal de salud. Contiene datos sensibles: compártelo solo con quien corresponda."}</Texto></Nota>
   </div>
 }
 
@@ -180,32 +180,32 @@ export function InformeMedico({ base, token, cuenta, adultoId, nombreAdulto, vol
     }
   }
 
-  return <section className="grid grid-cols-1 gap-5" aria-label="Informe médico">
+  return <section className="grid grid-cols-1 gap-5" aria-label={tr("Informe médico")}>
     <div className="grid max-w-form grid-cols-1 gap-5">
-      <p className="text-seccion text-ink wrap-anywhere">{nombreAdulto}</p>
-      <p className="-mt-2 text-cuerpo text-muted">Un resumen en PDF para llevar a una consulta médica. Incluye solo lo necesario.</p>
+      <p className="text-seccion text-ink wrap-anywhere">{tr(nombreAdulto)}</p>
+      <p className="-mt-2 text-cuerpo text-muted"><Texto>{"Un resumen en PDF para llevar a una consulta médica. Incluye solo lo necesario."}</Texto></p>
       <Panel className="py-1">
         {CONTENIDO.map((parte, indice) => <div key={parte.titulo} className="flex min-h-16 items-center gap-3 py-3">
-          <span aria-hidden className="grid size-8 flex-none place-items-center rounded-full bg-blue-100 text-ayuda font-semibold text-blue-principal">{indice + 1}</span>
+          <span aria-hidden className="grid size-8 flex-none place-items-center rounded-full bg-blue-100 text-ayuda font-semibold text-blue-principal">{tr(indice + 1)}</span>
           <span className="flex min-w-0 flex-1 flex-col">
-            <span className="text-cuerpo font-bold text-ink wrap-anywhere">{parte.titulo}</span>
-            <span className="text-ayuda text-muted wrap-anywhere">{parte.detalle}</span>
+            <span className="text-cuerpo font-bold text-ink wrap-anywhere">{tr(parte.titulo)}</span>
+            <span className="text-ayuda text-muted wrap-anywhere">{tr(parte.detalle)}</span>
           </span>
           <Icono nombre="check_circle" tamano={24} className="flex-none text-teal" />
         </div>)}
       </Panel>
-      <Nota tono="advertencia">Contiene datos de salud. Compártelo solo con el personal médico o la familia autorizada.</Nota>
+      <Nota tono="advertencia"><Texto>{"Contiene datos de salud. Compártelo solo con el personal médico o la familia autorizada."}</Texto></Nota>
       <div className="flex flex-col gap-3">
-        {informe && <Button icon={<Icono nombre="picture_as_pdf" tamano={20} />} fullWidth onClick={descargar} loading={descargando}>Descargar informe en PDF</Button>}
+        {informe && <Button icon={<Icono nombre="picture_as_pdf" tamano={20} />} fullWidth onClick={descargar} loading={descargando}><Texto>{"Descargar informe en PDF"}</Texto></Button>}
         <Button variant={informe ? 'outline' : 'primary'} fullWidth icon={<Icono nombre="receipt_long" tamano={20} />} onClick={generar} loading={cargando} disabled={!enLinea}
-          aria-describedby={enLinea ? undefined : 'informe-sin-conexion'}>{informe ? 'Generar de nuevo' : 'Generar informe médico'}</Button>
-        {informe && <Button variant="ghost" onClick={() => { setInforme(undefined); setError(undefined) }}>Cerrar informe</Button>}
+          aria-describedby={enLinea ? undefined : 'informe-sin-conexion'}>{tr(informe ? 'Generar de nuevo' : 'Generar informe médico')}</Button>
+        {informe && <Button variant="ghost" onClick={() => { setInforme(undefined); setError(undefined) }}><Texto>{"Cerrar informe"}</Texto></Button>}
       </div>
-      {!enLinea && <p id="informe-sin-conexion" className="text-ayuda text-muted">Sin conexión: el informe necesita Internet para quedar registrado en la auditoría.</p>}
-      {error && <Aviso tipo="error">{error}</Aviso>}
+      {!enLinea && <p id="informe-sin-conexion" className="text-ayuda text-muted"><Texto>{"Sin conexión: el informe necesita Internet para quedar registrado en la auditoría."}</Texto></p>}
+      {error && <Aviso tipo="error">{tr(error)}</Aviso>}
     </div>
-    {informe && <div role="group" aria-label="Informe médico generado" className="grid grid-cols-1 gap-4 rounded-2xl border border-surface-2 bg-surface p-4 sm:p-5">
-      <h3 className="text-seccion text-ink wrap-anywhere">Informe médico de {nombre(informe.identificacion)}</h3>
+    {informe && <div role="group" aria-label={tr("Informe médico generado")} className="grid grid-cols-1 gap-4 rounded-2xl border border-surface-2 bg-surface p-4 sm:p-5">
+      <h3 className="text-seccion text-ink wrap-anywhere"><Texto>{"Informe médico de "}</Texto>{nombre(informe.identificacion)}</h3>
       <Vista informe={informe} />
     </div>}
   </section>

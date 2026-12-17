@@ -205,6 +205,11 @@ export async function montar(page: Page, opciones: OpcionesMontaje = {}) {
     const metodo = req.request().method()
     if (metodo !== 'GET') return req.fulfill({ json: { data: {} } })
     if (sub === '/contexto') return ok(cuenta)
+    if (sub === '/cuidados/pendientes') return ok({ total: 0, alertas_activas: 0, alertas_sin_leer: 0, necesidades_pendientes: 0, tareas_pendientes: 0, administraciones_pendientes: 0 })
+    if (sub === '/cuidados/agenda') return lista([])
+    if (sub === '/cuidados/tipos-necesidad') return ok([{ tipo_necesidad_id: 1, nombre: 'Equipos médicos, ayudas técnicas y movilidad', codigo: 'equipos', medicamento: false }, { tipo_necesidad_id: 2, nombre: 'Alimentación', codigo: 'alimentacion', medicamento: false }])
+    if (sub.startsWith('/cuidados/responsables/')) return ok([{ usuario_id: uuid(902), nombre: 'Rosa Amelia Rodríguez-Altagracia de los Santos' }])
+    if (/^\/cuidados\/(necesidad|alerta|ocurrencia)\/[^/]+\/adjuntos$/.test(sub)) return ok([])
     // Adultos
     if (sub === '/envejecientes') return lista(ADULTOS)
     if (sub === '/consentimientos-retirados') return lista(Array.from({ length: 6 }, (_, i) => ({ envejeciente_id: adultoId(i), nombre: completo(i), fecha: '2026-11-10T10:00:00Z', motivo: TEXTO_LARGO, actor: 'Laura Mejía de la Cruz y Altagracia' })))
