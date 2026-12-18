@@ -43,6 +43,7 @@ export interface DatosInvitacion {
   nombres: string
   apellidos: string
   rol: RolCuenta
+  adultos_ids?: string[]
 }
 
 export interface FiltroMiembros {

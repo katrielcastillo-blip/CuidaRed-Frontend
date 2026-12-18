@@ -46,20 +46,29 @@ export async function protegerPassword(password: string): Promise<{ passwordHash
 }
 
 /* ───────────── Política de contraseñas robustas ───────────── */
+/*
+ * Una sola regla para la lista en vivo y para la validación al enviar (acceso conectado y simulador). Copia la política
+ * de Supabase Auth «letras minúsculas, mayúsculas, dígitos y símbolos», que solo cuenta caracteres ASCII: la Ñ y las
+ * vocales con tilde se pueden usar, pero no cumplen el requisito de mayúscula o minúscula ni el de símbolo. Los
+ * símbolos válidos son los de Supabase: la puntuación ASCII salvo la barra invertida.
+ */
+const SIMBOLO_SUPABASE = /[!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~]/
 export const REGLAS_PASSWORD = [
   { id: 'largo', texto: 'Al menos 8 caracteres', ok: (p: string) => p.length >= 8 },
-  { id: 'mayus', texto: 'Una letra mayúscula', ok: (p: string) => /[A-ZÁÉÍÓÚÑ]/.test(p) },
-  { id: 'minus', texto: 'Una letra minúscula', ok: (p: string) => /[a-záéíóúñ]/.test(p) },
-  { id: 'numero', texto: 'Un número', ok: (p: string) => /\d/.test(p) },
+  { id: 'mayus', texto: 'Una letra mayúscula (A-Z)', ok: (p: string) => /[A-Z]/.test(p) },
+  { id: 'minus', texto: 'Una letra minúscula (a-z)', ok: (p: string) => /[a-z]/.test(p) },
+  { id: 'numero', texto: 'Un número', ok: (p: string) => /[0-9]/.test(p) },
   // Feedback de PM (LOGIN SCREEN) y política del acceso conectado: también un carácter especial.
-  { id: 'simbolo', texto: 'Un carácter especial (por ejemplo ! @ # $)', ok: (p: string) => /[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9\s]/.test(p) },
+  { id: 'simbolo', texto: 'Un carácter especial (por ejemplo ! @ # $)', ok: (p: string) => SIMBOLO_SUPABASE.test(p) },
 ] as const
+
+/** true si la contraseña cumple todas las reglas de `REGLAS_PASSWORD`. */
+export const cumplePoliticaPassword = (p: string) => REGLAS_PASSWORD.every((regla) => regla.ok(p))
 
 /** Devuelve el mensaje de error de la política, o undefined si la contraseña es válida. */
 export function validarPassword(p: string): string | undefined {
   if (!p) return 'Ingresa una contraseña.'
-  const falla = REGLAS_PASSWORD.find((r) => !r.ok(p))
-  return falla ? `La contraseña debe tener: ${REGLAS_PASSWORD.map((r) => r.texto.toLowerCase()).join(', ')}.` : undefined
+  return cumplePoliticaPassword(p) ? undefined : `La contraseña debe tener: ${REGLAS_PASSWORD.map((r) => r.texto.charAt(0).toLowerCase() + r.texto.slice(1)).join(', ')}.`
 }
 
 /* ───────────── Bloqueo por intentos fallidos ───────────── */

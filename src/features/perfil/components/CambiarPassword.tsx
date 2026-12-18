@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * CambiarPassword.tsx — Panel "Cambiar contraseña": verifica la actual, aplica la política de contraseñas robustas
  * con la lista de requisitos marcándose en vivo y confirma el éxito.
@@ -68,17 +70,17 @@ function Formulario({ user, onListo, onCargando }: { user: Usuario; onListo: () 
 
   return (
     <form id={FORM_ID} onSubmit={enviar} noValidate className="flex flex-col gap-4" aria-busy={f.enviando || undefined}>
-      {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para cambiar tu contraseña. Lo que escribas se conserva en este panel.</Aviso>}
+      {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para cambiar tu contraseña. Lo que escribas se conserva en este panel."}</Texto></Aviso>}
       <PasswordField
-        label="Contraseña actual"
+        label={tr("Contraseña actual")}
         autoComplete="current-password"
         help="La pedimos para confirmar que eres tú quien hace el cambio."
         {...f.campo('actual')}
       />
-      <PasswordField label="Nueva contraseña" autoComplete="new-password" {...f.campo('nueva')} />
-      <PasswordField label="Confirmar nueva contraseña" autoComplete="new-password" {...f.campo('confirmar')} />
+      <PasswordField label={tr("Nueva contraseña")} autoComplete="new-password" {...f.campo('nueva')} />
+      <PasswordField label={tr("Confirmar nueva contraseña")} autoComplete="new-password" {...f.campo('confirmar')} />
       <RequisitosPassword password={f.valores.nueva} confirmar={f.valores.confirmar} />
-      {general && <Aviso tono="error">{general}</Aviso>}
+      {general && <Aviso tono="error">{tr(general)}</Aviso>}
     </form>
   )
 }
@@ -91,15 +93,11 @@ export function CambiarPassword({ open, onClose, user }: { open: boolean; onClos
     <Sheet
       open={open}
       onClose={onClose}
-      title="Cambiar contraseña"
+      title={tr("Cambiar contraseña")}
       footer={
         <>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button type="submit" size="sm" form={FORM_ID} loading={cargando} disabled={!enLinea}>
-            Guardar
-          </Button>
+          <Button variant="outline" size="sm" onClick={onClose}><Texto>{"Cancelar"}</Texto></Button>
+          <Button type="submit" size="sm" form={FORM_ID} loading={cargando} disabled={!enLinea}><Texto>{"Guardar"}</Texto></Button>
         </>
       }
     >

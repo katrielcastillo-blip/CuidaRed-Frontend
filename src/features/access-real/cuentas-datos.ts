@@ -44,7 +44,19 @@ export const puedeGestionarMiembros = (cuenta: CuentaMe | undefined) =>
 /**
  * Quién recibe avisos internos de alertas. Espejo de `trg_alerta_avisar` (fase 6b, migración CUIDARED-009): solo las
  * personas con membresía vigente de Coordinador (cuenta Familia u Organización) o de Administrador (solo Organización)
- * con alcance sobre el adulto. El Cuidador consulta y resuelve alertas, pero no recibe avisos.
+ * con alcance sobre el adulto. CUIDARED-020 incorpora al Cuidador asignado al adulto.
  */
 export const recibeAvisosDeAlertas = (cuenta: Pick<CuentaMe, 'rol' | 'tipo'>) =>
-  cuenta.rol === 'coordinador' || (cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador')
+  cuenta.rol === 'cuidador' || cuenta.rol === 'coordinador' || (cuenta.tipo === 'organizacion' && cuenta.rol === 'administrador')
+
+/** Administrador y Coordinador con acceso operativo ven el panel de gestión en Inicio (Figma «Inicio v3»), sin bloques de cuenta. */
+export const tienePanelGestion = (cuenta: Pick<CuentaMe, 'rol' | 'acceso_operativo'>) =>
+  (cuenta.rol === 'administrador' || cuenta.rol === 'coordinador') && cuenta.acceso_operativo === true
+
+/**
+ * Los datos de la cuenta y los perfiles de cuidador salen de Inicio en el panel de gestión. Quien puede configurar la cuenta
+ * los encuentra en Configuración («Organización»); quien no (p. ej. un Coordinador de Organización) los encuentra en
+ * «Datos de cuenta», una entrada propia de «Más» y del menú lateral.
+ */
+export const datosCuentaAparte = (cuenta: Pick<CuentaMe, 'rol' | 'acceso_operativo' | 'permisos'>) =>
+  tienePanelGestion(cuenta) && !cuenta.permisos.includes('organizacion:configurar')

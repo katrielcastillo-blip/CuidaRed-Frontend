@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * RequiereFuncionalidad.tsx — Envoltorio que muestra su contenido solo si el plan de la cuenta incluye la
  * funcionalidad; si no, un aviso (por defecto <AvisoPlan>) o el `fallback` indicado (`null` la oculta).
@@ -11,6 +12,6 @@ import { AvisoPlan } from './AvisoPlan'
 
 export function RequiereFuncionalidad({ f, fallback, children }: { f: Funcionalidad; fallback?: ReactNode; children: ReactNode }) {
   const incluida = useFuncionalidad(f)
-  if (incluida) return <>{children}</>
+  if (incluida) return <>{tr(children)}</>
   return <>{fallback === undefined ? <AvisoPlan funcionalidad={f} /> : fallback}</>
 }

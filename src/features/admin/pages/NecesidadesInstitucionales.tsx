@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * NecesidadesInstitucionales.tsx — Necesidades de la organización (tabla Org_Necesidad · CR-186), no de un
  * envejeciente concreto: insumos para el centro, transporte para una jornada…
@@ -60,12 +62,12 @@ export default function NecesidadesInstitucionales() {
   const { user, org } = useSession()
   const incluida = useFuncionalidad('org_necesidad')
   return (
-    <Page title="Necesidades institucionales" back wide>
+    <Page title={tr("Necesidades institucionales")} back wide>
       {!user || !org ? null : incluida ? (
         <Contenido user={user} org={org} />
       ) : (
         <>
-          <p className="text-base text-ink-2">Registra y da seguimiento a lo que necesita la organización: insumos para el centro, transporte para una jornada y otros apoyos que no son de un adulto mayor concreto.</p>
+          <p className="text-base text-ink-2"><Texto>{"Registra y da seguimiento a lo que necesita la organización: insumos para el centro, transporte para una jornada y otros apoyos que no son de un adulto mayor concreto."}</Texto></p>
           <AvisoPlan funcionalidad="org_necesidad" />
         </>
       )}
@@ -84,8 +86,8 @@ function Contenido({ user, org }: { user: Usuario; org: Organizacion }) {
 
   return (
     <>
-      {!escribe && <Caja>Solo el Administrador y el Coordinador registran y actualizan las necesidades institucionales. Aquí puedes consultarlas.</Caja>}
-      {escribe && !enLinea && <Caja tono="offline">Sin conexión. Registrar necesidades institucionales y cambiar su estado necesita internet; podrás hacerlo cuando vuelva la conexión.</Caja>}
+      {!escribe && <Caja><Texto>{"Solo el Administrador y el Coordinador registran y actualizan las necesidades institucionales. Aquí puedes consultarlas."}</Texto></Caja>}
+      {escribe && !enLinea && <Caja tono="offline"><Texto>{"Sin conexión. Registrar necesidades institucionales y cambiar su estado necesita internet; podrás hacerlo cuando vuelva la conexión."}</Texto></Caja>}
       <div className={cn('grid gap-6', escribe && 'lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start')}>
         {escribe && <RegistrarCard user={user} org={org} />}
         <Lista necesidades={propias} escribe={escribe} onVer={setVerId} />
@@ -112,11 +114,9 @@ function RegistrarCard({ user, org }: { user: Usuario; org: Organizacion }) {
 
   return (
     <section className={TARJETA} aria-labelledby="h-registrar" data-testid="registrar-necesidad-org">
-      <h2 id="h-registrar" className="text-lg font-bold text-ink">
-        Registrar necesidad
-      </h2>
+      <h2 id="h-registrar" className="text-lg font-bold text-ink"><Texto>{"Registrar necesidad"}</Texto></h2>
       <ChoicePills
-        label="¿Para quién es la necesidad?"
+        label={tr("¿Para quién es la necesidad?")}
         value={para}
         onChange={elegir}
         options={[
@@ -127,7 +127,7 @@ function RegistrarCard({ user, org }: { user: Usuario; org: Organizacion }) {
       />
       {/* En móvil el formulario se despliega; en escritorio está siempre a la vista. */}
       <Button className="lg:hidden" variant={abierto ? 'light' : 'primary'} aria-expanded={abierto} aria-controls="form-necesidad-org" onClick={() => setAbierto((a) => !a)}>
-        {abierto ? 'Ocultar formulario' : 'Mostrar formulario'}
+        {tr(abierto ? 'Ocultar formulario' : 'Mostrar formulario')}
       </Button>
       <div id="form-necesidad-org" className={cn(abierto ? 'block' : 'hidden lg:block')}>
         <FormularioOrg key={version} user={user} org={org} onRegistrado={() => {
@@ -177,12 +177,12 @@ function FormularioOrg({ user, org, onRegistrado }: { user: Usuario; org: Organi
   })
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={registrar} noValidate aria-label="Registro de necesidad institucional">
+    <form className="flex flex-col gap-4" onSubmit={registrar} noValidate aria-label={tr("Registro de necesidad institucional")}>
       <AvisoBorrador formulario={f} />
       <SelectField
-        label="Categoría"
+        label={tr("Categoría")}
         required
-        placeholder="Selecciona una categoría"
+        placeholder={tr("Selecciona una categoría")}
         options={TIPOS_NECESIDAD.map((t) => ({ value: t.value, label: t.label }))}
         help="Medicamentos, alimentación, transporte, compañía u otros apoyos."
         {...f.campo('tipo')}
@@ -194,7 +194,7 @@ function FormularioOrg({ user, org, onRegistrado }: { user: Usuario; org: Organi
       />
       {v.tipo && delCatalogo.length > 0 && (
         <SelectField
-          label="Necesidad del catálogo"
+          label={tr("Necesidad del catálogo")}
           options={[{ value: '', label: 'Sin especificar' }, ...delCatalogo.map((n) => ({ value: n.id, label: n.nombre }))]}
           help="Opcional. Elige la necesidad concreta del catálogo; ayuda a agruparlas en los reportes."
           {...f.campo('catalogoId')}
@@ -202,29 +202,27 @@ function FormularioOrg({ user, org, onRegistrado }: { user: Usuario; org: Organi
       )}
       {/* Área de texto más baja para que el formulario sea corto en móvil (RF-06). */}
       <div className="[&_textarea]:min-h-[88px]">
-        <TextareaAbreviado label="Descripción" required rows={2} maxLength={500} placeholder="Ej.: 2 tensiómetros digitales para las visitas de campo" {...f.abreviado('descripcion')} />
+        <TextareaAbreviado label={tr("Descripción")} required rows={2} maxLength={500} placeholder={tr("Ej.: 2 tensiómetros digitales para las visitas de campo")} {...f.abreviado('descripcion')} />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Cantidad" type="number" inputMode="decimal" min={1} step="any" placeholder="Opcional" {...f.campo('cantidad')} />
-        <SelectField label="Unidad" placeholder="Unidad" options={UNIDADES} {...f.campo('unidad')} />
+        <TextField label={tr("Cantidad")} type="number" inputMode="decimal" min={1} step="any" placeholder={tr("Opcional")} {...f.campo('cantidad')} />
+        <SelectField label={tr("Unidad")} placeholder={tr("Unidad")} options={UNIDADES} {...f.campo('unidad')} />
       </div>
       <ChoicePills
-        label="Prioridad"
+        label={tr("Prioridad")}
         required
         options={PRIORIDADES.map((p) => ({ value: p.value, label: p.label }))}
         help="Alta: urgente. Media: se puede planificar. Baja: cuando haya oportunidad."
         {...f.valor('prioridad')}
       />
       <SelectField
-        label="Responsable"
+        label={tr("Responsable")}
         options={[{ value: '', label: 'Sin asignar' }, ...responsables]}
         help="Quién se encarga de conseguir el apoyo o darle seguimiento."
         {...f.campo('responsableId')}
       />
-      <Button type="submit" fullWidth loading={f.enviando} disabled={!enLinea}>
-        Registrar necesidad
-      </Button>
-      {!enLinea && <p className="-mt-2 text-sm text-muted">Necesitas conexión a internet para registrar la necesidad.</p>}
+      <Button type="submit" fullWidth loading={f.enviando} disabled={!enLinea}><Texto>{"Registrar necesidad"}</Texto></Button>
+      {!enLinea && <p className="-mt-2 text-sm text-muted"><Texto>{"Necesitas conexión a internet para registrar la necesidad."}</Texto></p>}
     </form>
   )
 }
@@ -260,34 +258,31 @@ function Lista({ necesidades, escribe, onVer }: { necesidades: NecesidadOrganiza
   return (
     <section className="flex flex-col gap-4 min-w-0" aria-labelledby="h-lista" data-testid="lista-necesidades-org">
       <div className="flex flex-col gap-0.5">
-        <h2 id="h-lista" className="section-title">
-          Necesidades de la organización
-        </h2>
+        <h2 id="h-lista" className="section-title"><Texto>{"Necesidades de la organización"}</Texto></h2>
         <span className="text-sm text-muted" aria-live="polite">
-          {visibles.length} de {necesidades.length} necesidad{necesidades.length === 1 ? '' : 'es'}
+          {tr(visibles.length)}<Texto>{" de "}</Texto>{tr(necesidades.length)}<Texto>{" necesidad"}</Texto>{tr(necesidades.length === 1 ? '' : 'es')}
         </span>
       </div>
 
       <div className="flex flex-col gap-3">
-        <div className="flex gap-2 overflow-x-auto pb-1 -mx-[var(--gutter)] px-[var(--gutter)] md:mx-0 md:px-0 md:flex-wrap" role="group" aria-label="Filtrar por estado">
-          <Chip active={estado === 'todas'} onClick={() => setEstado('todas')}>
-            Todas · {necesidades.length}
+        <div className="flex gap-2 overflow-x-auto pb-1 -mx-[var(--gutter)] px-[var(--gutter)] md:mx-0 md:px-0 md:flex-wrap" role="group" aria-label={tr("Filtrar por estado")}>
+          <Chip active={estado === 'todas'} onClick={() => setEstado('todas')}><Texto>{"Todas · "}</Texto>{tr(necesidades.length)}
           </Chip>
           {ESTADOS_ORDEN.map((e) => (
             <Chip key={e} active={estado === e} onClick={() => setEstado(e)}>
-              {ESTADO_NECESIDAD[e].label} · {cuenta[e]}
+              {tr(ESTADO_NECESIDAD[e].label)} · {tr(cuenta[e])}
             </Chip>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <SelectField
-            label="Categoría"
+            label={tr("Categoría")}
             value={tipo}
             onChange={(e) => setTipo(e.target.value as TipoNecesidad | '')}
             options={[{ value: '', label: 'Todas' }, ...TIPOS_NECESIDAD.map((t) => ({ value: t.value, label: t.label }))]}
           />
           <SelectField
-            label="Prioridad"
+            label={tr("Prioridad")}
             value={prio}
             onChange={(e) => setPrio(e.target.value as Prioridad | '')}
             options={[{ value: '', label: 'Todas' }, ...PRIORIDADES.map((p) => ({ value: p.value, label: p.label }))]}
@@ -297,13 +292,11 @@ function Lista({ necesidades, escribe, onVer }: { necesidades: NecesidadOrganiza
 
       {visibles.length === 0 ? (
         <EmptyState
-          title={necesidades.length === 0 ? 'Todavía no hay necesidades institucionales' : 'Ninguna necesidad coincide con los filtros'}
+          title={tr(necesidades.length === 0 ? 'Todavía no hay necesidades institucionales' : 'Ninguna necesidad coincide con los filtros')}
           text={necesidades.length === 0 ? (escribe ? 'Registra la primera con el formulario.' : undefined) : 'Prueba con otro estado, categoría o prioridad.'}
           action={
             hayFiltros ? (
-              <Button variant="outline" size="sm" onClick={quitarFiltros}>
-                Quitar filtros
-              </Button>
+              <Button variant="outline" size="sm" onClick={quitarFiltros}><Texto>{"Quitar filtros"}</Texto></Button>
             ) : undefined
           }
         />
@@ -330,22 +323,22 @@ function TarjetaNecesidad({ necesidad: n, responsable, escribe, onVer }: { neces
         </IconTile>
         <div className="flex-1 min-w-0 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-base text-ink">{tipo.label}</strong>
-            <Badge tone={estado.tone}>{estado.badge}</Badge>
-            <Badge tone={prio.tone}>Prioridad {prio.label}</Badge>
+            <strong className="text-base text-ink">{tr(tipo.label)}</strong>
+            <Badge tone={estado.tone}>{tr(estado.badge)}</Badge>
+            <Badge tone={prio.tone}><Texto>{"Prioridad "}</Texto>{tr(prio.label)}</Badge>
           </div>
           <p className="text-sm text-ink-2 wrap-anywhere">{n.descripcion}</p>
         </div>
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-        <Dato etiqueta="Cantidad" valor={n.cantidad ? `${n.cantidad} ${n.unidad ?? ''}`.trim() : 'No indicada'} />
-        <Dato etiqueta="Registrada" valor={fechaCorta(n.creadaEn)} />
+        <Dato etiqueta={tr("Cantidad")} valor={n.cantidad ? `${n.cantidad} ${n.unidad ?? ''}`.trim() : 'No indicada'} />
+        <Dato etiqueta={tr("Registrada")} valor={fechaCorta(n.creadaEn)} />
         <div className="col-span-2">
-          <Dato etiqueta="Responsable" valor={responsable} />
+          <Dato etiqueta={tr("Responsable")} valor={responsable} />
         </div>
       </dl>
-      <Button variant="outline" size="sm" fullWidth onClick={onVer} aria-label={`${escribe ? 'Ver y actualizar' : 'Ver detalle de'} la necesidad: ${n.descripcion}`}>
-        {escribe ? 'Ver y actualizar' : 'Ver detalle'}
+      <Button variant="outline" size="sm" fullWidth onClick={onVer} aria-label={tr(`${escribe ? 'Ver y actualizar' : 'Ver detalle de'} la necesidad: ${n.descripcion}`)}>
+        {tr(escribe ? 'Ver y actualizar' : 'Ver detalle')}
       </Button>
     </li>
   )
@@ -354,8 +347,8 @@ function TarjetaNecesidad({ necesidad: n, responsable, escribe, onVer }: { neces
 function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return (
     <div className="flex flex-col gap-0.5 min-w-0">
-      <dt className="text-xs font-bold uppercase tracking-wide text-muted">{etiqueta}</dt>
-      <dd className="font-semibold text-ink wrap-anywhere">{valor}</dd>
+      <dt className="text-xs font-bold uppercase tracking-wide text-muted">{tr(etiqueta)}</dt>
+      <dd className="font-semibold text-ink wrap-anywhere">{tr(valor)}</dd>
     </div>
   )
 }
@@ -396,46 +389,40 @@ function Detalle({ necesidad: n, user, escribe, onClose }: { necesidad: Necesida
     <Sheet
       open
       onClose={onClose}
-      title="Necesidad institucional"
+      title={tr("Necesidad institucional")}
       footer={
         <>
-          <Button variant="light" onClick={onClose}>
-            Cerrar
-          </Button>
+          <Button variant="light" onClick={onClose}><Texto>{"Cerrar"}</Texto></Button>
           {escribe && (
-            <Button onClick={guardar} disabled={!nuevo || !enLinea}>
-              Guardar
-            </Button>
+            <Button onClick={guardar} disabled={!nuevo || !enLinea}><Texto>{"Guardar"}</Texto></Button>
           )}
         </>
       }
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-2 font-bold text-navy">
-          <tipo.icon size={20} aria-hidden /> {tipo.label}
+          <tipo.icon size={20} aria-hidden /> {tr(tipo.label)}
         </span>
-        <Badge tone={estado.tone}>{estado.badge}</Badge>
-        <Badge tone={prio.tone}>Prioridad {prio.label}</Badge>
+        <Badge tone={estado.tone}>{tr(estado.badge)}</Badge>
+        <Badge tone={prio.tone}><Texto>{"Prioridad "}</Texto>{tr(prio.label)}</Badge>
       </div>
       <p className="p-3 rounded-sm bg-blue-100 text-ink wrap-anywhere">{n.descripcion}</p>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">
-        <Dato etiqueta="Cantidad" valor={n.cantidad ? `${n.cantidad} ${n.unidad ?? ''}`.trim() : 'No indicada'} />
-        <Dato etiqueta="Registrada" valor={fechaCorta(n.creadaEn)} />
-        <Dato etiqueta="Responsable" valor={n.responsableId ? nombreDe(n.responsableId) : 'Sin asignar'} />
-        <Dato etiqueta="Registrada por" valor={nombreDe(n.registradaPor)} />
+        <Dato etiqueta={tr("Cantidad")} valor={n.cantidad ? `${n.cantidad} ${n.unidad ?? ''}`.trim() : 'No indicada'} />
+        <Dato etiqueta={tr("Registrada")} valor={fechaCorta(n.creadaEn)} />
+        <Dato etiqueta={tr("Responsable")} valor={n.responsableId ? nombreDe(n.responsableId) : 'Sin asignar'} />
+        <Dato etiqueta={tr("Registrada por")} valor={nombreDe(n.registradaPor)} />
       </dl>
       {cerrada && n.satisfechaEn && (
         <div className="flex flex-col gap-1 p-3 rounded-sm border border-line-soft text-sm">
-          <strong className="text-ink">Resolución · {fechaHora(n.satisfechaEn)}</strong>
-          <span className="text-ink-2 wrap-anywhere">{n.motivoResolucion?.trim() || 'Sin motivo registrado.'}</span>
+          <strong className="text-ink"><Texto>{"Resolución · "}</Texto>{tr(fechaHora(n.satisfechaEn))}</strong>
+          <span className="text-ink-2 wrap-anywhere">{tr(n.motivoResolucion?.trim() || 'Sin motivo registrado.')}</span>
         </div>
       )}
 
       {escribe && (
         <section className="flex flex-col gap-3" aria-labelledby="h-cambiar-estado">
-          <h3 id="h-cambiar-estado" className="text-base font-bold text-ink">
-            Actualizar estado
-          </h3>
+          <h3 id="h-cambiar-estado" className="text-base font-bold text-ink"><Texto>{"Actualizar estado"}</Texto></h3>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2" role="radiogroup" aria-labelledby="h-cambiar-estado">
             {TRANSICIONES_NECESIDAD[n.estado].map((e) => {
               const on = nuevo === e
@@ -452,41 +439,39 @@ function Detalle({ necesidad: n, user, escribe, onClose }: { necesidad: Necesida
                   }}
                 >
                   <span className={cn('size-2.5 rounded-full', ESTADO_NECESIDAD[e].dot, on && 'ring-2 ring-white')} aria-hidden />
-                  {ACCION_ESTADO_NECESIDAD[e]}
+                  {tr(ACCION_ESTADO_NECESIDAD[e])}
                 </button>
               )
             })}
           </div>
           <TextareaField
-            label={exigeMotivo ? 'Motivo de la resolución' : 'Nota (opcional)'}
+            label={tr(exigeMotivo ? 'Motivo de la resolución' : 'Nota (opcional)')}
             required={exigeMotivo}
             rows={2}
             maxLength={300}
-            placeholder={exigeMotivo ? 'Ej.: se recibió el equipo donado por la junta de vecinos' : 'Ej.: se está cotizando con dos proveedores'}
+            placeholder={tr(exigeMotivo ? 'Ej.: se recibió el equipo donado por la junta de vecinos' : 'Ej.: se está cotizando con dos proveedores')}
             help={exigeMotivo ? 'Al marcarla como satisfecha o inactiva, indica cómo se resolvió o por qué se cierra. Queda en el historial.' : undefined}
             value={nota}
             onChange={(e) => {
               setNota(e.target.value)
               if (error) setError(undefined)
             }}
-            error={error}
+            error={tr(error)}
           />
-          {!enLinea && <p className="text-sm text-muted">Necesitas conexión a internet para cambiar el estado.</p>}
+          {!enLinea && <p className="text-sm text-muted"><Texto>{"Necesitas conexión a internet para cambiar el estado."}</Texto></p>}
         </section>
       )}
 
       <section className="flex flex-col gap-3" aria-labelledby="h-historial-org">
-        <h3 id="h-historial-org" className="text-base font-bold text-ink">
-          Historial de estados
-        </h3>
+        <h3 id="h-historial-org" className="text-base font-bold text-ink"><Texto>{"Historial de estados"}</Texto></h3>
         <ol className="relative m-0 p-0 list-none flex flex-col gap-4 before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-line-soft">
           {historial.map((c, i) => (
             <li key={`${c.fecha}-${i}`} className="relative flex gap-3">
               <span className={cn('relative z-10 mt-1 size-5 flex-none rounded-full border-[3px] border-bg', ESTADO_NECESIDAD[c.estado].dot)} aria-hidden />
               <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                <span className="font-semibold text-ink">{i === historial.length - 1 && c.estado === 'pendiente' ? 'Registrada como Pendiente' : `Cambió a ${ESTADO_NECESIDAD[c.estado].label}`}</span>
+                <span className="font-semibold text-ink">{tr(i === historial.length - 1 && c.estado === 'pendiente' ? 'Registrada como Pendiente' : `Cambió a ${ESTADO_NECESIDAD[c.estado].label}`)}</span>
                 <span className="text-sm text-ink-2">
-                  {nombreDe(c.usuarioId)} · {fechaHora(c.fecha)}
+                  {tr(nombreDe(c.usuarioId))} · {tr(fechaHora(c.fecha))}
                 </span>
                 {c.nota && <span className="text-sm text-ink-2 italic wrap-anywhere">«{c.nota}»</span>}
               </div>

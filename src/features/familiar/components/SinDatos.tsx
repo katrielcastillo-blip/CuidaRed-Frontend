@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * SinDatos.tsx — Qué mostrar cuando una consulta del Portal Familiar aún no tiene datos: cargando, "No
  * encontrado o sin permiso" (sin distinguir los dos casos) o fallo de carga. Con `titulo` ocupa la pantalla
@@ -14,9 +15,9 @@ export function SinDatos({ consulta, titulo }: { consulta: ConsultaPendiente; ti
   const { base } = useShell()
   if (consulta.estado === 'error' && consulta.tipo === 'no_encontrado') {
     return titulo ? (
-      <NoEncontrado titulo={titulo} />
+      <NoEncontrado titulo={tr(titulo)} />
     ) : (
-      <EmptyState title="No encontrado o sin permiso" text="No existe o no tienes autorización para consultarlo en esta cuenta." />
+      <EmptyState title={tr("No encontrado o sin permiso")} text="No existe o no tienes autorización para consultarlo en esta cuenta." />
     )
   }
   const contenido =
@@ -25,11 +26,11 @@ export function SinDatos({ consulta, titulo }: { consulta: ConsultaPendiente; ti
         <Spinner />
       </div>
     ) : (
-      <EmptyState title="No se pudo cargar la información" text={consulta.mensaje} />
+      <EmptyState title={tr("No se pudo cargar la información")} text={consulta.mensaje} />
     )
   return titulo ? (
-    <Page title={titulo} back={base}>
-      {contenido}
+    <Page title={tr(titulo)} back={base}>
+      {tr(contenido)}
     </Page>
   ) : (
     contenido

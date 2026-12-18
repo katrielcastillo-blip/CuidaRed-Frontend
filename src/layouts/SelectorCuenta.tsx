@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * SelectorCuenta.tsx — Selector de cuenta y rol activo en el encabezado (CR-177 · Reglas de Negocio V2 §Membresía).
  * Módulo: layouts.
@@ -9,7 +11,7 @@
  */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Building2, Check, ChevronDown, House } from 'lucide-react'
+import { Building2, Check, ChevronDown, House } from '@/components/icons'
 import { cambiarCuenta, nombreCompleto, ROL_LABEL, useMisCuentas, useSession } from '@/domain/auth'
 import { TIPO_CUENTA_LABEL, tipoDeCuenta } from '@/domain/planes'
 import { Badge, Sheet, useToast } from '@/components/ui'
@@ -47,9 +49,9 @@ export function SelectorCuenta({ variante = 'claro', className }: { variante?: '
 
   const textoCuenta = (
     <>
-      <span className={cn('text-sm font-semibold truncate max-w-full', variante === 'claro' ? 'text-ink' : 'text-white')}>{nombreCompleto(user)}</span>
+      <span className={cn('text-sm font-semibold truncate max-w-full', variante === 'claro' ? 'text-ink' : 'text-white')}>{tr(nombreCompleto(user))}</span>
       <span className={cn('text-[11px] truncate max-w-full', variante === 'claro' ? 'text-muted' : 'opacity-80')}>
-        {ROL_LABEL[user.rol]}
+        {tr(ROL_LABEL[user.rol])}
         {org ? ` · ${org.nombre}` : ''}
       </span>
     </>
@@ -58,7 +60,7 @@ export function SelectorCuenta({ variante = 'claro', className }: { variante?: '
   if (!varias) {
     return (
       <span className={cn('flex flex-col items-end leading-tight min-w-0', className)} data-testid="usuario-actual">
-        {textoCuenta}
+        {tr(textoCuenta)}
       </span>
     )
   }
@@ -74,14 +76,14 @@ export function SelectorCuenta({ variante = 'claro', className }: { variante?: '
           className,
         )}
         aria-haspopup="dialog"
-        aria-label={`Cuenta actual: ${org?.nombre ?? ''}, rol ${ROL_LABEL[user.rol]}. Cambiar de cuenta`}
+        aria-label={tr(`Cuenta actual: ${org?.nombre ?? ''}, rol ${ROL_LABEL[user.rol]}. Cambiar de cuenta`)}
         data-testid="usuario-actual"
       >
-        <span className="flex flex-col items-end leading-tight min-w-0">{textoCuenta}</span>
+        <span className="flex flex-col items-end leading-tight min-w-0">{tr(textoCuenta)}</span>
         <ChevronDown size={18} aria-hidden className={cn('flex-none', variante === 'claro' ? 'text-navy' : 'text-blue-100')} />
       </button>
-      <Sheet open={abierto} onClose={() => setAbierto(false)} title="Cambiar de cuenta">
-        <p className="text-sm text-muted mb-3">Perteneces a varias cuentas. Elige en cuál quieres trabajar: verás sus adultos mayores, tu rol y tus permisos en esa cuenta.</p>
+      <Sheet open={abierto} onClose={() => setAbierto(false)} title={tr("Cambiar de cuenta")}>
+        <p className="text-sm text-muted mb-3"><Texto>{"Perteneces a varias cuentas. Elige en cuál quieres trabajar: verás sus adultos mayores, tu rol y tus permisos en esa cuenta."}</Texto></p>
         <ul className="flex flex-col gap-2" data-testid="lista-cuentas">
           {cuentas.map(({ membresia, org: o, activa }) => {
             const tipo = tipoDeCuenta(o)
@@ -102,10 +104,10 @@ export function SelectorCuenta({ variante = 'claro', className }: { variante?: '
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
                     <strong className="text-ink truncate">{o?.nombre ?? 'Cuenta'}</strong>
-                    <span className="text-sm text-muted">{ROL_LABEL[membresia.rol]}</span>
+                    <span className="text-sm text-muted">{tr(ROL_LABEL[membresia.rol])}</span>
                   </span>
-                  <Badge tone={tipo === 'familia' ? 'info' : 'neutral'}>{TIPO_CUENTA_LABEL[tipo]}</Badge>
-                  {activa && <Check size={20} className="text-navy flex-none" aria-label="Cuenta actual" />}
+                  <Badge tone={tipo === 'familia' ? 'info' : 'neutral'}>{tr(TIPO_CUENTA_LABEL[tipo])}</Badge>
+                  {activa && <Check size={20} className="text-navy flex-none" aria-label={tr("Cuenta actual")} />}
                 </button>
               </li>
             )

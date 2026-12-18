@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * RegistroOrganizacion.tsx — "/registro-organizacion": incorpora una organización a CuidaRed con su primera
  * cuenta de Administrador (Req. de negocio 8.1). Pasos:
@@ -11,7 +13,7 @@
  */
 import { useMemo, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Gift } from 'lucide-react'
+import { Gift } from '@/components/icons'
 import { Button, SelectField, StepBar, TextField } from '@/components/ui'
 import { HOME_BY_ROL } from '@/domain/auth'
 import { useEnLinea } from '@/domain/conectividad'
@@ -139,29 +141,27 @@ export default function RegistroOrganizacion() {
   const nombreOrg = d.nombreOrg.trim() || 'la organización'
 
   return (
-    <AuthScreen title="Registrar organización" back={volver} homeLink>
+    <AuthScreen title={tr("Registrar organización")} back={volver} homeLink>
       <form className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={enviar} noValidate aria-busy={cargando || undefined}>
         <LogoBadge />
         <StepBar step={paso} total={TOTAL} />
-        <p className="-mt-2 text-sm font-semibold text-muted">
-          Paso {paso} de {TOTAL} · {NOMBRE_PASO[paso - 1]}
+        <p className="-mt-2 text-sm font-semibold text-muted"><Texto>{"Paso "}</Texto>{tr(paso)}<Texto>{" de "}</Texto>{tr(TOTAL)} · {tr(NOMBRE_PASO[paso - 1])}
         </p>
 
-        {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para registrar la organización.</Aviso>}
+        {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para registrar la organización."}</Texto></Aviso>}
 
         {paso === 1 && (
           <>
-            <Lead>Registra tu organización para gestionar desde un solo lugar adultos mayores, voluntarios, visitas y alertas.</Lead>
+            <Lead><Texto>{"Registra tu organización para gestionar desde un solo lugar adultos mayores, voluntarios, visitas y alertas."}</Texto></Lead>
             <Aviso tono="info" icono={<Gift size={18} />}>
-              <strong>{DIAS_PRUEBA_GRATUITA} días gratis, sin tarjeta.</strong> Empiezas con una prueba de funciones limitadas; cuando esté por terminar podrás elegir un plan.
-            </Aviso>
-            <TextField label="Nombre de la organización" autoComplete="organization" value={d.nombreOrg} error={errores.nombreOrg} onChange={(e) => set('nombreOrg', e.target.value)} />
+              <strong>{tr(DIAS_PRUEBA_GRATUITA)}<Texto>{" días gratis, sin tarjeta."}</Texto></strong><Texto>{" Empiezas con una prueba de funciones limitadas; cuando esté por terminar podrás elegir un plan."}</Texto></Aviso>
+            <TextField label={tr("Nombre de la organización")} autoComplete="organization" value={d.nombreOrg} error={tr(errores.nombreOrg)} onChange={(e) => set('nombreOrg', e.target.value)} />
             <SelectField
-              label="Categoría"
-              placeholder="Seleccionar"
+              label={tr("Categoría")}
+              placeholder={tr("Seleccionar")}
               options={categorias}
               value={d.categoriaCuentaId}
-              error={errores.categoriaCuentaId}
+              error={tr(errores.categoriaCuentaId)}
               help="Asilo, iglesia, universidad o fundación: elige la que mejor describa a tu organización."
               onChange={(e) => set('categoriaCuentaId', e.target.value)}
             />
@@ -170,8 +170,7 @@ export default function RegistroOrganizacion() {
 
         {paso === 2 && (
           <>
-            <Lead>
-              ¿Dónde y cómo contactar a <strong className="text-ink">{nombreOrg}</strong>?
+            <Lead><Texto>{"¿Dónde y cómo contactar a "}</Texto><strong className="text-ink">{tr(nombreOrg)}</strong>?
             </Lead>
             <SelectoresUbicacion
               provinciaCod={d.provinciaCod}
@@ -184,34 +183,34 @@ export default function RegistroOrganizacion() {
               onMunicipio={(cod) => set('municipioCod', cod)}
             />
             <TextField
-              label="Dirección (opcional)"
+              label={tr("Dirección (opcional)")}
               autoComplete="street-address"
               maxLength={150}
-              placeholder="Calle, número, sector"
+              placeholder={tr("Calle, número, sector")}
               value={d.direccion}
               error={errores.direccion}
               onChange={(e) => set('direccion', e.target.value)}
             />
             <div className="grid gap-5 md:grid-cols-2">
               <TextField
-                label="Teléfono institucional"
+                label={tr("Teléfono institucional")}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel-national"
                 placeholder="000 000 0000"
                 maxLength={12}
                 value={d.telefonoOrg}
-                error={errores.telefonoOrg}
+                error={tr(errores.telefonoOrg)}
                 onChange={(e) => set('telefonoOrg', formatTelefono(e.target.value))}
               />
               <TextField
-                label="Correo institucional (opcional)"
+                label={tr("Correo institucional (opcional)")}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
                 placeholder="contacto@organizacion.org"
                 value={d.correoOrg}
-                error={errores.correoOrg}
+                error={tr(errores.correoOrg)}
                 onChange={(e) => set('correoOrg', e.target.value)}
               />
             </div>
@@ -220,17 +219,14 @@ export default function RegistroOrganizacion() {
 
         {paso === 3 && (
           <>
-            <Lead>
-              Datos de la persona que administrará <strong className="text-ink">{nombreOrg}</strong>. Será la titular de la cuenta y podrá invitar a coordinadores,
-              cuidadores, voluntarios y familiares.
-            </Lead>
+            <Lead><Texto>{"Datos de la persona que administrará "}</Texto><strong className="text-ink">{tr(nombreOrg)}</strong><Texto>{". Será la titular de la cuenta y podrá invitar a coordinadores, cuidadores, voluntarios y familiares."}</Texto></Lead>
             <CamposTitular valores={admin} errores={errores} onCambio={(campo, valor) => set(campo, valor)} />
           </>
         )}
 
         {paso === 4 && (
           <>
-            <Lead>Crea la contraseña de la cuenta de administrador.</Lead>
+            <Lead><Texto>{"Crea la contraseña de la cuenta de administrador."}</Texto></Lead>
             <CamposClave
               password={password}
               confirmar={confirmar}
@@ -255,15 +251,13 @@ export default function RegistroOrganizacion() {
           </>
         )}
 
-        {general && <Aviso tono="error">{general}</Aviso>}
+        {general && <Aviso tono="error">{tr(general)}</Aviso>}
 
         <Acciones>
           <Button type="submit" variant={paso === TOTAL ? 'primary' : 'light'} fullWidth loading={cargando} disabled={!enLinea}>
-            {paso === TOTAL ? (cargando ? 'Registrando…' : 'Registrar organización') : 'Siguiente'}
+            {tr(paso === TOTAL ? (cargando ? 'Registrando…' : 'Registrar organización') : 'Siguiente')}
           </Button>
-          <Button variant="ghost" fullWidth onClick={cancelar}>
-            Cancelar
-          </Button>
+          <Button variant="ghost" fullWidth onClick={cancelar}><Texto>{"Cancelar"}</Texto></Button>
           <YaTienesCuenta />
         </Acciones>
       </form>

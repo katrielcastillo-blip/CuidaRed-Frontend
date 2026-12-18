@@ -6,6 +6,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import type { Riesgo } from '@/domain/types'
+import { tr } from '@/i18n/traducir'
 
 /** Tipos del prototipo; el modo conectado usa `prioritarios` para los casos prioritarios. */
 export type TipoReporte = 'adultos' | 'visitas' | 'necesidades' | 'prioritarios'
@@ -117,17 +118,26 @@ const TIPO_GRAFICO_TEXTO = { barras: 'barras', lineas: 'líneas', dona: 'anillo'
 /** Tipo de gráfico en palabras, para el aria-label ("Gráfico de barras"). */
 export const tipoGraficoTexto = (g: GraficoReporte) => TIPO_GRAFICO_TEXTO[esGraficoSeries(g) ? g.forma : (g.visual ?? 'barras')]
 
+/** Localiza metadatos de presentación; los nombres de sectores y municipios son datos de la organización. */
+export function localizarGrafico(g: GraficoReporte): GraficoReporte {
+  const conservarCategorias = g.id === 'zonas' || /por_(?:municipio|zona)$/.test(g.id)
+  return esGraficoSeries(g)
+    ? { ...g, titulo: tr(g.titulo), etiquetas: conservarCategorias ? g.etiquetas : g.etiquetas.map((e) => tr(e)), series: g.series.map((s) => ({ ...s, nombre: tr(s.nombre) })), unidad: [tr(g.unidad[0]), tr(g.unidad[1])] }
+    : { ...g, titulo: tr(g.titulo), barras: g.barras.map((b) => ({ ...b, etiqueta: conservarCategorias ? b.etiqueta : tr(b.etiqueta) })), unidad: [tr(g.unidad[0]), tr(g.unidad[1])] }
+}
+
 /**
  * Descripción completa del gráfico para lectores de pantalla (aria-label del canvas): título, tipo y cada valor.
  * La misma información está disponible como tabla (tablaDeGrafico).
  */
 export function describirGrafico(g: GraficoReporte): string {
-  const cabecera = `Gráfico de ${tipoGraficoTexto(g)}: ${g.titulo}.`
+  g = localizarGrafico(g)
+  const cabecera = tr(`Gráfico de ${tr(tipoGraficoTexto(g))}: ${g.titulo}.`)
   if (esGraficoSeries(g)) {
-    if (g.etiquetas.length === 0) return `${cabecera} Sin datos.`
+    if (g.etiquetas.length === 0) return `${cabecera} ${tr('Sin datos.')}`
     return `${cabecera} ${g.series.map((s) => `${s.nombre}: ${g.etiquetas.map((e, i) => `${e} ${s.valores[i] ?? 0}`).join(', ')}.`).join(' ')}`
   }
-  if (g.barras.every((b) => b.valor === 0)) return `${cabecera} Sin registros.`
+  if (g.barras.every((b) => b.valor === 0)) return `${cabecera} ${tr('Sin registros.')}`
   return `${cabecera} ${g.barras.map((b) => `${b.etiqueta}: ${b.valor} (${b.pct}%)`).join('; ')}.`
 }
 
@@ -138,6 +148,7 @@ export interface TablaDatos {
 
 /** Datos del gráfico como tabla (pantalla, PDF, Excel e impresión). */
 export function tablaDeGrafico(g: GraficoReporte): TablaDatos {
+  g = localizarGrafico(g)
   if (esGraficoSeries(g)) {
     return { columnas: [g.id === 'tendencias' ? 'Mes' : 'Sector', ...g.series.map((s) => s.nombre)], filas: g.etiquetas.map((e, i) => [e, ...g.series.map((s) => s.valores[i] ?? 0)]) }
   }

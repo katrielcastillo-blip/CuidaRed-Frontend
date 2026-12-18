@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * SelectorAdultos.tsx — Casillas con los adultos mayores activos de la cuenta (con búsqueda) para elegir a cuáles
  * tendrá acceso un miembro: «familiar responsable» (permiso explícito), «cuidador asignado» o «voluntario asignado».
@@ -54,22 +56,22 @@ export function SelectorAdultos({
   }, [delaCuenta, catalogos, busqueda, valor])
 
   if (delaCuenta.length === 0) {
-    return <p className="p-4 rounded-md bg-surface-2 text-sm text-ink-2">Aún no hay adultos mayores activos en la cuenta. Registra uno para poder darle acceso a este miembro.</p>
+    return <p className="p-4 rounded-md bg-surface-2 text-sm text-ink-2"><Texto>{"Aún no hay adultos mayores activos en la cuenta. Registra uno para poder darle acceso a este miembro."}</Texto></p>
   }
 
   return (
     <div className={cn('flex flex-col gap-3 min-w-0', deshabilitado && 'opacity-60')}>
       {delaCuenta.length >= MIN_PARA_BUSCAR && (
-        <SearchInput aria-label="Buscar adulto mayor por nombre, cédula o sector" placeholder="Buscar adulto mayor…" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        <SearchInput aria-label={tr("Buscar adulto mayor por nombre, cédula o sector")} placeholder={tr("Buscar adulto mayor…")} value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
       )}
       <fieldset disabled={deshabilitado} className="min-w-0 border-0 p-0 m-0">
         <CheckboxGroup
-          label={`${titulo} (${valor.length} seleccionado${valor.length === 1 ? '' : 's'})`}
+          label={tr(`${titulo} (${valor.length} seleccionado${valor.length === 1 ? '' : 's'})`)}
           columns={1}
           options={opciones}
           value={valor}
-          error={error}
-          hint={opciones.length === 0 ? 'No hay adultos mayores que coincidan con la búsqueda.' : hint}
+          error={tr(error)}
+          hint={tr(opciones.length === 0 ? 'No hay adultos mayores que coincidan con la búsqueda.' : hint)}
           help={help}
           onChange={onChange}
         />

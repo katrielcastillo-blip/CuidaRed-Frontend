@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * SolicitudesPage.tsx — Solicitudes de visita de personas externas (visitantes) de la cuenta: las pendientes de
  * autorizar primero, filtro por estado y tarjetas con visitante, fecha propuesta, a quién quiere visitar (texto que
@@ -7,7 +9,7 @@
  */
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Info } from 'lucide-react'
+import { Info } from '@/components/icons'
 import { Chip, EmptyState } from '@/components/ui'
 import { Page, useShell } from '@/layouts/AppShell'
 import { SolicitudCard } from './components/SolicitudCard'
@@ -49,34 +51,31 @@ export function SolicitudesPage() {
   const elegir = (f: Filtro) => setParams(f === 'todas' ? {} : { estado: f }, { replace: true })
 
   return (
-    <Page title="Solicitudes de visita" back={`${base}/mas`} wide>
+    <Page title={tr("Solicitudes de visita")} back={`${base}/mas`} wide>
       <div className="flex items-start gap-3 p-4 rounded-sm bg-blue-100 border border-blue text-sm text-ink-2">
         <Info size={20} className="flex-none mt-0.5 text-navy" aria-hidden />
-        <p>
-          Personas externas que piden visitar a un adulto mayor de tu cuenta. Revisa cada solicitud, confirma a quién visitan y autorízala o recházala con un
-          motivo: el visitante ve el resultado con su código de seguimiento.
-        </p>
+        <p><Texto>{"Personas externas que piden visitar a un adulto mayor de tu cuenta. Revisa cada solicitud, confirma a quién visitan y autorízala o recházala con un motivo: el visitante ve el resultado con su código de seguimiento."}</Texto></p>
       </div>
 
-      <section aria-label="Resumen de solicitudes" className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-        <Indicador label="Por autorizar" valor={pendientes.length} destacado={pendientes.length > 0} />
-        <Indicador label="Autorizadas" valor={conteo.autorizada} />
-        <Indicador label="Realizadas" valor={conteo.realizada} />
-        <Indicador label="No autorizadas" valor={conteo.rechazada} />
+      <section aria-label={tr("Resumen de solicitudes")} className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+        <Indicador label={tr("Por autorizar")} valor={pendientes.length} destacado={pendientes.length > 0} />
+        <Indicador label={tr("Autorizadas")} valor={conteo.autorizada} />
+        <Indicador label={tr("Realizadas")} valor={conteo.realizada} />
+        <Indicador label={tr("No autorizadas")} valor={conteo.rechazada} />
       </section>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar solicitudes por estado">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Filtrar solicitudes por estado")}>
         {filtros.map((f) => (
           <Chip key={f} active={filtro === f} onClick={() => elegir(f)}>
-            {f === 'todas' ? 'Todas' : FILTRO_SOLICITUD[f]} ({conteo[f]})
+            {tr(f === 'todas' ? 'Todas' : FILTRO_SOLICITUD[f])} ({tr(conteo[f])})
           </Chip>
         ))}
       </div>
 
       {lista.length === 0 ? (
-        <EmptyState title={VACIO[filtro].title} text={VACIO[filtro].text} />
+        <EmptyState title={tr(VACIO[filtro].title)} text={VACIO[filtro].text} />
       ) : (
-        <div className="grid-auto items-stretch" aria-label={filtro === 'todas' ? 'Todas las solicitudes' : FILTRO_SOLICITUD[filtro]}>
+        <div className="grid-auto items-stretch" aria-label={tr(filtro === 'todas' ? 'Todas las solicitudes' : FILTRO_SOLICITUD[filtro])}>
           {lista.map((s) => (
             <SolicitudCard key={s.id} solicitud={s} to={`${base}/solicitudes/${s.id}`} />
           ))}
@@ -95,8 +94,8 @@ function Indicador({ label, valor, destacado }: { label: string; valor: number; 
           : 'flex flex-col gap-0.5 min-w-0 px-4 py-3 rounded-sm bg-teal-100 border border-[#ccdbdd]'
       }
     >
-      <span className="text-sm font-semibold leading-snug text-ink">{label}</span>
-      <span className="text-[2rem] font-bold leading-tight text-ink">{valor}</span>
+      <span className="text-sm font-semibold leading-snug text-ink">{tr(label)}</span>
+      <span className="text-[2rem] font-bold leading-tight text-ink">{tr(valor)}</span>
     </div>
   )
 }

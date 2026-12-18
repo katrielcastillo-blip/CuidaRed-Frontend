@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * TileSelect.tsx — Grupo de "tiles" con icono para elegir una sola opción sin escribir (RF-06):
  * estado del adulto durante la visita. Marca aria-invalid cuando hay error y anuncia "(obligatorio)" a los lectores
@@ -6,7 +8,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useId, type ReactNode } from 'react'
-import type { LucideIcon } from 'lucide-react'
+import type { LucideIcon } from '@/components/icons'
 import { HelpTip } from '@/components/ui'
 import { cn } from '@/lib/cn'
 
@@ -47,14 +49,14 @@ export function TileSelect<T extends string>({
   return (
     <div className="flex flex-col gap-2 min-w-0">
       <span className="flex items-center gap-1 text-base font-semibold text-ink" id={id}>
-        {label}
+        {tr(label)}
         {required && (
           <>
             <span aria-hidden> *</span>
-            <span className="sr-only"> (obligatorio)</span>
+            <span className="sr-only"><Texto>{" (obligatorio)"}</Texto></span>
           </>
         )}
-        {help && <HelpTip label={`Ayuda: ${label}`}>{help}</HelpTip>}
+        {help && <HelpTip label={tr(`Ayuda: ${label}`)}>{tr(help)}</HelpTip>}
       </span>
       <div
         className="grid grid-cols-3 gap-2"
@@ -79,14 +81,14 @@ export function TileSelect<T extends string>({
               onClick={() => onChange(o.value)}
             >
               <o.icon size={24} aria-hidden />
-              <span className="max-w-full wrap-break-word">{o.label}</span>
+              <span className="max-w-full wrap-break-word">{tr(o.label)}</span>
             </button>
           )
         })}
       </div>
       {error && (
         <p className="text-danger text-sm" role="alert" id={`${id}-err`}>
-          {error}
+          {tr(error)}
         </p>
       )}
     </div>

@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Restablecer.tsx — "/restablecer": crea una contraseña nueva con el correo y el código de un solo uso.
  * El código se valida contra su hash, su caducidad (15 min) y que no se haya usado.
@@ -65,34 +67,34 @@ export default function Restablecer() {
   }
 
   return (
-    <AuthScreen title="Restablecer contraseña" back="/recuperar" gradient="auth">
+    <AuthScreen title={tr("Restablecer contraseña")} back="/recuperar" gradient="auth">
       <form className="flex min-w-0 flex-1 flex-col gap-5" onSubmit={guardar} noValidate aria-busy={cargando || undefined}>
         <LogoBadge />
-        <Lead>Escribe el código de 6 dígitos que recibiste y elige tu nueva contraseña.</Lead>
-        {!enLinea && <Aviso tono="offline">Sin conexión: necesitas internet para cambiar tu contraseña.</Aviso>}
+        <Lead><Texto>{"Escribe el código de 6 dígitos que recibiste y elige tu nueva contraseña."}</Texto></Lead>
+        {!enLinea && <Aviso tono="offline"><Texto>{"Sin conexión: necesitas internet para cambiar tu contraseña."}</Texto></Aviso>}
 
         <TextField
-          label="Correo electrónico"
+          label={tr("Correo electrónico")}
           type="email"
           inputMode="email"
           autoComplete="email"
           placeholder="ejemplo@correo.com"
           value={email}
-          error={errores.email}
+          error={tr(errores.email)}
           onChange={(e) => {
             setEmail(e.target.value)
             limpiar('email')
           }}
         />
         <TextField
-          label="Código de verificación"
+          label={tr("Código de verificación")}
           inputMode="numeric"
           autoComplete="one-time-code"
           placeholder="000000"
           maxLength={6}
           className="font-mono text-xl! tracking-[0.3em]"
           value={codigo}
-          error={errores.codigo}
+          error={tr(errores.codigo)}
           help="Caduca a los 15 minutos y solo se puede usar una vez. Si no funciona, solicita uno nuevo."
           onChange={(e) => {
             setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))
@@ -100,37 +102,32 @@ export default function Restablecer() {
           }}
         />
         <PasswordField
-          label="Nueva contraseña"
+          label={tr("Nueva contraseña")}
           autoComplete="new-password"
           value={password}
-          error={errores.password}
+          error={tr(errores.password)}
           onChange={(e) => {
             setPassword(e.target.value)
             limpiar('password')
           }}
         />
         <PasswordField
-          label="Confirmar nueva contraseña"
+          label={tr("Confirmar nueva contraseña")}
           autoComplete="new-password"
           value={confirmar}
-          error={errores.confirmar}
+          error={tr(errores.confirmar)}
           onChange={(e) => {
             setConfirmar(e.target.value)
             limpiar('confirmar')
           }}
         />
         <RequisitosPassword password={password} confirmar={confirmar} />
-        {general && <Aviso tono="error">{general}</Aviso>}
+        {general && <Aviso tono="error">{tr(general)}</Aviso>}
 
         <Acciones>
-          <Button type="submit" fullWidth loading={cargando} disabled={!enLinea}>
-            Guardar nueva contraseña
-          </Button>
-          <p className="text-center text-ink-2">
-            ¿No tienes un código?{' '}
-            <Link to="/recuperar" className={ENLACE}>
-              Solicitar uno
-            </Link>
+          <Button type="submit" fullWidth loading={cargando} disabled={!enLinea}><Texto>{"Guardar nueva contraseña"}</Texto></Button>
+          <p className="text-center text-ink-2"><Texto>{"¿No tienes un código?"}</Texto>{tr(' ')}
+            <Link to="/recuperar" className={ENLACE}><Texto>{"Solicitar uno"}</Texto></Link>
           </p>
         </Acciones>
       </form>

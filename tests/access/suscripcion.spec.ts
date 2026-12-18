@@ -132,12 +132,12 @@ test('el titular de una cuenta vencida consulta su suscripción y elige una ofer
   const sim = await preparar(page)
   await iniciarSesion(page, sim.correo)
   await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
-  await expect(page.getByRole('heading', { name: 'Suscripción y pagos' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Plan y suscripción' })).toBeVisible()
   await expect(page.getByText('Limitado a la cuenta')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Adultos', exact: true })).toHaveCount(0)
   await expect(page.getByText('Aún no hay pagos de prueba registrados.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Consultar estado del pago' })).toHaveCount(0)
-  await expect(page.getByText(/USD\s+99[.,]00 por mes/)).toBeVisible()
+  await expect(page.getByText(/USD\s+99[.,]00 al mes/)).toBeVisible()
   await page.getByRole('button', { name: 'Elegir Operación Base (mensual)' }).click()
   await expect(page.getByRole('heading', { name: 'Pago de prueba simulado' })).toBeVisible()
   expect(sim.solicitudes.checkout).toEqual([{ cuerpo: { oferta: oferta.codigo }, autorizacion: `Bearer ${sim.token}` }])
@@ -174,7 +174,7 @@ test('un gestor que no es titular puede consultar el historial y no iniciar un p
   const sim = await preparar(page, { titular: false })
   sim.pagos.push({ ...pago, estado: 'reembolsado', importe_reembolsado_centavos: pago.importe_centavos })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   await expect(page.getByText(/Solo la persona titular/)).toBeVisible()
   await expect(page.getByText('Reembolsado', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /Elegir Operación/ })).toHaveCount(0)
@@ -184,7 +184,7 @@ test('un gestor que no es titular puede consultar el historial y no iniciar un p
 test('un usuario sin permiso no accede a la administración ni al historial de suscripción', async ({ page }) => {
   const sim = await preparar(page, { permiso: false })
   await iniciarSesion(page, sim.correo)
-  await expect(page.getByRole('link', { name: 'Ver suscripción y pagos' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Ver planes' })).toHaveCount(0)
   await page.goto(`${operacion}/suscripcion`)
   await expect(page.getByText('No tienes acceso a este módulo de la cuenta.')).toBeVisible()
   expect(sim.solicitudes.gestion).toBe(0)
@@ -194,7 +194,7 @@ test('un usuario sin permiso no accede a la administración ni al historial de s
 test('rechaza destinos externos distintos de Stripe Checkout', async ({ page }) => {
   const sim = await preparar(page, { checkout: 'https://checkout.stripe.com.example.test/redirect' })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   await page.getByRole('button', { name: 'Elegir Operación Base (mensual)' }).click()
   await expect(page.getByText('No se pudo abrir Stripe. Intenta de nuevo.')).toBeVisible()
   await expect(page).toHaveURL(`${operacion}/suscripcion`)
@@ -209,7 +209,7 @@ test('lee las unidades propias de cada moneda y mantiene la consulta con Checkou
   })
   await iniciarSesion(page, sim.correo)
   await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
-  await expect(page.getByText(/JPY\s+7[,.\s]500 por año/)).toBeVisible()
+  await expect(page.getByText(/JPY\s+7[,.\s]500 al año/)).toBeVisible()
   await expect(page.getByText('Los pagos de prueba no están disponibles ahora.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Historial de pagos' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Elegir/ })).toHaveCount(0)
@@ -224,7 +224,7 @@ test('solo Avanzada se cotiza y Operación Base conserva funciones y cupos sin t
   })
   await iniciarSesion(page, sim.correo)
   await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
-  const cotizaciones = page.getByRole('region', { name: 'Planes para tu organización' })
+  const cotizaciones = page.getByRole('region', { name: 'Planes para organizaciones' })
   const base = cotizaciones.getByRole('article', { name: oferta.nombre })
   const avanzada = cotizaciones.getByRole('article', { name: 'Gestión Comunitaria Avanzada' })
   await expect(cotizaciones.getByRole('article')).toHaveCount(2)
@@ -255,7 +255,7 @@ test('contratar Avanzada muestra los cupos pactados y envía la versión de la c
     limites: cuposAvanzada, version: versionAvanzada,
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const tarjeta = page.getByRole('article', { name: avanzada.nombre })
   const cupos = tarjeta.getByRole('list', { name: 'Cupos de la cotización' })
   await expect(cupos).toContainText('Hasta 42 adultos mayores')
@@ -270,7 +270,7 @@ test('contratar Avanzada muestra los cupos pactados y envía la versión de la c
 test('una oferta actualizada muestra el conflicto en la tarjeta y bloquea intentar con la versión anterior', async ({ page }) => {
   const sim = await preparar(page)
   const versionNueva = '0fc1914a-c719-4e52-83c4-43698a1d5635'
-  const tarjetas = page.getByRole('region', { name: 'Planes para tu organización' })
+  const tarjetas = page.getByRole('region', { name: 'Planes para organizaciones' })
   const tarjeta = tarjetas.getByRole('article', { name: 'Operación Base' })
   sim.gestion.ofertas[0]!.version = versionAvanzada
   let enConflicto = false
@@ -292,7 +292,7 @@ test('una oferta actualizada muestra el conflicto en la tarjeta y bloquea intent
     return ruta.fulfill({ json: { data: { url: stripe } } })
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const contratar = tarjeta.getByRole('button', { name: 'Elegir Operación Base (mensual)' })
   await contratar.click()
   try {
@@ -301,7 +301,7 @@ test('una oferta actualizada muestra el conflicto en la tarjeta y bloquea intent
   } finally {
     permitirRefrescar()
   }
-  await expect(tarjeta.getByText(/USD\s+115[.,]00 por mes/)).toBeVisible()
+  await expect(tarjeta.getByText(/USD\s+115[.,]00 al mes/)).toBeVisible()
   await contratar.click()
   await expect(page.getByRole('heading', { name: 'Pago de prueba simulado' })).toBeVisible()
   expect(versiones).toEqual([versionAvanzada, versionNueva])
@@ -324,11 +324,11 @@ test('al retomar Avanzada se muestran el precio y los cupos de la versión que i
     moneda: 'USD', cuidadores: 2, envejecientes: 5, limites: nueva.limites, version: versionNueva,
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const tarjeta = page.getByRole('article', { name: nueva.nombre })
   await expect(tarjeta.getByText('Pago iniciado', { exact: true })).toBeVisible()
   await expect(tarjeta.getByText('Cotización disponible')).toHaveCount(0)
-  await expect(tarjeta.getByText(/USD\s+155[.,]00 por mes/)).toBeVisible()
+  await expect(tarjeta.getByText(/USD\s+155[.,]00 al mes/)).toBeVisible()
   await expect(tarjeta.getByRole('list', { name: 'Cupos del pago iniciado' })).toContainText('Hasta 8 cuidadores')
   await tarjeta.getByRole('button', { name: 'Retomar pago de prueba de Gestión Comunitaria Avanzada (mensual)' }).click()
   await expect(page.getByRole('heading', { name: 'Pago de prueba simulado' })).toBeVisible()
@@ -349,7 +349,7 @@ test('si el pago de prueba venció, el titular puede reiniciar el pago desde la 
     return ruta.fulfill({ json: { data: { url: stripe } } })
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const tarjeta = page.getByRole('article', { name: 'Operación Base' })
   await tarjeta.getByRole('button', { name: 'Retomar pago de prueba de Operación Base (mensual)' }).click()
   await expect(tarjeta.getByRole('alert')).toContainText('La sesión de pago de prueba venció')
@@ -363,24 +363,24 @@ test('Familia ve los límites y precios iniciales cuando faltan tarifas publicad
   sim.gestion.ofertas = []
   await iniciarSesion(page, sim.correo)
   await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
-  const planes = page.getByRole('region', { name: 'Planes para tu familia' })
+  const planes = page.getByRole('region', { name: 'Planes para familias' })
   const basico = planes.getByRole('article', { name: 'Básico Familiar' })
   const integral = planes.getByRole('article', { name: 'Cuidado Integral' })
   await expect(planes.getByRole('article')).toHaveCount(2)
   await expect(basico).toContainText('Hasta 2 adultos mayores')
   await expect(basico).toContainText('Hasta 5 cuidadores')
-  await expect(basico.getByText(/USD\s+9[.,]00 por mes/)).toBeVisible()
+  await expect(basico.getByText(/USD\s+9[.,]00 al mes/)).toBeVisible()
   await expect(integral).toContainText('Hasta 6 adultos mayores')
   await expect(integral).toContainText('Cuidadores sin límite')
   await expect(integral).toContainText('Alertas críticas en tiempo real')
   await expect(integral).toContainText('Análisis avanzado y exportación a Excel')
   await expect(basico).not.toContainText('Análisis avanzado y exportación a Excel')
-  await expect(integral.getByText(/USD\s+19[.,]00 por mes/)).toBeVisible()
+  await expect(integral.getByText(/USD\s+19[.,]00 al mes/)).toBeVisible()
   const mensual = basico.getByRole('radio', { name: 'Mensual' })
   await mensual.focus()
   await mensual.press('ArrowRight')
   await expect(basico.getByRole('radio', { name: 'Anual' })).toHaveAttribute('aria-checked', 'true')
-  await expect(basico.getByText(/USD\s+90[.,]00 por año/)).toBeVisible()
+  await expect(basico.getByText(/USD\s+90[.,]00 al año/)).toBeVisible()
   await expect(integral.getByRole('radio', { name: 'Mensual' })).toHaveAttribute('aria-checked', 'true')
   await expect(planes.getByText('Precio de referencia, pendiente de publicación.')).toHaveCount(2)
   await expect(planes.getByRole('button', { name: /Elegir/ })).toHaveCount(0)
@@ -390,7 +390,7 @@ test('la tarjeta abierta refleja los cambios del catálogo aunque no haya oferta
   const sim = await preparar(page, { tipo: 'familia', disponible: false })
   sim.gestion.ofertas = []
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const basico = page.getByRole('article', { name: 'Básico Familiar' })
   await expect(basico.getByText('Hasta 5 cuidadores')).toBeVisible()
   await basico.getByRole('radio', { name: 'Anual' }).click()
@@ -415,9 +415,9 @@ test('Familia contrata el importe publicado de su ciclo y solo consulta la refer
     importe_centavos: 1100, limites: { envejecientes: 2, usuarios: null, familiares: 3 },
   }]
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const basico = page.getByRole('article', { name: 'Básico Familiar' })
-  await expect(basico.getByText(/USD\s+11[.,]00 por mes/)).toBeVisible()
+  await expect(basico.getByText(/USD\s+11[.,]00 al mes/)).toBeVisible()
   await basico.getByRole('radio', { name: 'Anual' }).click()
   await expect(basico.getByText('Precio de referencia, pendiente de publicación.')).toBeVisible()
   await expect(basico.getByRole('button', { name: /Elegir/ })).toHaveCount(0)
@@ -432,7 +432,7 @@ test('un Checkout existente se puede retomar para la misma oferta', async ({ pag
   sim.gestion.suscripcion_stripe = true
   sim.gestion.checkout_en_curso = oferta.codigo
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   await page.getByRole('button', { name: 'Retomar pago de prueba de Operación Base (mensual)' }).click()
   await expect(page.getByRole('heading', { name: 'Pago de prueba simulado' })).toBeVisible()
   expect(sim.solicitudes.checkout[0]?.cuerpo).toEqual({ oferta: oferta.codigo })
@@ -449,7 +449,7 @@ test('muestra el próximo corte antes de solicitar el cambio de periodicidad y d
     ...sim.gestion.ofertas[0]!, codigo: 'operacion_base_anual', periodicidad: 'anual', importe_centavos: 12000, actual: false,
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   const planBase = page.getByRole('article', { name: 'Operación Base' })
   await planBase.getByRole('radio', { name: 'Anual' }).click()
   await planBase.getByRole('button', { name: 'Cambiar a Operación Base (anual)' }).click()
@@ -469,7 +469,7 @@ test('confirma la cancelación al fin del período y conserva el acceso operativ
   sim.gestion.estado = 'activa'
   sim.gestion.acceso_operativo = true
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   await page.getByRole('button', { name: 'Cancelar renovación' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Cancelar renovación' })
   await expect(dialogo).toContainText('hasta el final del período pagado')
@@ -490,7 +490,7 @@ test('explica el cargo proporcional de un plan más caro y abre la factura de pr
     ...sim.gestion.ofertas[0]!, codigo: 'gestion_comunitaria_avanzada_mensual', nombre: 'Gestión Comunitaria Avanzada', importe_centavos: 12000, actual: false,
   })
   await iniciarSesion(page, sim.correo)
-  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  await page.getByRole('link', { name: 'Ver planes' }).click()
   await page.getByRole('button', { name: 'Cambiar a Gestión Comunitaria Avanzada (mensual)' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Cambiar plan de prueba' })
   await expect(dialogo).toContainText('Stripe calcula el cargo proporcional')
@@ -506,4 +506,42 @@ test('explica el cargo proporcional de un plan más caro y abre la factura de pr
   await dialogo.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByRole('heading', { name: 'Factura de prueba simulada' })).toBeVisible()
   expect(sim.solicitudes.cambios).toEqual([{ oferta: 'gestion_comunitaria_avanzada_mensual' }, { oferta: 'gestion_comunitaria_avanzada_mensual' }])
+})
+
+test('Figma «Plan y suscripción»: la prueba muestra sus días, el uso de la cuenta y el plan sugerido', async ({ page }) => {
+  const sim = await preparar(page)
+  const ahora = Date.now()
+  await page.route(`${cuentaApi}/suscripcion`, (ruta) => ruta.fulfill({ json: { data: suscripcionDePrueba(2, {
+    prueba: { gratuita: true, vigente: true, fecha_inicio: new Date(ahora - 28 * 86_400_000).toISOString(), fecha_fin: new Date(ahora + 2 * 86_400_000).toISOString(), dias_restantes: 2 },
+    limites: { envejecientes: 30, usuarios: 15, familiares: null },
+    uso: { envejecientes: 28, usuarios: 9, familiares: 0, voluntarios: 0 },
+  }) } }))
+  await iniciarSesion(page, sim.correo)
+  await page.getByRole('link', { name: 'Ver suscripción y pagos' }).click()
+  const prueba = page.getByRole('region', { name: 'Prueba gratuita' })
+  await expect(prueba).toContainText('Termina en 2 días')
+  await expect(prueba).toContainText('28 de 30 días usados')
+  await expect(prueba.getByRole('progressbar', { name: 'Días de prueba usados' })).toHaveAttribute('aria-valuenow', '28')
+  const uso = page.getByRole('region', { name: 'Uso de la cuenta' })
+  await expect(uso.getByRole('progressbar', { name: 'Adultos mayores' })).toHaveAttribute('aria-valuemax', '30')
+  await expect(uso).toContainText('28 de 30')
+  await expect(uso).toContainText('9 de 15')
+  const base = page.getByRole('article', { name: 'Operación Base' })
+  const avanzada = page.getByRole('article', { name: 'Gestión Comunitaria Avanzada' })
+  await expect(base).toContainText('Tu uso actual supera los límites de este plan.')
+  await expect(base).not.toContainText('Sugerido para')
+  await expect(avanzada).toContainText('Sugerido para 28 adultos')
+  await expect(avanzada).not.toContainText('Tu uso actual supera')
+})
+
+test('Figma «Plan activado»: al volver de Stripe con el plan activo se confirma y se ofrece volver al inicio', async ({ page }) => {
+  const sim = await preparar(page)
+  Object.assign(sim.gestion, { estado: 'activa', acceso_operativo: true, suscripcion_stripe: true, vigencia_hasta: '2026-12-26T16:00:00Z' })
+  sim.gestion.ofertas[0]!.actual = true
+  await iniciarSesion(page, sim.correo)
+  await page.goto(`${operacion}/suscripcion?checkout=retorno`)
+  await expect(page.getByRole('heading', { name: '¡Listo! Tu plan está activo' })).toBeVisible()
+  await expect(page.getByText(/Operación Base · vigente hasta el 26 de diciembre de 2026/)).toBeVisible()
+  await page.getByRole('link', { name: 'Volver al inicio' }).click()
+  await expect(page).toHaveURL(`${operacion}/cuenta`)
 })

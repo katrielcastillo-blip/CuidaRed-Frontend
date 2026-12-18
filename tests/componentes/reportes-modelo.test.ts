@@ -34,6 +34,7 @@ import {
   nombreDeArchivo,
   notaDeDetalle,
   opcionesUbicacion,
+  reporteAvanzado,
   SELECCION_INICIAL,
   tiposDisponibles,
 } from '@/features/access-real/operacion/reportes-modelo'
@@ -415,6 +416,12 @@ describe('análisis avanzado', () => {
     expect(a.zonas.vacio).toBe(true)
     expect(a.tendencias.vacio).toBe(true)
     expect(a.municipios!.vacio).toBe(true)
+  })
+
+  it('el reporte de relleno del archivo hereda «vacio» del servidor para explicar que no hay datos', () => {
+    expect(reporteAvanzado().vacio).toBe(false)
+    expect(reporteAvanzado(true).vacio).toBe(true)
+    expect(reporteAvanzado(true).titulo).toBe('Análisis avanzado')
   })
 })
 

@@ -1,3 +1,4 @@
+import { tr } from '@/i18n/traducir'
 /*
  * routes.tsx — Rutas del módulo de gestión, compartido por ADMINISTRADOR y COORDINADOR.
  * Cada ruta exige su permiso con <RequirePermiso> (RF-09 · CU-13); la capa de servicios vuelve a validar.
@@ -33,7 +34,7 @@ import ReportesPage from './pages/ReportesPage'
 
 const ruta = (path: string, accion: Accion, element: ReactNode): RouteObject => ({
   path,
-  element: <RequirePermiso accion={accion}>{element}</RequirePermiso>,
+  element: <RequirePermiso accion={accion}>{tr(element)}</RequirePermiso>,
 })
 
 /**

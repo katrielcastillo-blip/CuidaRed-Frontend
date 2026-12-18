@@ -4,6 +4,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 
+import { idiomaActual, localeActual } from '@/i18n/preferencias'
 export const pad = (n: number) => String(n).padStart(2, '0')
 
 export const toISODate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -29,18 +30,21 @@ const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', '
 /** "Lunes 24 de Agosto 2026" */
 export function fechaLarga(d: Date | string = new Date()) {
   const x = typeof d === 'string' ? new Date(d) : d
+  if (idiomaActual() === 'en') return new Intl.DateTimeFormat(localeActual(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(x)
   return `${DIAS[x.getDay()]} ${x.getDate()} de ${MESES[x.getMonth()]} ${x.getFullYear()}`
 }
 
 /** "24/08/2026" */
 export function fechaCorta(d: Date | string) {
   const x = typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T00:00:00`) : new Date(d)
+  if (idiomaActual() === 'en') return new Intl.DateTimeFormat(localeActual(), { month: '2-digit', day: '2-digit', year: 'numeric' }).format(x)
   return `${pad(x.getDate())}/${pad(x.getMonth() + 1)}/${x.getFullYear()}`
 }
 
 /** "04:30 p.m." */
 export function hora12(d: Date | string) {
   const x = typeof d === 'string' ? new Date(d) : d
+  if (idiomaActual() === 'en') return new Intl.DateTimeFormat(localeActual(), { hour: '2-digit', minute: '2-digit', hour12: true }).format(x)
   let h = x.getHours()
   const suf = h >= 12 ? 'p.m.' : 'a.m.'
   h = h % 12 || 12
@@ -60,8 +64,8 @@ export function relativo(iso: string) {
   const d = new Date(iso)
   const hoy = new Date()
   const diff = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000)
-  if (diff === 0) return `Hoy, ${hora12(d)}`
-  if (diff === 1) return `Ayer, ${hora12(d)}`
+  if (diff === 0) return `${idiomaActual() === 'en' ? 'Today' : 'Hoy'}, ${hora12(d)}`
+  if (diff === 1) return `${idiomaActual() === 'en' ? 'Yesterday' : 'Ayer'}, ${hora12(d)}`
   return fechaCorta(d)
 }
 

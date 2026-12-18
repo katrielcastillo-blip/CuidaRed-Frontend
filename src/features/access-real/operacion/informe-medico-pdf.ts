@@ -28,6 +28,14 @@ const t = (s: string | undefined | null) =>
     .replace(/[^\t\n -ÿ]/g, '')
 
 type Doc = jsPDF & { lastAutoTable?: { finalY?: number } }
+/** Alto de una línea, en mm, con la fuente y el tamaño activos del documento. */
+const altoLinea = (doc: jsPDF) => (doc.getFontSize() * doc.getLineHeightFactor()) / doc.internal.scaleFactor
+/** Recorta una línea con «...» para que quepa en `ancho` mm (pie de página, donde no hay espacio para otra línea). */
+function recortar(doc: jsPDF, texto: string, ancho: number) {
+  if (doc.getTextWidth(texto) <= ancho) return texto
+  const [primera = ''] = doc.splitTextToSize(texto, ancho - doc.getTextWidth('...')) as string[]
+  return `${primera.trimEnd()}...`
+}
 const nombre = (p: { nombres: string; apellidos: string }) => `${p.nombres} ${p.apellidos}`.trim()
 const quien = (informe: InformeMedicoApi) => `${nombre(informe.generado_por)} (${ROL_TEXTO[informe.generado_por.rol as RolCuenta] ?? informe.generado_por.rol})`
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`
@@ -46,26 +54,37 @@ export async function generarInformePdf(informe: InformeMedicoApi): Promise<jsPD
 
   doc.setProperties({ title: t(`Informe médico - ${nombre(id)}`), subject: 'Informe médico de seguimiento', author: t(nombre(informe.generado_por)), creator: 'CuidaRed' })
 
-  /* Cabecera */
+  /* Cabecera: el nombre de la cuenta ocupa el espacio a la derecha del lema y, si es largo, pasa a varias líneas. */
+  const util = ancho - MARGEN * 2
+  const lema = 'Seguimiento comunitario de adultos mayores'
+  doc.setFont('helvetica', 'normal').setFontSize(9)
+  const cuenta = doc.splitTextToSize(t(informe.cuenta.nombre), util - doc.getTextWidth(lema) - 8) as string[]
+  const lineaCuenta = altoLinea(doc)
+  const altoCabecera = Math.max(24, 18.5 + (cuenta.length - 1) * lineaCuenta + 5)
   doc.setFillColor(...NAVY)
-  doc.rect(0, 0, ancho, 24, 'F')
+  doc.rect(0, 0, ancho, altoCabecera, 'F')
   doc.setTextColor(255, 255, 255)
   doc.setFont('helvetica', 'bold').setFontSize(18)
   doc.text('CuidaRed', MARGEN, 12)
   doc.setFont('helvetica', 'normal').setFontSize(9)
-  doc.text('Seguimiento comunitario de adultos mayores', MARGEN, 18.5)
+  doc.text(lema, MARGEN, 18.5)
   doc.setFont('helvetica', 'bold').setFontSize(12)
   doc.text(t('Informe médico de seguimiento'), ancho - MARGEN, 12, { align: 'right' })
   doc.setFont('helvetica', 'normal').setFontSize(9)
-  doc.text(t(informe.cuenta.nombre), ancho - MARGEN, 18.5, { align: 'right' })
+  doc.text(cuenta, ancho - MARGEN, 18.5, { align: 'right' })
 
-  /* Título y datos de generación */
+  /* Título y datos de generación: los nombres largos pasan a la línea siguiente en lugar de salirse del margen. */
+  y = altoCabecera + 11
   doc.setTextColor(...NAVY).setFont('helvetica', 'bold').setFontSize(16)
-  doc.text(t(nombre(id)), MARGEN, 35)
+  const titular = doc.splitTextToSize(t(nombre(id)), util) as string[]
+  doc.text(titular, MARGEN, y)
+  y += (titular.length - 1) * altoLinea(doc) + 6
   doc.setTextColor(...GRIS).setFont('helvetica', 'normal').setFontSize(9)
-  doc.text(t(`Generado el ${generado} por ${autor}`), MARGEN, 41)
-  doc.text(t(`Constancia del informe: ${informe.informe_id}`), MARGEN, 46)
-  y = 52
+  const generacion = doc.splitTextToSize(t(`Generado el ${generado} por ${autor}`), util) as string[]
+  doc.text(generacion, MARGEN, y)
+  y += (generacion.length - 1) * altoLinea(doc) + 5
+  doc.text(t(`Constancia del informe: ${informe.informe_id}`), MARGEN, y)
+  y += 6
 
   const titulo = (texto: string) => {
     if (y > alto - 45) {
@@ -189,6 +208,8 @@ export async function generarInformePdf(informe: InformeMedicoApi): Promise<jsPD
     y = 20
   }
   doc.setDrawColor(...NAVY).setFillColor(230, 241, 251)
+  // Se mide con la misma fuente con la que se dibuja (negrita): medido en normal, el texto se salía del recuadro.
+  doc.setFont('helvetica', 'bold').setFontSize(9)
   const aviso = doc.splitTextToSize(t(`${informe.aviso} Este informe resume información registrada por la red de cuidado comunitario y debe ser interpretado por personal de salud. Contiene datos sensibles: compártelo solo con quien corresponda (Ley 172-13).`), ancho - MARGEN * 2 - 8) as string[]
   doc.roundedRect(MARGEN, y, ancho - MARGEN * 2, aviso.length * 4.2 + 8, 2, 2, 'FD')
   doc.setTextColor(...NAVY).setFont('helvetica', 'bold').setFontSize(9)
@@ -201,9 +222,11 @@ export async function generarInformePdf(informe: InformeMedicoApi): Promise<jsPD
     doc.setDrawColor(210, 215, 222).setLineWidth(0.2)
     doc.line(MARGEN, alto - 13, ancho - MARGEN, alto - 13)
     doc.setTextColor(...GRIS).setFont('helvetica', 'normal').setFontSize(7.5)
-    doc.text(t(`Generado el ${generado} por ${autor} · Documento confidencial`), MARGEN, alto - 8.5)
-    doc.text(t(informe.aviso), MARGEN, alto - 5)
-    doc.text(`Página ${p} de ${paginas}`, ancho - MARGEN, alto - 8.5, { align: 'right' })
+    const pagina = `Página ${p} de ${paginas}`
+    // El pie tiene una sola línea por dato: lo que no cabe se recorta (la línea completa está en la cabecera de la página 1).
+    doc.text(recortar(doc, t(`Generado el ${generado} por ${autor} · Documento confidencial`), ancho - MARGEN * 2 - doc.getTextWidth(pagina) - 4), MARGEN, alto - 8.5)
+    doc.text(recortar(doc, t(informe.aviso), ancho - MARGEN * 2), MARGEN, alto - 5)
+    doc.text(pagina, ancho - MARGEN, alto - 8.5, { align: 'right' })
   }
   return doc
 }

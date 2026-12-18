@@ -29,6 +29,7 @@ test('Inicio y Más mantienen tarjetas uniformes y el filtro de adultos se lee c
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/contexto')) return r.fulfill({ json: { data: cuenta } })
     if (path.endsWith('/envejecientes')) return r.fulfill({ json: pagina([adulto]) })
+    if (path.endsWith('/visitas')) return r.fulfill({ json: pagina([]) })
     return r.fallback()
   })
   const tarjetasUniformes = async (enlaces: Locator, cantidad: number) => {
@@ -46,18 +47,23 @@ test('Inicio y Más mantienen tarjetas uniformes y el filtro de adultos se lee c
   const cabecera = page.getByRole('banner')
   const navegacion = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
   await expect(cabecera.getByRole('link', { name: 'Volver' })).toHaveCount(0)
-  await tarjetasUniformes(page.getByRole('region', { name: 'Accesos rápidos' }).getByRole('link'), 5)
-  const configurar = page.getByRole('link', { name: 'Configurar organización', exact: true })
-  await expect.poll(async () => {
-    const texto = await configurar.getByText('Configurar organización', { exact: true }).boundingBox()
-    const flecha = await configurar.locator('svg').boundingBox()
-    return !!texto && !!flecha && flecha.x >= texto.x + texto.width && Math.abs(flecha.y + flecha.height / 2 - texto.y - texto.height / 2) < 2
-  }).toBe(true)
+  // Figma «Inicio v3»: el Inicio del Administrador termina en el panel; las tarjetas del resumen miden lo mismo y ya no hay
+  // accesos rápidos, suscripción ni datos de la cuenta (esos viven en Más, en el menú lateral y en Configuración).
+  await tarjetasUniformes(page.getByRole('region', { name: 'Resumen de hoy' }).getByRole('link'), 2)
+  await expect(page.getByRole('region', { name: 'Accesos rápidos' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Configurar organización' })).toHaveCount(0)
 
   if (isMobile) {
-    await navegacion.getByRole('link', { name: 'Más' }).click()
-    await expect(page.getByRole('heading', { name: 'Más opciones' })).toBeVisible()
-    await tarjetasUniformes(page.getByRole('main').getByRole('link'), 6)
+    // Rediseño: «Más» es un botón que abre una hoja inferior con los módulos que no son pestañas.
+    const mas = navegacion.getByRole('button', { name: 'Más' })
+    await mas.click()
+    const hoja = page.getByRole('dialog', { name: 'Más opciones' })
+    await expect(hoja).toBeVisible()
+    await tarjetasUniformes(hoja.getByRole('link'), 4)
+    await page.keyboard.press('Escape')
+    await expect(hoja).toHaveCount(0)
+    await expect(mas).toBeFocused()
   } else {
     const marca = navegacion.getByRole('link', { name: 'CuidaRed, ir al inicio' })
     await expect.poll(() => marca.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc.endsWith('/brand/logo.png'))).toBe(true)
@@ -66,26 +72,21 @@ test('Inicio y Más mantienen tarjetas uniformes y el filtro de adultos se lee c
     await expect(page).toHaveURL(`${ruta}/cuenta`)
   }
   await navegacion.getByRole('link', { name: 'Adultos', exact: true }).click()
-  await expect(cabecera.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', `${ruta}/cuenta`)
-  const estado = page.getByRole('combobox', { name: 'Estado del expediente' })
-  await expect(estado.locator('option:checked')).toHaveText('Todos los estados')
-  if (isMobile) {
-    await expect.poll(() => estado.evaluate((select: HTMLSelectElement) => {
-      const estilo = getComputedStyle(select)
-      const texto = document.createElement('canvas').getContext('2d')!
-      texto.font = `${estilo.fontSize} ${estilo.fontFamily}`
-      const disponible = select.clientWidth - parseFloat(estilo.paddingLeft) - parseFloat(estilo.paddingRight)
-      return texto.measureText(select.selectedOptions[0].text).width < disponible
-    })).toBe(true)
-    await page.setViewportSize({ width: 360, height: 640 })
-  }
+  // Rediseño: Adultos es una pestaña (pantalla principal): barra superior con Mi cuenta y sin «Volver».
+  await expect(cabecera.getByRole('link', { name: 'Volver' })).toHaveCount(0)
+  // Rediseño: el estado del expediente se filtra con fichas (Todos · Activos · Inactivos · Fallecidos) y todas caben en pantalla.
+  const estado = page.getByRole('group', { name: 'Estado del expediente' })
+  await expect(estado.getByRole('button', { name: 'Todos', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => estado.evaluate((grupo) => [...grupo.querySelectorAll('button')]
+    .every((ficha) => ficha.getBoundingClientRect().left >= 0 && ficha.getBoundingClientRect().right <= document.documentElement.clientWidth))).toBe(true)
+  if (isMobile) await page.setViewportSize({ width: 360, height: 640 })
   await cabecera.getByRole('link', { name: 'Mi cuenta', exact: true }).click()
   await expect(page.getByText('Correo electrónico', { exact: true })).toBeVisible()
   await expect(page.getByText(sim.correo, { exact: true })).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
-test('ID03: registra un expediente con consentimiento y muestra el selector de asignaciones completo', async ({ page, isMobile }) => {
+test('ID03: registra un expediente con consentimiento y muestra el selector de asignaciones completo', async ({ page }) => {
   const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Cuenta sintética', permisos: ['adultos:ver', 'adultos:crear', 'adultos:asignar'] })
   const sim = await simular(page, { cuentas: [cuenta] })
   const candidata = { usuario_id: sim.usuarioId, nombre: 'Mariana Reyes', rol: 'cuidador' }
@@ -106,7 +107,7 @@ test('ID03: registra un expediente con consentimiento y muestra el selector de a
   })
   await iniciarSesion(page, sim.correo)
   await expect(page).toHaveURL(`${ruta}/cuenta`)
-  await expect(page.getByRole('heading', { name: 'Accesos rápidos' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Resumen de hoy' })).toBeVisible()
   await expect(page.getByLabel(/^Nombres/)).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Módulos de la cuenta' }).getByRole('link', { name: 'Adultos', exact: true }).click()
   await page.getByRole('button', { name: 'Registrar adulto mayor' }).click()
@@ -114,34 +115,32 @@ test('ID03: registra un expediente con consentimiento y muestra el selector de a
   await page.getByLabel(/^Apellidos/).fill('Prueba')
   await page.getByLabel(/^Cédula del adulto/).fill('00112345679')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1945-05-06')
-  await page.getByLabel(/^Sexo/).selectOption('F')
+  await page.getByRole('radio', { name: 'Femenino' }).check()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel(/^Provincia/).selectOption('01')
   await page.getByLabel(/^Municipio/).selectOption('0101')
   await page.getByLabel(/^Sector o zona/).fill('Centro')
-  await page.getByLabel(/^Autonomía/).selectOption('parcial')
+  await page.getByRole('radio', { name: 'Necesita ayuda parcial' }).check()
   await page.getByRole('button', { name: 'Continuar' }).click()
   await page.getByLabel(/^Nombres del contacto/).fill('Elena')
   await page.getByLabel(/^Apellidos del contacto/).fill('Prueba')
   await page.getByRole('combobox', { name: /^Parentesco/ }).selectOption('Hermano/a')
   await page.getByLabel(/^Teléfono del contacto/).fill('8095550100')
-  await page.getByRole('combobox', { name: /^Quién otorgó el consentimiento/ }).selectOption('adulto')
+  await page.getByRole('radio', { name: 'El adulto mayor' }).check()
   await page.getByLabel(/Confirmo que se otorgó el consentimiento/).check()
   await page.getByRole('button', { name: 'Registrar adulto mayor', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Juana Prueba' })).toBeVisible()
   expect(alta).toMatchObject({ cedula: '00112345679', municipio_cod: '0101', consentimiento: { otorgado: true, otorgado_por: 'adulto' },
     contactos: [{ nombres: 'Elena', es_principal: true }] })
 
-  if (isMobile) await page.setViewportSize({ width: 508, height: 618 })
-  await page.getByRole('button', { name: 'Asignaciones', exact: true }).click()
-  await page.getByRole('button', { name: 'Asignar cuidador o voluntario', exact: true }).click()
-  const persona = page.getByRole('combobox', { name: /^Cuidador o voluntario/ })
-  await expect(persona).toHaveValue('')
-  await persona.selectOption({ label: 'Mariana Reyes · Cuidador' })
-  await expect.poll(() => persona.evaluate((select: HTMLSelectElement) => {
-    const campo = select.closest('fieldset')!
-    return Math.abs(campo.getBoundingClientRect().width - select.getBoundingClientRect().width) < 1
-  })).toBe(true)
+  // Rediseño: «Cuidador» vive en la hoja «Más acciones» y abre una pantalla con las personas elegibles como opciones (radio).
+  await page.getByRole('button', { name: 'Más acciones' }).click()
+  await page.getByRole('dialog', { name: 'Más acciones' }).getByRole('button', { name: 'Cuidador', exact: true }).click()
+  const persona = page.getByRole('radio', { name: /Mariana Reyes/ })
+  await expect(persona).not.toBeChecked()
+  await persona.check()
+  await expect(persona).toBeChecked()
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
 })
 
 for (const { tipo, rol } of [
@@ -182,23 +181,26 @@ for (const { tipo, rol } of [
     await iniciarSesion(page, sim.correo)
     await page.goto(`${ruta}/envejecientes`)
     await page.getByRole('button', { name: /Juana Prueba/ }).click()
-    const acceso = page.getByRole('region', { name: 'Acciones rápidas' }).getByRole('button', { name: 'Asignar cuidador', exact: true })
-    await acceso.click()
-    const seguimiento = page.getByRole('region', { name: 'Seguimiento del expediente' })
-    await expect(seguimiento.getByRole('button', { name: 'Asignaciones', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    const abrirAsignacion = async () => {
+      await page.getByRole('button', { name: 'Más acciones' }).click()
+      await page.getByRole('dialog', { name: 'Más acciones' }).getByRole('button', { name: 'Cuidador', exact: true }).click()
+    }
+    await abrirAsignacion()
+    const seguimiento = page.getByRole('region', { name: 'Asignaciones' })
     await expect(seguimiento.getByText(/tener un perfil vigente/)).toBeVisible()
     await expect(seguimiento.getByRole('link', { name: 'Ir a Miembros' }))
       .toHaveCount(cuenta.permisos.includes('usuarios:gestionar') ? 1 : 0)
+    // «Cancelar» vuelve al perfil.
     await seguimiento.getByRole('button', { name: 'Cancelar' }).click()
     disponible = true
 
-    await acceso.click()
-    const persona = seguimiento.getByRole('combobox', { name: /^Cuidador/ })
-    await expect(persona.getByRole('option', { name: /Voluntario/ })).toHaveCount(tipo === 'organizacion' ? 1 : 0)
-    await persona.selectOption({ label: 'Mariana Reyes · Cuidador' })
-    await seguimiento.getByRole('button', { name: 'Asignar persona' }).click()
+    await abrirAsignacion()
+    await expect(page.getByRole('radio', { name: /Voluntario/ })).toHaveCount(tipo === 'organizacion' ? 1 : 0)
+    await page.getByRole('radio', { name: /Mariana Reyes/ }).check()
+    await page.getByRole('button', { name: 'Asignar persona' }).click()
     await expect.poll(() => asignacion).toEqual({ usuario_id: candidata.usuario_id, tipo: 'cuidador_asignado' })
-    await expect(seguimiento.getByText('Mariana Reyes', { exact: true })).toBeVisible()
+    // Al asignar se vuelve al perfil, que muestra al cuidador en «Cuidado».
+    await expect(page.getByText('Mariana Reyes', { exact: true })).toBeVisible()
   })
 }
 
@@ -208,6 +210,7 @@ test('Visitas y Solicitudes están reservadas a Organización, incluso con permi
   const sim = await simular(page, { cuentas: [cuenta] })
   await page.route(`${backend}/contexto`, (r) => r.fulfill({ json: { data: cuenta } }))
   await iniciarSesion(page, sim.correo)
+  // Sin módulos de panel (Visitas y Solicitudes son de Organización) el Inicio conserva los accesos rápidos.
   const inicio = page.getByRole('region', { name: 'Accesos rápidos' })
   await expect(inicio.getByRole('link', { name: /Agenda/ })).toBeVisible()
   await expect(inicio.getByRole('link', { name: /visitas|solicitudes/i })).toHaveCount(0)
@@ -278,7 +281,7 @@ test('RF-10: restaura y envía la misma captura de visita después de cerrar la 
 
 test('el gestor consulta auditoría y gestiona una solicitud de visita existente', async ({ page }) => {
   const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Organización sintética',
-    permisos: ['auditoria:ver', 'visitas:autorizar'] })
+    permisos: ['auditoria:ver', 'visitas:autorizar', 'visitas:ver'] })
   const sim = await simular(page, { cuentas: [cuenta] })
   const id = '44444444-4444-4444-8444-444444444444'
   const otraSolicitud = '55555555-5555-4555-8555-555555555555'
@@ -297,10 +300,11 @@ test('el gestor consulta auditoría y gestiona una solicitud de visita existente
       { solicitud_visita_id: id, estado: rechazo ? 'rechazada' : 'pendiente', visitante: { nombres: 'Juan', apellidos: 'Prueba' },
         persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', motivo: 'Visita comunitaria' },
       { solicitud_visita_id: otraSolicitud, estado: autorizacion ? 'autorizada' : 'pendiente', visitante: { nombres: 'Lina', apellidos: 'Prueba' },
-        persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', motivo: 'Acompañamiento' },
+        persona_a_visitar: 'Juana Prueba', fecha_propuesta: fecha, hora_propuesta: '09:00', hora_fin_propuesta: '10:00', motivo: 'Acompañamiento' },
     ]) })
     if (path.endsWith('/envejecientes')) return r.fulfill({ json: pagina([adulto]) })
     if (path.endsWith('/candidatos/visita')) return r.fulfill({ json: pagina([{ usuario_id: sim.usuarioId, nombre: 'Responsable de campo' }]) })
+    if (path.endsWith(visitaId)) return r.fulfill({ json: { data: { visita_id: visitaId, fecha, hora_programada: '09:00', hora_fin_programada: '10:00', estado: 'programada', razon: 'Acompañamiento', adultos: [adulto], participantes: [], autorizada_por: { usuario_id: sim.usuarioId } } } })
     if (path.endsWith(`/${id}/rechazar`)) {
       rechazo = r.request().postDataJSON()
       return r.fulfill({ json: { data: { solicitud_visita_id: id } } })
@@ -313,24 +317,24 @@ test('el gestor consulta auditoría y gestiona una solicitud de visita existente
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/auditoria`)
-  await expect(page.getByText('Alta · Cuenta')).toBeVisible()
-  await expect(page.getByText('Exportación · Reporte exportado')).toBeVisible()
-  await expect(page.getByText('Exportación · Informe médico')).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Alta', exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Reporte exportado', exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByRole('cell', { name: 'Informe médico', exact: true })).toBeVisible()
   await expect(page.getByText(/Persona Revisora/).first()).toBeVisible()
   await page.goto(`${ruta}/solicitudes-visita`)
   await page.getByRole('button', { name: 'Rechazar', exact: true }).first().click()
-  await page.getByLabel(/^Motivo del rechazo/).fill('La fecha debe confirmarse con el equipo.')
-  await page.getByRole('button', { name: 'Confirmar rechazo' }).click()
+  await page.getByLabel(/^Motivo que verá el visitante/).fill('La fecha debe confirmarse con el equipo.')
+  await page.getByRole('button', { name: 'Rechazar solicitud', exact: true }).click()
   await expect(page.getByText('Solicitud rechazada.')).toBeVisible()
   expect(rechazo).toEqual({ motivo: 'La fecha debe confirmarse con el equipo.' })
   const autorizar = page.getByRole('button', { name: 'Autorizar', exact: true })
   await expect(autorizar).toHaveCount(1)
   await autorizar.click()
-  await page.getByLabel(/Expediente del adulto/).selectOption(adultoId)
-  await page.getByLabel(/Responsable de la visita/).selectOption(sim.usuarioId)
+  await page.getByLabel(/Persona mayor de la organización/).selectOption(adultoId)
+  await page.getByLabel(/Responsable de la organización/).selectOption(sim.usuarioId)
   await page.getByRole('button', { name: 'Autorizar y programar' }).click()
-  await expect(page.getByText('Solicitud autorizada y visita programada.')).toBeVisible()
-  expect(autorizacion).toEqual({ envejeciente_id: adultoId, participante_id: sim.usuarioId, fecha, hora: '09:00' })
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
+  expect(autorizacion).toEqual({ envejeciente_id: adultoId, participante_id: sim.usuarioId, fecha, hora: '09:00', hora_fin_programada: '10:00' })
 })
 
 test('ID04: programa y autoriza una visita con adultos y visitantes seleccionados', async ({ page }) => {
@@ -348,6 +352,8 @@ test('ID04: programa y autoriza una visita con adultos y visitantes seleccionado
     if (path.endsWith('/candidatos/visita')) return r.fulfill({ json: pagina([visitante]) })
     if (path.endsWith('/visitas') && r.request().method() === 'POST') {
       alta = r.request().postDataJSON()
+      visita.pendiente_autorizacion = false
+      visita.autorizada_por = { usuario_id: sim.usuarioId }
       return r.fulfill({ status: 201, json: { data: visita } })
     }
     if (path.endsWith('/visitas')) return r.fulfill({ json: pagina([]) })
@@ -362,26 +368,31 @@ test('ID04: programa y autoriza una visita con adultos y visitantes seleccionado
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas`)
   await page.getByRole('button', { name: 'Programar visita', exact: true }).click()
-  await page.getByLabel(/^Fecha de la visita/).fill(fecha)
-  await page.getByLabel(/^Hora de inicio/).fill('09:00')
-  await page.getByLabel(/^Hora de fin/).fill('10:00')
+  await page.getByLabel(/^Nombre de quien realizará la visita/).fill('Patricia Prueba')
+  await page.getByLabel(/^Correo del visitante/).fill('patricia@example.test')
+  await page.getByRole('button', { name: 'Continuar con el horario' }).click()
+  await page.getByLabel(/^Fecha/).fill(fecha)
+  await page.getByLabel(/^Desde/).fill('09:00')
+  await page.getByLabel(/^Hasta/).fill('10:00')
   await page.getByLabel(/^Motivo de la visita/).fill(visita.razon)
-  const programar = page.getByRole('button', { name: 'Guardar visita pendiente', exact: true })
+  const programar = page.getByRole('button', { name: 'Programar y autorizar visita', exact: true })
   const adultoSeleccion = page.getByRole('checkbox', { name: 'Juana Prueba' })
   await expect(programar).toBeDisabled()
+  // Los adultos y los responsables se eligen en una hoja («Añadir») y quedan como fichas.
+  await page.getByRole('button', { name: /^Añadir.*adultos de la visita/i }).click()
   await adultoSeleccion.check()
-  await page.getByRole('checkbox', { name: visitante.nombre }).check()
+  await page.getByRole('button', { name: 'Listo' }).click()
   await expect(programar).toBeEnabled()
   await page.getByRole('button', { name: 'Quitar Juana Prueba' }).click()
   await expect(programar).toBeDisabled()
+  await page.getByRole('button', { name: /^Añadir.*adultos de la visita/i }).click()
   await adultoSeleccion.check()
+  await page.getByRole('button', { name: 'Listo' }).click()
   await programar.click()
-  await expect(page.getByRole('heading', { name: 'Detalle de visita' })).toBeVisible()
-  expect(alta).toEqual({ fecha, hora_programada: '09:00', hora_fin_programada: '10:00', autorizar: false,
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
+  expect(alta).toMatchObject({ fecha, hora_programada: '09:00', hora_fin_programada: '10:00', autorizar: true,
+    visitante_externo: { tipo: 'personal', nombre: 'Patricia Prueba', correo: 'patricia@example.test', cantidad: 1 },
     razon: visita.razon, envejeciente_ids: [adultoId], participante_ids: [visitante.usuario_id] })
-  await expect(page.getByText('Pendiente de autorización', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Autorizar visita', exact: true }).click()
-  await expect(page.getByText('Visita autorizada. El equipo responsable ya puede verla.')).toBeVisible()
   await expect(page.getByText('Pendiente de autorización', { exact: true })).toHaveCount(0)
 })
 
@@ -439,25 +450,25 @@ test(`ID04: administración agenda una solicitud ${institucional ? 'instituciona
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/visitas`)
-  await page.getByRole('button', { name: 'Solicitudes externas' }).click()
-  await page.getByRole('button', { name: 'Revisar y autorizar' }).click()
-  await expect(page.getByText(/complétalo en Cuenta → Perfiles globales de cuidadores/)).toBeVisible()
+  await page.getByRole('tab', { name: 'Solicitudes' }).click()
+  await page.getByRole('button', { name: 'Autorizar', exact: true }).click()
+  await expect(page.getByText(/complétalo en Organización \(Configuración en una cuenta familiar\) → Perfiles globales de cuidadores/)).toBeVisible()
   await expect(page.getByRole('option', { name: sinPerfil.nombre, exact: true })).toHaveCount(0)
   if (institucional) {
     await expect(page.getByRole('combobox', { name: /Persona mayor de la organización/ })).toHaveCount(0)
   } else {
     await page.getByRole('combobox', { name: /Persona mayor de la organización/ }).selectOption(adultoId)
   }
-  await page.getByRole('combobox', { name: /Cuidador o voluntario responsable/ }).selectOption(cuidador.usuario_id)
+  await page.getByRole('combobox', { name: /Responsable de la organización/ }).selectOption(cuidador.usuario_id)
   await expect(page.getByRole('region', { name: 'Calendario de disponibilidad' })).toBeVisible()
-  await page.getByLabel(/^Hora de fin/).fill('10:00')
-  await page.getByRole('button', { name: 'Autorizar y agendar' }).click()
-  await expect(page.getByRole('heading', { name: 'Detalle de visita' })).toBeVisible()
+  await page.getByLabel(/^Hasta/).fill('10:00')
+  await page.getByRole('button', { name: 'Autorizar y programar' }).click()
+  await expect(page.getByRole('heading', { name: 'Visita', exact: true, level: 1 })).toBeVisible()
   expect(autorizacion).toEqual({ ...(!institucional ? { envejeciente_id: adultoId } : {}), participante_id: cuidador.usuario_id, fecha, hora: '09:00', hora_fin_programada: '10:00' })
   await expect(page.getByRole('button', { name: 'Iniciar visita' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Reprogramar visita' }).click()
-  await page.getByLabel(/^Hora de inicio/).fill('11:00')
-  await page.getByLabel(/^Hora de fin/).fill('12:00')
+  await page.getByLabel(/^Desde/).fill('11:00')
+  await page.getByLabel(/^Hasta/).fill('12:00')
   await page.getByRole('button', { name: 'Confirmar nuevo horario' }).click()
   await expect(page.getByText('Nuevo horario guardado.')).toBeVisible()
   expect(reprogramacion).toEqual({ fecha, hora: '11:00', hora_fin_programada: '12:00' })
@@ -472,6 +483,8 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   await page.route(`${backend}/**`, async (r) => {
     const path = new URL(r.request().url()).pathname
     if (path.endsWith('/contexto')) return r.fulfill({ json: { data: cuenta } })
+    if (path.endsWith('/envejecientes') || path.endsWith('/cuidados/agenda')) return r.fulfill({ json: pagina([]) })
+    if (path.endsWith('/cuidados/pendientes')) return r.fulfill({ json: { data: { total: 1, alertas_activas: 0, necesidades_pendientes: 0, tareas_pendientes: 1, administraciones_pendientes: 0 } } })
     if (path.endsWith('/tareas')) return r.fulfill({ json: pagina([tarea]) })
     if (path.endsWith(tareaId)) return r.fulfill({ json: { data: tarea } })
     if (path.endsWith('/evidencias')) return r.fulfill({ json: { data: [] } })
@@ -479,6 +492,7 @@ test('RF-16: la interfaz bloquea completar una tarea que carece de evidencia val
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/agenda`)
+  await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await page.getByRole('button', { name: /Seguimiento de prueba/ }).click()
   await expect(page.getByText('Para completar esta tarea hace falta una evidencia validada.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Completar', exact: true })).toHaveCount(0)
@@ -517,7 +531,11 @@ test('RF-19: configura la organización con catálogos dependientes e interrupto
   })
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/configuracion`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Configurar organización' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Organización' })).toBeVisible()
+  // Figma «Configurar organización»: datos en lista y «Editar datos» abre el formulario de contacto.
+  await expect(page.getByRole('heading', { name: 'Datos de la organización' })).toBeVisible()
+  await expect(page.getByRole('form', { name: 'Datos de contacto institucional' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Editar datos' }).click()
 
   const contacto = page.getByRole('form', { name: 'Datos de contacto institucional' })
   await contacto.getByRole('combobox', { name: /^Categoría/ }).selectOption('4')
@@ -533,7 +551,7 @@ test('RF-19: configura la organización con catálogos dependientes e interrupto
   const guardarPreferencias = preferencias.getByRole('button', { name: 'Guardar preferencias' })
   await expect(guardarPreferencias).toBeDisabled()
   await preferencias.getByRole('spinbutton', { name: /^Días sin visita/ }).fill('20')
-  await preferencias.getByRole('switch', { name: 'Notificar casos prioritarios' }).click()
+  await preferencias.getByRole('switch', { name: 'Notificar alertas' }).click()
   await guardarPreferencias.click()
   await expect.poll(() => preferenciasGuardadas).toEqual({ valores: { dias_sin_visita_alerta: '20', notificar_casos_prioritarios: 'true' } })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
@@ -557,6 +575,7 @@ test('la transferencia de titularidad solo está en Configuración y desaparece 
     const { pathname } = new URL(req.request().url())
     if (pathname.endsWith('/contexto')) return req.fulfill({ json: { data: { ...cuenta, es_titular: esTitular } } })
     if (pathname.endsWith('/configuracion')) return req.fulfill({ json: { data: [] } })
+    if (pathname.endsWith('/envejecientes')) return req.fulfill({ json: pagina([adulto]) })
     if (pathname.endsWith('/candidatos/titularidad')) return req.fulfill({ json: pagina([{ membresia_id: '24', nombre: 'Gestora sintética' }]) })
     if (pathname.endsWith('/titularidad') && req.request().method() === 'POST') {
       transferida = req.request().postDataJSON()
@@ -568,9 +587,16 @@ test('la transferencia de titularidad solo está en Configuración y desaparece 
 
   await iniciarSesion(page, sim.correo)
   await page.goto(`${ruta}/cuenta`)
-  await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toBeVisible()
+  // Inicio del Coordinador de una Familia: solo el panel; ni datos de la cuenta ni titularidad.
+  await expect(page.getByRole('region', { name: 'Resumen de hoy' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Titularidad' })).toHaveCount(0)
-  await page.getByRole('link', { name: 'Configurar cuenta', exact: true }).click()
+  // La transferencia solo está en Configuración (Más → Configuración, o el menú lateral en pantallas anchas).
+  const navegacionTitular = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
+  const masTitular = navegacionTitular.getByRole('button', { name: 'Más' })
+  if (await masTitular.count()) await masTitular.click()
+  await page.getByRole('link', { name: 'Configuración', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Datos de la cuenta' })).toBeVisible()
   const titularidad = page.getByRole('region', { name: 'Titularidad' })
   await titularidad.getByRole('button', { name: 'Transferir titularidad' }).click()
   await titularidad.getByRole('combobox', { name: /^Nuevo titular/ }).selectOption('24')
@@ -579,6 +605,60 @@ test('la transferencia de titularidad solo está en Configuración y desaparece 
   await expect.poll(() => transferida).toEqual({ membresia_id: '24' })
   await expect(titularidad).toHaveCount(0)
   await expect(page).toHaveURL(`${ruta}/configuracion`)
+})
+
+test('el Coordinador sin permiso de configuración encuentra los datos de la cuenta, los perfiles de cuidador y el plan fuera de Inicio', async ({ page }) => {
+  const cuenta = cuentaActiva({ cuenta_id: cuentaId, nombre: 'Organización sintética', rol: 'coordinador',
+    permisos: ['adultos:ver', 'cuidadores:gestionar', 'cuenta:suscripcion'] })
+  const sim = await simular(page, { cuentas: [cuenta] })
+  await page.route(backend, (r) => r.fulfill({ json: { data: { cuenta: {
+    cuenta_id: cuentaId, nombre: cuenta.nombre, tipo: cuenta.tipo,
+    categoria: { categoria_cuenta_id: 3, nombre: 'Iglesia o parroquia' },
+    municipio: { municipio_cod: '0101', nombre: 'Santo Domingo de Guzmán', provincia_cod: '01', provincia: 'Distrito Nacional' },
+    fecha_creacion: '2026-11-07T12:00:00Z',
+  }, contexto: cuenta } } }))
+  await page.route(`${backend}/**`, (r) => {
+    const path = new URL(r.request().url()).pathname
+    if (path.endsWith('/contexto')) return r.fulfill({ json: { data: cuenta } })
+    if (path.endsWith('/envejecientes') || path.endsWith('/candidatos/cuidado')) return r.fulfill({ json: pagina([adulto]) })
+    return r.fallback()
+  })
+  await iniciarSesion(page, sim.correo)
+  // Inicio: solo el panel (Figma «Inicio v3»).
+  await expect(page.getByRole('region', { name: 'Resumen de hoy' })).toBeVisible()
+  for (const nombre of ['Datos de la cuenta', 'Perfiles globales de cuidadores', 'Suscripción']) await expect(page.getByRole('heading', { name: nombre })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Ver suscripción y pagos' })).toHaveCount(0)
+
+  // Sin «organizacion:configurar» no hay Configuración, pero sí «Datos de cuenta» y «Plan y pago» en Más (móvil) o el menú lateral.
+  const navegacion = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
+  const entradas = async () => {
+    await expect(navegacion.first()).toBeVisible()
+    const mas = navegacion.getByRole('button', { name: 'Más' })
+    const enMovil = await mas.isVisible()
+    if (!enMovil) return navegacion
+    await mas.click()
+    return page.getByRole('dialog', { name: 'Más opciones' })
+  }
+  let lugar = await entradas()
+  await expect(lugar.getByRole('link', { name: /^(Configuración|Organización)$/ })).toHaveCount(0)
+  await expect(lugar.getByRole('link', { name: 'Plan y pago', exact: true })).toBeVisible()
+  await lugar.getByRole('link', { name: 'Datos de cuenta', exact: true }).click()
+  await expect(page).toHaveURL(`${ruta}/datos-cuenta`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Datos de la cuenta' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Datos de la cuenta' })).toBeVisible()
+  await expect(page.getByText('Iglesia o parroquia')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Perfiles globales de cuidadores' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Configurar organización' })).toHaveCount(0)
+
+  // La suscripción se abre desde la misma entrada.
+  await page.goto(`${ruta}/cuenta`)
+  lugar = await entradas()
+  await lugar.getByRole('link', { name: 'Plan y pago', exact: true }).click()
+  await expect(page).toHaveURL(`${ruta}/suscripcion`)
+
+  // Quien no tiene el permiso no ve la entrada ni abre la pantalla.
+  await page.goto(`${ruta}/configuracion`)
+  await expect(page.getByText('No tienes acceso a este módulo de la cuenta.')).toBeVisible()
 })
 
 test('RF-16: programa una serie semanal con un cuidador asignado y días ISO', async ({ page }) => {
@@ -604,9 +684,9 @@ test('RF-16: programa una serie semanal con un cuidador asignado y días ISO', a
   await page.goto(`${ruta}/agenda`)
   await page.getByRole('button', { name: 'Nueva tarea' }).click()
   await page.getByLabel(/^Título de la tarea/).fill('Seguimiento semanal')
-  await page.getByRole('combobox', { name: /^Prioridad/ }).selectOption('2')
   await page.getByRole('combobox', { name: /^Adulto mayor/ }).selectOption(adultoId)
   await page.getByRole('combobox', { name: /^Cuidador asignado/ }).selectOption('12')
+  await page.getByRole('button', { name: 'Continuar' }).click()
   const lunes = new Date()
   lunes.setUTCDate(lunes.getUTCDate() + (8 - lunes.getUTCDay()) % 7 + 7)
   const domingo = new Date(lunes)
@@ -615,12 +695,15 @@ test('RF-16: programa una serie semanal con un cuidador asignado y días ISO', a
   const hasta = domingo.toISOString().slice(0, 10)
   await page.getByLabel(/^Fecha programada/).fill(fecha)
   await page.getByLabel(/^Hora \(opcional\)/).fill('09:00')
-  await page.getByText('Semanal', { exact: true }).click()
-  await page.getByText('Lunes', { exact: true }).click()
-  await page.getByText('Domingo', { exact: true }).click()
-  await page.getByLabel(/^Se repite hasta/).fill(hasta)
-  await expect(page.getByText(/Se crearán 2 tareas/)).toBeVisible()
+  await page.getByRole('radio', { name: 'Media' }).check()
   await page.getByRole('checkbox', { name: 'Requiere evidencia para completar' }).check()
+  await page.getByRole('button', { name: 'Continuar' }).click()
+  await page.getByRole('radio', { name: 'Semanal' }).check()
+  await page.getByRole('checkbox', { name: 'Lunes' }).check()
+  await page.getByRole('checkbox', { name: 'Domingo' }).check()
+  await page.getByLabel(/^Se repite hasta/).fill(hasta)
+  // «a. m.» lleva un espacio de no separación (no se parte al final de una línea); una expresión regular lee el texto sin normalizar.
+  await expect(page.getByText(/Se crearán 2 tareas: los lunes y domingos a las 9:00 a\.\sm\. hasta el/)).toBeVisible()
   await page.getByRole('button', { name: 'Crear tarea' }).click()
   await expect.poll(() => alta).toMatchObject({ cuidador_id: '12', prioridad_id: 2, fecha_programada: fecha, hora_programada: '09:00',
     requiere_evidencia: true, repeticion: { frecuencia: 'semanal', hasta, dias_semana: [1, 7] } })

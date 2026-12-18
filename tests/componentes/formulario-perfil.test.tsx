@@ -292,7 +292,7 @@ describe('Cambiar contraseña · requisitos en vivo', () => {
     const u = userEvent.setup()
     abrir()
     const dialogo = await abrirPanelPassword(u)
-    const textos = ['Al menos 8 caracteres', 'Una letra mayúscula', 'Una letra minúscula', 'Un número', 'Un carácter especial (por ejemplo ! @ # $)', 'Ambas contraseñas coinciden']
+    const textos = ['Al menos 8 caracteres', 'Una letra mayúscula (A-Z)', 'Una letra minúscula (a-z)', 'Un número', 'Un carácter especial (por ejemplo ! @ # $)', 'Ambas contraseñas coinciden']
     for (const t of textos) expect(requisito(dialogo, t)).toHaveTextContent('(pendiente)')
 
     const nueva = campoPassword(dialogo, /^Nueva contraseña/)
@@ -312,18 +312,21 @@ describe('Cambiar contraseña · requisitos en vivo', () => {
   })
 
   it.each([
-    ['sin mayúscula', 'abcdefg1!', 'Una letra mayúscula'],
-    ['sin minúscula', 'ABCDEFG1!', 'Una letra minúscula'],
+    ['sin mayúscula', 'abcdefg1!', 'Una letra mayúscula (A-Z)'],
+    ['sin minúscula', 'ABCDEFG1!', 'Una letra minúscula (a-z)'],
     ['sin número', 'Abcdefgh!', 'Un número'],
     ['sin carácter especial', 'Abcdefg12', 'Un carácter especial (por ejemplo ! @ # $)'],
     ['demasiado corta', 'Ab1!', 'Al menos 8 caracteres'],
+    // Supabase Auth solo cuenta letras y símbolos ASCII: la lista no puede marcar en verde lo que el servidor rechaza.
+    ['con la Ñ como única mayúscula', 'Ñandú2024!', 'Una letra mayúscula (A-Z)'],
+    ['con la ñ como único carácter especial', 'Contraseña1', 'Un carácter especial (por ejemplo ! @ # $)'],
   ])('una contraseña %s deja pendiente solo ese requisito', async (_caso, password, pendiente) => {
     const u = userEvent.setup()
     abrir()
     const dialogo = await abrirPanelPassword(u)
     await u.type(campoPassword(dialogo, /^Nueva contraseña/), password)
 
-    const base = ['Al menos 8 caracteres', 'Una letra mayúscula', 'Una letra minúscula', 'Un número', 'Un carácter especial (por ejemplo ! @ # $)']
+    const base = ['Al menos 8 caracteres', 'Una letra mayúscula (A-Z)', 'Una letra minúscula (a-z)', 'Un número', 'Un carácter especial (por ejemplo ! @ # $)']
     for (const t of base) expect(requisito(dialogo, t)).toHaveTextContent(t === pendiente ? '(pendiente)' : '(cumplido)')
   })
 })

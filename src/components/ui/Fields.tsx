@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * Fields.tsx — Campos de formulario: TextField, PasswordField, SelectField, TextareaField, SearchInput,
  * Checkbox, CheckboxGroup, Switch, ChoicePills. Todos con etiqueta, ayuda contextual y error accesible
@@ -14,10 +16,10 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react'
-import { Check, CircleAlert, Eye, EyeOff, Search } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useAyudaAbreviaturas } from './Abreviaturas'
 import { HelpTip } from './Display'
+import { Icono } from './Icono'
 
 interface FieldShellProps {
   label?: string
@@ -32,13 +34,13 @@ interface FieldShellProps {
   children: ReactNode
 }
 
-const LABEL = 'text-base font-semibold text-ink'
+const LABEL = 'text-cuerpo font-semibold text-ink wrap-anywhere'
 
 /** Marca de campo obligatorio: asterisco visible + "(obligatorio)" para lectores de pantalla. */
 const Obligatorio = () => (
   <>
     <span aria-hidden> *</span>
-    <span className="sr-only"> (obligatorio)</span>
+    <span className="sr-only"><Texto>{" (obligatorio)"}</Texto></span>
   </>
 )
 
@@ -46,16 +48,16 @@ const Obligatorio = () => (
 function MensajeCampo({ id, error, hint }: { id: string; error?: string; hint?: string }) {
   if (error) {
     return (
-      <p className="flex items-start gap-1.5 text-danger text-sm" role="alert" id={`${id}-err`}>
-        <CircleAlert size={16} className="mt-0.5 flex-none" aria-hidden />
-        <span>{error}</span>
+      <p className="flex items-start gap-1.5 text-danger text-ayuda" role="alert" id={`${id}-err`}>
+        <Icono nombre="error" tamano={20} className="flex-none" />
+        <span>{tr(error)}</span>
       </p>
     )
   }
   if (hint) {
     return (
-      <p className="text-muted text-sm" id={`${id}-hint`}>
-        {hint}
+      <p className="text-muted text-ayuda" id={`${id}-hint`}>
+        {tr(hint)}
       </p>
     )
   }
@@ -68,22 +70,22 @@ function FieldShell({ label, required, error, hint, help, id, footer, children }
       {label && (
         <div className="flex items-center gap-1">
           <label htmlFor={id} className={LABEL}>
-            {label}
+            {tr(label)}
             {required && <Obligatorio />}
           </label>
-          {help && <HelpTip label={`Ayuda: ${label}`}>{help}</HelpTip>}
+          {help && <HelpTip label={tr(`Ayuda: ${label}`)}>{tr(help)}</HelpTip>}
         </div>
       )}
-      {children}
+      {tr(children)}
       {footer ? (
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           <div className="min-w-0 grow">
-            <MensajeCampo id={id} error={error} hint={hint} />
+            <MensajeCampo id={id} error={tr(error)} hint={tr(hint)} />
           </div>
-          <div className="flex-none">{footer}</div>
+          <div className="flex-none">{tr(footer)}</div>
         </div>
       ) : (
-        <MensajeCampo id={id} error={error} hint={hint} />
+        <MensajeCampo id={id} error={tr(error)} hint={tr(hint)} />
       )}
     </div>
   )
@@ -101,11 +103,15 @@ type PropsAbreviaturas = {
   procesarAbreviaturas?: boolean
 }
 
-/** Clase base de inputs: 52 px de alto, 16 px de letra (evita el zoom de iOS). */
+/**
+ * Clase base de inputs (Figma «Campo»): 52 px de alto, 16 px de letra (evita el zoom de iOS), fondo blanco,
+ * borde #64748B de 1 px (contraste 3:1) y esquinas de 12 px. Deshabilitado: fondo gris claro.
+ */
 export const INPUT =
-  'w-full min-h-[52px] px-4 bg-bg border border-line rounded-sm text-base text-ink transition ' +
-  'focus:outline-none focus:border-blue focus:ring-[3px] focus:ring-blue/25 disabled:bg-surface-2 disabled:text-muted'
-const INVALIDO = 'border-danger'
+  'w-full min-h-[52px] px-4 bg-surface border border-line rounded-md text-cuerpo text-ink transition placeholder:text-muted ' +
+  'focus:outline-none focus:border-blue focus:ring-[3px] focus:ring-blue/25 disabled:bg-surface-2 disabled:text-muted disabled:cursor-not-allowed'
+// Error: borde rojo de 2 px (el segundo píxel va por dentro con una sombra para no mover el contenido).
+const INVALIDO = 'border-danger shadow-[inset_0_0_0_1px_#c0392b]'
 
 const describedBy = (fid: string, error?: string, hint?: string) => (error ? `${fid}-err` : hint ? `${fid}-hint` : undefined)
 
@@ -115,7 +121,7 @@ function TextFieldBase({ label, error, hint, help, required, id, className, ...r
   const auto = useId()
   const fid = id ?? auto
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid}>
       <input
         id={fid}
         className={cn(INPUT, error && INVALIDO, className)}
@@ -155,7 +161,7 @@ function TextFieldAbreviado({
     manejadores: { onChange, onKeyDown, onKeyUp, onClick, onFocus, onBlur },
   })
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid} footer={boton}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid} footer={boton}>
       <div className="relative">
         <input
           ref={ref}
@@ -168,14 +174,15 @@ function TextFieldAbreviado({
           {...rest}
           {...campoProps}
         />
-        {lista}
+        {tr(lista)}
       </div>
     </FieldShell>
   )
 }
 
 export function TextField({ abreviaturas, procesarAbreviaturas, ...props }: PropsTexto & PropsAbreviaturas) {
-  return abreviaturas ? <TextFieldAbreviado {...props} procesar={procesarAbreviaturas} /> : <TextFieldBase {...props} />
+  const localizadas = { ...props, placeholder: tr(props.placeholder) }
+  return abreviaturas ? <TextFieldAbreviado {...localizadas} procesar={procesarAbreviaturas} /> : <TextFieldBase {...localizadas} />
 }
 
 export function PasswordField({ label, error, hint, help, required, id, ...rest }: BaseProps & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
@@ -183,7 +190,7 @@ export function PasswordField({ label, error, hint, help, required, id, ...rest 
   const fid = id ?? auto
   const [show, setShow] = useState(false)
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid}>
       <div className="relative">
         <input
           id={fid}
@@ -198,9 +205,9 @@ export function PasswordField({ label, error, hint, help, required, id, ...rest 
           type="button"
           className="absolute right-0.5 top-1/2 -translate-y-1/2 size-12 grid place-items-center text-ink rounded-sm"
           onClick={() => setShow((s) => !s)}
-          aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          aria-label={tr(show ? 'Ocultar contraseña' : 'Mostrar contraseña')}
         >
-          {show ? <Eye size={22} /> : <EyeOff size={22} />}
+          <Icono nombre={show ? 'visibility' : 'visibility_off'} tamano={24} />
         </button>
       </div>
     </FieldShell>
@@ -220,12 +227,12 @@ export function SelectField({
   ...rest
 }: BaseProps & {
   placeholder?: string
-  options: Array<string | { value: string; label: string }>
+  options: Array<string | { value: string; label: string; traducir?: boolean }>
 } & SelectHTMLAttributes<HTMLSelectElement>) {
   const auto = useId()
   const fid = id ?? auto
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid}>
       <select
         id={fid}
         className={cn(INPUT, 'select-arrow', error && INVALIDO, className)}
@@ -236,14 +243,14 @@ export function SelectField({
       >
         {placeholder !== undefined && (
           <option value="" disabled>
-            {placeholder}
+            {tr(placeholder)}
           </option>
         )}
         {options.map((o) => {
           const v = typeof o === 'string' ? { value: o, label: o } : o
           return (
             <option key={v.value} value={v.value}>
-              {v.label}
+              {v.traducir === false ? v.label : tr(v.label)}
             </option>
           )
         })}
@@ -260,7 +267,7 @@ function TextareaFieldBase({ label, error, hint, help, required, id, className, 
   const auto = useId()
   const fid = id ?? auto
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid}>
       <textarea
         id={fid}
         className={cn(INPUT, AREA, error && INVALIDO, className)}
@@ -300,7 +307,7 @@ function TextareaFieldAbreviado({
     manejadores: { onChange, onKeyDown, onKeyUp, onClick, onFocus, onBlur },
   })
   return (
-    <FieldShell label={label} required={required} error={error} hint={hint} help={help} id={fid} footer={boton}>
+    <FieldShell label={tr(label)} required={required} error={tr(error)} hint={tr(hint)} help={help} id={fid} footer={boton}>
       <div className="relative">
         <textarea
           ref={ref}
@@ -313,7 +320,7 @@ function TextareaFieldAbreviado({
           {...rest}
           {...campoProps}
         />
-        {lista}
+        {tr(lista)}
       </div>
     </FieldShell>
   )
@@ -323,17 +330,17 @@ export function TextareaField({ abreviaturas, procesarAbreviaturas, ...props }: 
   return abreviaturas ? <TextareaFieldAbreviado {...props} procesar={procesarAbreviaturas} /> : <TextareaFieldBase {...props} />
 }
 
-export function SearchInput({ className, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+export function SearchInput({ className, placeholder = 'Buscar...', ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <div className={cn('relative', className)}>
       <input
         type="search"
-        className="w-full min-h-12 pl-4 pr-11 bg-surface border border-line rounded-3xl text-base focus:outline-none focus:border-blue focus:ring-[3px] focus:ring-blue/25"
-        placeholder="Buscar..."
-        aria-label="Buscar"
+        className="w-full min-h-12 pl-4 pr-11 bg-surface border border-line rounded-3xl text-cuerpo focus:outline-none focus:border-blue focus:ring-[3px] focus:ring-blue/25"
+        placeholder={tr(placeholder)}
+        aria-label={tr("Buscar")}
         {...rest}
       />
-      <Search size={20} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden />
+      <Icono nombre="search" tamano={24} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
     </div>
   )
 }
@@ -352,24 +359,36 @@ export function Checkbox({
   const casilla = (
     <label
       htmlFor={fid}
-      className={cn('flex items-center gap-3 min-h-12 text-sm text-ink-2 cursor-pointer [&_a]:text-navy [&_a]:font-semibold [&_a]:underline', className)}
+      className={cn(
+        'flex items-start gap-3 min-h-12 py-2.5 text-cuerpo text-ink cursor-pointer [&_a]:text-navy [&_a]:font-semibold [&_a]:underline',
+        rest.disabled && 'cursor-not-allowed opacity-55',
+        className,
+      )}
     >
-      <input
-        id={fid}
-        type="checkbox"
-        className="size-6 m-0 accent-navy flex-none"
-        aria-invalid={!!error || undefined}
-        aria-describedby={describedBy(fid, error, hint)}
-        {...rest}
-      />
-      <span>{label}</span>
+      <span className="relative size-7 flex-none">
+        <input
+          id={fid}
+          type="checkbox"
+          className="peer absolute inset-0 m-0 size-7 appearance-none rounded-[5px] cursor-[inherit]"
+          aria-invalid={!!error || undefined}
+          aria-describedby={describedBy(fid, error, hint)}
+          {...rest}
+        />
+        <Icono
+          nombre="check_box_outline_blank"
+          tamano={28}
+          className={cn('pointer-events-none absolute inset-0 peer-checked:hidden', error ? 'text-danger' : 'text-muted')}
+        />
+        <Icono nombre="check_box" tamano={28} className="pointer-events-none absolute inset-0 hidden text-blue-principal peer-checked:block" />
+      </span>
+      <span>{tr(label)}</span>
     </label>
   )
   if (!error && !hint) return casilla
   return (
     <div className="flex flex-col gap-1 min-w-0">
-      {casilla}
-      <MensajeCampo id={fid} error={error} hint={hint} />
+      {tr(casilla)}
+      <MensajeCampo id={fid} error={tr(error)} hint={tr(hint)} />
     </div>
   )
 }
@@ -409,10 +428,10 @@ export function CheckboxGroup<T extends string>({
     <fieldset id={gid} className="flex flex-col gap-2 min-w-0 border-0 p-0 m-0" aria-describedby={describedBy(gid, error, hint)}>
       <legend className={cn(LABEL, 'flex items-center gap-1 mb-2')}>
         <span>
-          {label}
+          {tr(label)}
           {required && <Obligatorio />}
         </span>
-        {help && <HelpTip label={`Ayuda: ${label}`}>{help}</HelpTip>}
+        {help && <HelpTip label={tr(`Ayuda: ${label}`)}>{tr(help)}</HelpTip>}
       </legend>
       <div className={cn('grid gap-2', columns === 2 && 'grid-cols-1 sm:grid-cols-2')}>
         {options.map((o) => {
@@ -421,25 +440,20 @@ export function CheckboxGroup<T extends string>({
             <label
               key={o.value}
               className={cn(
-                'flex items-center gap-3 min-h-12 px-3 rounded-sm border cursor-pointer text-sm font-semibold select-none',
+                'relative flex items-center gap-3 min-h-12 px-3 rounded-md border cursor-pointer text-cuerpo font-semibold select-none',
                 'has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-blue',
-                on ? 'bg-blue-100 border-navy text-navy' : 'bg-bg border-line text-ink-2',
+                on ? 'bg-blue-100 border-navy text-navy' : 'bg-surface border-line text-ink-2',
                 error && !on && 'border-danger',
               )}
             >
-              <input type="checkbox" className="sr-only" checked={on} onChange={() => toggle(o.value)} />
-              <span
-                aria-hidden
-                className={cn('grid place-items-center size-6 flex-none rounded-[5px] border-2', on ? 'bg-navy border-navy text-white' : 'border-line bg-white')}
-              >
-                {on && <Check size={16} strokeWidth={3} />}
-              </span>
-              <span>{o.label}</span>
+              <input type="checkbox" className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" checked={on} onChange={() => toggle(o.value)} />
+              <Icono nombre={on ? 'check_box' : 'check_box_outline_blank'} tamano={28} className={cn('pointer-events-none flex-none', on ? 'text-blue-principal' : 'text-muted')} />
+              <span className="pointer-events-none">{tr(o.label)}</span>
             </label>
           )
         })}
       </div>
-      <MensajeCampo id={gid} error={error} hint={hint} />
+      <MensajeCampo id={gid} error={tr(error)} hint={tr(hint)} />
     </fieldset>
   )
 }
@@ -464,7 +478,7 @@ export function Switch({
     <div className="flex items-center justify-between gap-4">
       {label && (
         <label htmlFor={fid} className="text-base text-ink">
-          {label}
+          {tr(label)}
         </label>
       )}
       <button
@@ -532,7 +546,7 @@ export function ChoicePills<T extends string>({
       tabIndex={-1}
       className="flex flex-col gap-2 min-w-0 outline-none"
       role="radiogroup"
-      aria-label={label}
+      aria-label={tr(label)}
       aria-required={required || undefined}
       aria-invalid={!!error || undefined}
       aria-describedby={describedBy(gid, error, hint)}
@@ -540,10 +554,10 @@ export function ChoicePills<T extends string>({
       {label && (
         <span className={cn(LABEL, 'flex items-center gap-1')}>
           <span>
-            {label}
+            {tr(label)}
             {required && <Obligatorio />}
           </span>
-          {help && <HelpTip label={`Ayuda: ${label}`}>{help}</HelpTip>}
+          {help && <HelpTip label={tr(`Ayuda: ${label}`)}>{tr(help)}</HelpTip>}
         </span>
       )}
       <div className="flex flex-wrap gap-2">
@@ -554,18 +568,18 @@ export function ChoicePills<T extends string>({
             role="radio"
             aria-checked={value === o.value}
             className={cn(
-              'flex-1 basis-0 min-h-12 px-5 rounded-sm border font-semibold',
-              value === o.value ? 'bg-navy text-white border-navy' : 'bg-bg text-ink-2',
+              'flex-1 basis-0 min-h-12 px-5 rounded-md border font-semibold text-cuerpo',
+              value === o.value ? 'bg-navy text-white border-navy' : 'bg-surface text-ink-2',
               error ? 'border-danger' : value === o.value ? '' : 'border-line',
             )}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => alTecla(e, i)}
           >
-            {o.label}
+            {tr(o.label)}
           </button>
         ))}
       </div>
-      <MensajeCampo id={gid} error={error} hint={hint} />
+      <MensajeCampo id={gid} error={tr(error)} hint={tr(hint)} />
     </div>
   )
 }

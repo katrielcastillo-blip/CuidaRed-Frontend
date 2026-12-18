@@ -1,3 +1,5 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
  * PerfilMiembro.tsx — Perfil de un miembro de la cuenta activa: datos (tabla Usuario), historial de membresías de ESTA
  * cuenta (Membresia: rol, estado, inicio y fin), acceso a adultos mayores (Vinculo: «Adultos mayores que puede ver»
@@ -9,7 +11,7 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CalendarDays, Check, ChevronRight, HandHeart, IdCard, Mail, Pencil, Phone, Trash2, UserCheck, UserCog, UserRound, UserX } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, HandHeart, IdCard, Mail, Pencil, Phone, Trash2, UserCheck, UserCog, UserRound, UserX } from '@/components/icons'
 import { Badge, Button, ButtonLink, EmptyState, InfoRow, Sheet, SuccessOverlay, useToast } from '@/components/ui'
 import { actualizarUsuario, cambiarEstadoUsuario, cambiarRolMiembro, eliminarUsuario, estadoEnCuenta, membresiaEnCuenta } from '@/domain/api'
 import { nombreCompleto, useSession, useUser } from '@/domain/auth'
@@ -88,11 +90,11 @@ export default function PerfilMiembro() {
 
   if (!u || !rol) {
     return (
-      <Page title="Perfil de miembro" back={volverALista}>
+      <Page title={tr("Perfil de miembro")} back={volverALista}>
         <EmptyState
-          title="Miembro no encontrado"
+          title={tr("Miembro no encontrado")}
           text="Esta persona no pertenece a la cuenta activa o el enlace no es válido."
-          action={<ButtonLink to={volverALista}>Volver a miembros</ButtonLink>}
+          action={<ButtonLink to={volverALista}><Texto>{"Volver a miembros"}</Texto></ButtonLink>}
         />
       </Page>
     )
@@ -125,13 +127,13 @@ export default function PerfilMiembro() {
   }
 
   return (
-    <Page title="Perfil de miembro" back={volverALista} wide>
+    <Page title={tr("Perfil de miembro")} back={volverALista} wide>
       {!enLinea && <AvisoSinConexion />}
 
       <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-8 md:items-start">
         <div className="contents md:flex md:flex-col md:gap-6 md:min-w-0">
           {/* Identidad */}
-          <section className="order-1 md:order-none flex flex-col items-center gap-3 text-center md:px-5 md:py-8 md:rounded-md md:bg-surface md:shadow-1" aria-label="Datos del miembro">
+          <section className="order-1 md:order-none flex flex-col items-center gap-3 text-center md:px-5 md:py-8 md:rounded-md md:bg-surface md:shadow-1" aria-label={tr("Datos del miembro")}>
             <MiembroAvatarGrande src={u.avatar} size={112} />
             <div className="flex flex-col gap-0.5 max-w-full">
               <h2 className="text-[28px] font-bold leading-tight text-[#0a3fa0] wrap-anywhere">{nombre}</h2>
@@ -141,8 +143,8 @@ export default function PerfilMiembro() {
               <RolBadge rol={rol} inactivo={inactivo} grande />
               <EstadoBadge estado={estado} grande />
             </div>
-            {esTitular && <Badge tone="info">Titular de la cuenta</Badge>}
-            {esYo && <p className="text-sm text-muted">Esta es tu cuenta.</p>}
+            {esTitular && <Badge tone="info"><Texto>{"Titular de la cuenta"}</Texto></Badge>}
+            {esYo && <p className="text-sm text-muted"><Texto>{"Esta es tu cuenta."}</Texto></p>}
           </section>
 
           {/* Adultos mayores a los que tiene acceso (tabla Vinculo): autorización explícita del familiar, asignados del cuidador/voluntario */}
@@ -150,13 +152,11 @@ export default function PerfilMiembro() {
             <AccesosAdultos key={`${u.id}-${rol}`} usuario={u} rol={rol} className="order-4 md:order-none" />
           ) : (
             <section className={`order-4 md:order-none ${TARJETA}`} aria-labelledby="h-vinculos">
-              <h3 id="h-vinculos" className="text-base font-bold">
-                Adultos mayores
-              </h3>
+              <h3 id="h-vinculos" className="text-base font-bold"><Texto>{"Adultos mayores"}</Texto></h3>
               <p className="text-sm text-muted">
-                {inactivo
+                {tr(inactivo
                   ? 'Sin acceso: la membresía está inactiva en esta cuenta.'
-                  : `Accede a todos los adultos mayores de la cuenta (${rolTexto(rol)}): no necesita asignaciones individuales.`}
+                  : `Accede a todos los adultos mayores de la cuenta (${rolTexto(rol)}): no necesita asignaciones individuales.`)}
               </p>
             </section>
           )}
@@ -164,28 +164,25 @@ export default function PerfilMiembro() {
           {/* Permisos efectivos */}
           <section className={`order-7 md:order-none ${TARJETA}`} aria-labelledby="h-permisos">
             <div className="flex items-center justify-between gap-3">
-              <h3 id="h-permisos" className="text-base font-bold">
-                Permisos del rol {rolTexto(rol)}
+              <h3 id="h-permisos" className="text-base font-bold"><Texto>{"Permisos del rol "}</Texto>{tr(rolTexto(rol))}
               </h3>
               {puede(yo, 'usuarios:gestionar') && (
-                <Link to={`${base}/roles`} className="inline-flex items-center min-h-12 text-sm font-bold text-navy hover:underline">
-                  Ver matriz
-                </Link>
+                <Link to={`${base}/roles`} className="inline-flex items-center min-h-12 text-sm font-bold text-navy hover:underline"><Texto>{"Ver matriz"}</Texto></Link>
               )}
             </div>
             <p className="text-sm text-ink-2">
-              <strong>Alcance:</strong> {alcanceDeRol(rol, tipo)}
+              <strong><Texto>{"Alcance:"}</Texto></strong> {tr(alcanceDeRol(rol, tipo))}
             </p>
             <dl className="flex flex-col gap-3">
               {permisos.map((g) => (
                 <div key={g.grupo}>
-                  <dt className="text-xs font-bold uppercase tracking-wide text-muted">{g.grupo}</dt>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-muted">{tr(g.grupo)}</dt>
                   <dd>
                     <ul className="flex flex-col gap-1 mt-1">
                       {g.textos.map((t) => (
                         <li key={t} className="flex items-start gap-2 text-sm">
                           <Check size={16} strokeWidth={3} className="flex-none mt-0.5 text-success-700" aria-hidden />
-                          {t}
+                          {tr(t)}
                         </li>
                       ))}
                     </ul>
@@ -199,33 +196,25 @@ export default function PerfilMiembro() {
         <div className="contents md:flex md:flex-col md:gap-6 md:min-w-0">
           {/* Información */}
           <section className="order-2 md:order-none flex flex-col gap-4" aria-labelledby="h-info">
-            <h2 id="h-info" className={H2}>
-              Información personal
-            </h2>
-            <InfoRow icon={<UserRound size={22} aria-hidden />} label="Nombres · Apellidos" value={`${u.nombre} · ${u.apellido || 'sin apellido'}`} />
-            <InfoRow icon={<Mail size={22} aria-hidden />} label="Correo electrónico" value={u.email} />
-            <InfoRow icon={<Phone size={22} aria-hidden />} label="Teléfono" value={u.telefono || 'Sin teléfono registrado'} />
-            <InfoRow icon={<IdCard size={22} aria-hidden />} label="Cédula" value={u.cedula || 'No registrada'} />
+            <h2 id="h-info" className={H2}><Texto>{"Información personal"}</Texto></h2>
+            <InfoRow icon={<UserRound size={22} aria-hidden />} label={tr("Nombres · Apellidos")} value={`${u.nombre} · ${u.apellido || 'sin apellido'}`} />
+            <InfoRow icon={<Mail size={22} aria-hidden />} label={tr("Correo electrónico")} value={u.email} />
+            <InfoRow icon={<Phone size={22} aria-hidden />} label={tr("Teléfono")} value={u.telefono || 'Sin teléfono registrado'} />
+            <InfoRow icon={<IdCard size={22} aria-hidden />} label={tr("Cédula")} value={u.cedula || 'No registrada'} />
             <InfoRow
               icon={<CalendarDays size={22} aria-hidden />}
-              label="Miembro desde"
+              label={tr("Miembro desde")}
               value={fechaCorta(historial.at(-1)?.fechaInicio ?? u.creadoEn)}
             />
-            <InfoRow icon={<UserCheck size={22} aria-hidden />} label="Estado en esta cuenta" value={<EstadoBadge estado={estado} />} />
+            <InfoRow icon={<UserCheck size={22} aria-hidden />} label={tr("Estado en esta cuenta")} value={<EstadoBadge estado={estado} />} />
           </section>
 
           {/* Acciones */}
           <section className="order-3 md:order-none flex flex-col gap-3" aria-labelledby="h-acciones">
-            <h2 id="h-acciones" className={H2}>
-              Acciones
-            </h2>
+            <h2 id="h-acciones" className={H2}><Texto>{"Acciones"}</Texto></h2>
             <div className="flex flex-col gap-3">
-              <Button variant="outline" className="border-navy!" fullWidth icon={<Pencil size={20} aria-hidden />} disabled={!enLinea || !propia} onClick={() => setDialogo('datos')}>
-                Editar datos
-              </Button>
-              <Button variant="outline" className="border-navy!" fullWidth icon={<UserCog size={20} aria-hidden />} disabled={!!bloqueo || inactivo} onClick={() => setDialogo('rol')}>
-                Cambiar rol
-              </Button>
+              <Button variant="outline" className="border-navy!" fullWidth icon={<Pencil size={20} aria-hidden />} disabled={!enLinea || !propia} onClick={() => setDialogo('datos')}><Texto>{"Editar datos"}</Texto></Button>
+              <Button variant="outline" className="border-navy!" fullWidth icon={<UserCog size={20} aria-hidden />} disabled={!!bloqueo || inactivo} onClick={() => setDialogo('rol')}><Texto>{"Cambiar rol"}</Texto></Button>
               <Button
                 variant={desactivar ? 'outline' : 'soft'}
                 className={desactivar ? 'border-navy!' : 'border-teal!'}
@@ -234,21 +223,17 @@ export default function PerfilMiembro() {
                 disabled={!!bloqueo}
                 onClick={() => setDialogo('estado')}
               >
-                {desactivar ? 'Desactivar' : 'Reactivar'}
+                {tr(desactivar ? 'Desactivar' : 'Reactivar')}
               </Button>
               {estado === 'invitado' && (
-                <Button variant="danger-soft" className="border-danger!" fullWidth icon={<Trash2 size={20} aria-hidden />} disabled={!!bloqueo} onClick={() => setDialogo('cancelar')}>
-                  Cancelar invitación
-                </Button>
+                <Button variant="danger-soft" className="border-danger!" fullWidth icon={<Trash2 size={20} aria-hidden />} disabled={!!bloqueo} onClick={() => setDialogo('cancelar')}><Texto>{"Cancelar invitación"}</Texto></Button>
               )}
             </div>
-            {bloqueo && <p className="text-sm text-muted">{bloqueo}</p>}
-            {!propia && <p className="text-sm text-muted">Esta persona también pertenece a otra cuenta: sus datos personales los edita ella misma. Aquí gestionas su rol y su acceso a esta cuenta.</p>}
+            {bloqueo && <p className="text-sm text-muted">{tr(bloqueo)}</p>}
+            {!propia && <p className="text-sm text-muted"><Texto>{"Esta persona también pertenece a otra cuenta: sus datos personales los edita ella misma. Aquí gestionas su rol y su acceso a esta cuenta."}</Texto></p>}
             {estado === 'invitado' && (
               <>
-                <p className="text-sm text-ink-2">
-                  Invitación pendiente: la cuenta se activará cuando la persona cree su contraseña en “Activar mi cuenta” con {u.email} y su código de activación.
-                </p>
+                <p className="text-sm text-ink-2"><Texto>{"Invitación pendiente: la cuenta se activará cuando la persona cree su contraseña en “Activar mi cuenta” con "}</Texto>{tr(u.email)}<Texto>{" y su código de activación."}</Texto></p>
                 <ReenviarInvitacion usuarioId={u.id} email={u.email} rol={rol} deshabilitado={!enLinea} />
               </>
             )}
@@ -256,29 +241,27 @@ export default function PerfilMiembro() {
 
           {/* Historial de membresías de esta cuenta (tabla Membresia) */}
           <section className={`order-5 md:order-none ${TARJETA}`} aria-labelledby="h-membresias">
-            <h3 id="h-membresias" className="text-base font-bold">
-              Historial de membresías
-            </h3>
-            <p className="-mt-1 text-sm text-muted">Cada cambio de rol o de estado cierra la membresía vigente y abre una nueva: el historial se conserva.</p>
+            <h3 id="h-membresias" className="text-base font-bold"><Texto>{"Historial de membresías"}</Texto></h3>
+            <p className="-mt-1 text-sm text-muted"><Texto>{"Cada cambio de rol o de estado cierra la membresía vigente y abre una nueva: el historial se conserva."}</Texto></p>
             {historial.length === 0 ? (
-              <p className="text-sm text-muted">Sin membresías registradas.</p>
+              <p className="text-sm text-muted"><Texto>{"Sin membresías registradas."}</Texto></p>
             ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm border-collapse">
-                  <caption className="sr-only">Membresías de {nombre} en esta cuenta: rol, estado, fecha de inicio y de fin</caption>
+                  <caption className="sr-only"><Texto>{"Membresías de "}</Texto>{nombre}<Texto>{" en esta cuenta: rol, estado, fecha de inicio y de fin"}</Texto></caption>
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wide text-muted border-b border-line-soft">
-                      <th scope="col" className="pr-2 py-2 font-bold">Rol</th>
-                      <th scope="col" className="pr-2 py-2 font-bold">Estado</th>
-                      <th scope="col" className="pr-2 py-2 font-bold">Inicio</th>
-                      <th scope="col" className="py-2 font-bold">Fin</th>
+                      <th scope="col" className="pr-2 py-2 font-bold"><Texto>{"Rol"}</Texto></th>
+                      <th scope="col" className="pr-2 py-2 font-bold"><Texto>{"Estado"}</Texto></th>
+                      <th scope="col" className="pr-2 py-2 font-bold"><Texto>{"Inicio"}</Texto></th>
+                      <th scope="col" className="py-2 font-bold"><Texto>{"Fin"}</Texto></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line-soft">
                     {historial.map((m) => (
                       <tr key={m.id} className="align-top">
                         <td className="pr-2 py-2.5">
-                          <span className="font-semibold">{rolTexto(m.rol)}</span>
+                          <span className="font-semibold">{tr(rolTexto(m.rol))}</span>
                         </td>
                         <td className="pr-2 py-2.5">
                           <span
@@ -288,11 +271,11 @@ export default function PerfilMiembro() {
                                 : 'inline-flex px-2 py-0.5 rounded-xl text-[10px] font-bold uppercase bg-surface-2 text-ink-2'
                             }
                           >
-                            {m.estado === 'activa' ? 'Vigente' : 'Cerrada'}
+                            {tr(m.estado === 'activa' ? 'Vigente' : 'Cerrada')}
                           </span>
                         </td>
-                        <td className="pr-2 py-2.5 whitespace-nowrap">{fechaCorta(m.fechaInicio)}</td>
-                        <td className="py-2.5 whitespace-nowrap">{m.fechaFin ? fechaCorta(m.fechaFin) : '—'}</td>
+                        <td className="pr-2 py-2.5 whitespace-nowrap">{tr(fechaCorta(m.fechaInicio))}</td>
+                        <td className="py-2.5 whitespace-nowrap">{tr(m.fechaFin ? fechaCorta(m.fechaFin) : '—')}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -306,11 +289,10 @@ export default function PerfilMiembro() {
             <section className={`order-6 md:order-none ${TARJETA}`} aria-labelledby="h-cuidador">
               <div className="flex items-center justify-between gap-3">
                 <h3 id="h-cuidador" className="flex items-center gap-2 text-base font-bold">
-                  <HandHeart size={20} className="text-navy" aria-hidden /> Perfil de cuidador
-                </h3>
+                  <HandHeart size={20} className="text-navy" aria-hidden /><Texto>{" Perfil de cuidador"}</Texto></h3>
                 {puede(yo, 'cuidadores:gestionar') && propia && (
                   <Button variant="ghost" size="sm" icon={<Pencil size={18} aria-hidden />} disabled={!enLinea} onClick={() => setDialogo('cuidador')}>
-                    {cuidador ? 'Editar' : 'Registrar'}
+                    {tr(cuidador ? 'Editar' : 'Registrar')}
                   </Button>
                 )}
               </div>
@@ -322,29 +304,26 @@ export default function PerfilMiembro() {
           {puede(yo, 'auditoria:ver') && (
             <section className={`order-8 md:order-none ${TARJETA}`} aria-labelledby="h-actividad">
               <div className="flex items-center justify-between gap-3">
-                <h3 id="h-actividad" className="text-base font-bold">
-                  Actividad reciente
-                </h3>
-                <Link to={`${base}/auditoria?usuario=${u.id}`} className="inline-flex items-center gap-1 min-h-12 text-sm font-bold text-navy hover:underline">
-                  Ver en auditoría <ChevronRight size={16} aria-hidden />
+                <h3 id="h-actividad" className="text-base font-bold"><Texto>{"Actividad reciente"}</Texto></h3>
+                <Link to={`${base}/auditoria?usuario=${u.id}`} className="inline-flex items-center gap-1 min-h-12 text-sm font-bold text-navy hover:underline"><Texto>{"Ver en auditoría "}</Texto><ChevronRight size={16} aria-hidden />
                 </Link>
               </div>
               {actividad.length === 0 ? (
-                <p className="text-sm text-muted">Sin actividad registrada.</p>
+                <p className="text-sm text-muted"><Texto>{"Sin actividad registrada."}</Texto></p>
               ) : (
                 <ol className="flex flex-col divide-y divide-line-soft">
                   {actividad.map((e) => (
                     <li key={e.id} className="flex flex-col gap-1 py-2.5">
                       <div className="flex items-start justify-between gap-3">
-                        <span className="text-sm font-semibold text-ink">{operacionTexto(e.accion)}</span>
+                        <span className="text-sm font-semibold text-ink">{tr(operacionTexto(e.accion))}</span>
                         <ResultadoBadge resultado={e.resultado} className="flex-none" />
                       </div>
                       <span className="text-xs text-muted">
-                        <time dateTime={e.fecha} title={fechaHora(e.fecha)}>
-                          {hace(e.fecha)}
+                        <time dateTime={e.fecha} title={tr(fechaHora(e.fecha))}>
+                          {tr(hace(e.fecha))}
                         </time>
-                        {e.usuarioId !== u.id && ` · por ${e.usuarioNombre}`}
-                        {e.detalle && ` · ${e.detalle}`}
+                        {tr(e.usuarioId !== u.id && ` · por ${e.usuarioNombre}`)}
+                        {tr(e.detalle && ` · ${e.detalle}`)}
                       </span>
                     </li>
                   ))}
@@ -362,14 +341,12 @@ export default function PerfilMiembro() {
       <Sheet
         open={dialogo === 'estado'}
         onClose={cerrar}
-        title={desactivar ? 'Desactivar miembro' : 'Reactivar miembro'}
+        title={tr(desactivar ? 'Desactivar miembro' : 'Reactivar miembro')}
         footer={
           <>
-            <Button variant="light" onClick={cerrar}>
-              Cancelar
-            </Button>
+            <Button variant="light" onClick={cerrar}><Texto>{"Cancelar"}</Texto></Button>
             <Button variant={desactivar ? 'danger' : 'primary'} onClick={cambiarEstado}>
-              {desactivar ? 'Desactivar' : 'Reactivar'}
+              {tr(desactivar ? 'Desactivar' : 'Reactivar')}
             </Button>
           </>
         }
@@ -377,15 +354,13 @@ export default function PerfilMiembro() {
         {desactivar ? (
           <>
             <p>
-              <strong>{nombre}</strong> perderá el acceso a esta cuenta
-              {aCargo > 0 ? ` y dejará de tener acceso a ${aCargo} ${aCargo === 1 ? 'adulto mayor' : 'adultos mayores'}` : ''}. Si no pertenece a otra cuenta, su sesión se cerrará y no podrá volver a entrar.
-            </p>
-            <p className="text-sm text-muted">Su historial (membresía, visitas, necesidades, auditoría) se conserva. Puedes reactivarlo cuando quieras.</p>
+              <strong>{nombre}</strong><Texto>{" perderá el acceso a esta cuenta"}</Texto>{tr(aCargo > 0 ? ` y dejará de tener acceso a ${aCargo} ${aCargo === 1 ? 'adulto mayor' : 'adultos mayores'}` : '')}<Texto>{". Si no pertenece a otra cuenta, su sesión se cerrará y no podrá volver a entrar."}</Texto></p>
+            <p className="text-sm text-muted"><Texto>{"Su historial (membresía, visitas, necesidades, auditoría) se conserva. Puedes reactivarlo cuando quieras."}</Texto></p>
           </>
         ) : (
           <p>
-            <strong>{nombre}</strong> volverá a tener acceso a esta cuenta con los permisos del rol {rolTexto(rol)}.
-            {tieneAcceso ? ' Tendrás que volver a indicar los adultos mayores a los que accede.' : ''}
+            <strong>{nombre}</strong><Texto>{" volverá a tener acceso a esta cuenta con los permisos del rol "}</Texto>{tr(rolTexto(rol))}.
+            {tr(tieneAcceso ? ' Tendrás que volver a indicar los adultos mayores a los que accede.' : '')}
           </p>
         )}
       </Sheet>
@@ -393,22 +368,16 @@ export default function PerfilMiembro() {
       <Sheet
         open={dialogo === 'cancelar'}
         onClose={cerrar}
-        title="Cancelar invitación"
+        title={tr("Cancelar invitación")}
         footer={
           <>
-            <Button variant="light" onClick={cerrar}>
-              Volver
-            </Button>
-            <Button variant="danger" onClick={cancelarInvitacion}>
-              Cancelar invitación
-            </Button>
+            <Button variant="light" onClick={cerrar}><Texto>{"Volver"}</Texto></Button>
+            <Button variant="danger" onClick={cancelarInvitacion}><Texto>{"Cancelar invitación"}</Texto></Button>
           </>
         }
       >
-        <p>
-          ¿Seguro que deseas cancelar la invitación de <strong>{nombre}</strong>? Su código de activación dejará de servir.
-        </p>
-        <p className="text-sm text-muted">Solo se eliminan las invitaciones que nunca se activaron. A quien ya tiene acceso se le desactiva: su historial se conserva.</p>
+        <p><Texto>{"¿Seguro que deseas cancelar la invitación de "}</Texto><strong>{nombre}</strong><Texto>{"? Su código de activación dejará de servir."}</Texto></p>
+        <p className="text-sm text-muted"><Texto>{"Solo se eliminan las invitaciones que nunca se activaron. A quien ya tiene acceso se le desactiva: su historial se conserva."}</Texto></p>
       </Sheet>
 
       <SuccessOverlay open={cancelada} message="Invitación cancelada" onDone={() => navigate(volverALista, { replace: true })} />
@@ -452,15 +421,11 @@ function EditarDatos({ usuario, onClose }: { usuario: Usuario; onClose: () => vo
     <Sheet
       open
       onClose={onClose}
-      title="Editar datos"
+      title={tr("Editar datos")}
       footer={
         <>
-          <Button variant="light" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button onClick={guardar} disabled={!enLinea}>
-            Guardar
-          </Button>
+          <Button variant="light" onClick={onClose}><Texto>{"Cancelar"}</Texto></Button>
+          <Button onClick={guardar} disabled={!enLinea}><Texto>{"Guardar"}</Texto></Button>
         </>
       }
     >
@@ -494,35 +459,28 @@ function CambiarRol({ usuario, rolActual, adultosACargo, onClose }: { usuario: U
     <Sheet
       open
       onClose={onClose}
-      title="Cambiar rol"
+      title={tr("Cambiar rol")}
       footer={
         <>
-          <Button variant="light" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button onClick={guardar} disabled={!enLinea || nuevo === rolActual}>
-            Cambiar rol
-          </Button>
+          <Button variant="light" onClick={onClose}><Texto>{"Cancelar"}</Texto></Button>
+          <Button onClick={guardar} disabled={!enLinea || nuevo === rolActual}><Texto>{"Cambiar rol"}</Texto></Button>
         </>
       }
     >
       {!enLinea && <AvisoSinConexion />}
-      <p className="text-sm text-ink-2">
-        Rol actual de <strong>{nombreCompleto(usuario)}</strong>: {rolTexto(rolActual)}.
+      <p className="text-sm text-ink-2"><Texto>{"Rol actual de "}</Texto><strong>{tr(nombreCompleto(usuario))}</strong>: {tr(rolTexto(rolActual))}.
       </p>
       <RolSelector
         valor={nuevo}
         roles={rolesDeTipo(tipoDeCuenta(org))}
-        error={error}
+        error={tr(error)}
         onChange={(r) => {
           setNuevo(r)
           setError(undefined)
         }}
       />
       {nuevo !== rolActual && (
-        <Nota tono="warning">
-          Cambiarás el rol de {rolTexto(rolActual)} a {rolTexto(nuevo)}: la persona solo podrá usar las funciones del nuevo rol.
-          {adultosACargo > 0 ? ` Se quitarán sus ${adultosACargo} ${adultosACargo === 1 ? 'acceso' : 'accesos'} a adultos mayores; podrás asignarlos de nuevo.` : ''}
+        <Nota tono="warning"><Texto>{"Cambiarás el rol de "}</Texto>{tr(rolTexto(rolActual))}<Texto>{" a "}</Texto>{tr(rolTexto(nuevo))}<Texto>{": la persona solo podrá usar las funciones del nuevo rol."}</Texto>{tr(adultosACargo > 0 ? ` Se quitarán sus ${adultosACargo} ${adultosACargo === 1 ? 'acceso' : 'accesos'} a adultos mayores; podrás asignarlos de nuevo.` : '')}
         </Nota>
       )}
     </Sheet>

@@ -1,10 +1,11 @@
+import { tr } from '@/i18n/traducir'
 /*
  * Caja.tsx — Caja informativa con icono para los avisos de plan y suscripción (info, advertencia, sin conexión).
  * Módulo: plan y suscripción.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import type { ReactNode } from 'react'
-import { Info, TriangleAlert, WifiOff } from 'lucide-react'
+import { Info, TriangleAlert, WifiOff } from '@/components/icons'
 import { cn } from '@/lib/cn'
 
 const TONOS = {
@@ -18,7 +19,7 @@ export function Caja({ tono = 'info', children, className }: { tono?: keyof type
   return (
     <div className={cn('flex items-start gap-3 p-4 rounded-md border', t.caja, className)} role={tono === 'info' ? 'note' : 'status'}>
       <t.Icono size={20} className={cn('flex-none mt-0.5', t.icono)} aria-hidden />
-      <div className="flex-1 min-w-0 text-sm leading-relaxed">{children}</div>
+      <div className="flex-1 min-w-0 text-sm leading-relaxed">{tr(children)}</div>
     </div>
   )
 }

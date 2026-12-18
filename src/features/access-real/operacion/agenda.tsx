@@ -1,254 +1,241 @@
+import { tr } from '@/i18n/traducir'
 /*
- * Agenda de cuidado y evidencias conectadas · RF-16, RS-013.
+ * Agenda de cuidado y evidencias conectadas · RF-16, RS-013 (Figma «Agenda»: por día, por validar, detalle de tarea,
+ * nueva tarea, rechazar evidencia y cancelar tarea).
+ * El listado abre en «Hoy y próximas» (filter[desde] = hoy): con el orden ascendente del servidor, las tareas pasadas
+ * dejarían las de hoy en otra página. Las atrasadas (abiertas de días anteriores) se ven arriba, en «Atrasadas»; el historial
+ * completo está en «Días anteriores», de la más reciente a la más antigua. La semana elige un día: equivale a «Un día».
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { useState } from 'react'
-import { ArrowLeft, CalendarDays, CalendarPlus, ClipboardCheck, Repeat, UserRound, WifiOff } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Badge, Button, Card, Checkbox, CheckboxGroup, ChoicePills, IconTile, SelectField, TextField, type Tone } from '@/components/ui'
-import { MAX_OCURRENCIAS, fechasDeSerie, type Repeticion } from '@/domain/recurrencia'
-import { fechaCorta, hhmmA12 } from '@/domain/dates'
-import { VistaPreviaSerie } from '@/features/agenda/components/RepeticionCampos'
+import { Aviso,Button,Icono,Segmented,SelectField,Sheet,TextareaField,TextField,type NombreIcono } from '@/components/ui'
+import { avisar } from '@/domain/avisos'
 import { sumarDias } from '@/features/agenda/lib/fechas'
-import { api } from '../client'
-import { campo, Estado, Formulario, idRuta, Paginador, useConexionReal, useDatos, usePagina } from './controles'
-import type { AdultoNombre, Candidato, OperacionProps } from './visitas'
+import { cn } from '@/lib/cn'
+import { useState,type FormEvent } from 'react'
+import { useNavigate,useSearchParams } from 'react-router-dom'
+import { api,ApiError } from '../client'
+import { mensajeDeError } from '../errores'
+import { ListaEvidencias,PorValidar,type Validar } from './agenda-evidencias'
+import { diaDelMes,etiquetaDia,etiquetaDiaCompleta,fechaConDia,hora12,lunesDe,mesYAnio,partesHora,textoAtraso } from './agenda-fechas'
+import { FormularioTarea,SelectorPaginado } from './agenda-formulario'
+import { abierta,ALCANCES,ESTADOS,opcionAdulto,opcionCuidador,PRIORIDADES,type Alcance,type Opcion,type Tarea } from './agenda-tipos'
+import { CalendarioOperativo } from './calendario-operativo'
+import { usePeriodoCalendario } from './calendario-periodo'
+import { Estado,idRuta,OpcionesRadio,Paginador,useConexionReal,useDatos,usePagina } from './controles'
+import { FilaDato,Panel,PestanasPerfil } from './expediente-ui'
+import { usePantallaSecundaria } from './marco/pantalla-secundaria'
+import { TableroSeguimiento } from './tablero-seguimiento'
+import type { AdultoNombre,Candidato,OperacionProps } from './visitas'
 import { Evidencias } from './visitas-evidencias'
 import { fechaDominicana } from './visitas-fechas'
 
-interface Tarea {
-  tarea_id: string
-  visita_id?: string | null
-  envejeciente_id: string
-  envejeciente_nombre: string
-  cuidador_id: string
-  cuidador_nombre: string
-  indicacion_medica_id?: string | null
-  indicacion_titulo?: string | null
-  prioridad_id?: number
-  prioridad?: string
-  titulo: string
-  fecha_programada: string
-  hora_programada: string | null
-  estado: 'pendiente' | 'en_progreso' | 'completada' | 'cancelada'
-  requiere_evidencia: boolean
-  es_repetitiva: boolean
-  es_historica?: boolean
-  motivo_cancelacion?: string | null
-  ultimo_motivo_rechazo?: string | null
-  evidencias: { validadas: number; pendientes?: number; rechazadas?: number }
+type Periodo = 'proximas' | 'anteriores' | 'dia' | 'todas'
+const PERIODOS: Array<{ value: Periodo; label: string }> = [
+  { value: 'proximas', label: 'Hoy y próximas' }, { value: 'anteriores', label: 'Días anteriores' },
+  { value: 'dia', label: 'Un día' }, { value: 'todas', label: 'Todas las fechas' },
+]
+const INICIALES_SEMANA = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+const ATRASADAS_VISIBLES = 5
+
+/** Filtros de fecha y orden del listado según el período (campos y orden permitidos por `GET /tareas`). */
+function consultaDePeriodo(periodo: Periodo, fecha: string): { filtros: Record<string, string>; sort?: string[] } {
+  if (periodo === 'proximas') return { filtros: { desde: fechaDominicana() } }
+  if (periodo === 'anteriores') return { filtros: { hasta: fechaDominicana(-1) }, sort: ['-fecha_programada', '-hora_programada'] }
+  if (periodo === 'dia' && fecha) return { filtros: { desde: fecha, hasta: fecha } }
+  return { filtros: {} }
+}
+const porFechaYHora = (a: Tarea, b: Tarea) => `${a.fecha_programada}${a.hora_programada ?? ''}`.localeCompare(`${b.fecha_programada}${b.hora_programada ?? ''}`)
+const mensaje = (error: unknown) => error instanceof ApiError ? mensajeDeError(error) : error instanceof Error ? error.message : 'No se pudo completar la operación.'
+const sinEvidenciaPendiente = (tarea: Tarea) => !tarea.es_historica && tarea.requiere_evidencia && (tarea.evidencias.pendientes ?? 0) > 0
+
+function Punto({ clase }: { clase: string }) {
+  return <span aria-hidden className={cn('size-2 flex-none rounded-full', clase)} />
 }
 
-type Opcion = { value: string; label: string }
-const ESTADOS: Record<Tarea['estado'], { texto: string; tono: Tone }> = {
-  pendiente: { texto: 'Pendiente', tono: 'warning' },
-  en_progreso: { texto: 'En progreso', tono: 'info' },
-  completada: { texto: 'Completada', tono: 'success' },
-  cancelada: { texto: 'Cancelada', tono: 'neutral' },
-}
-const PRIORIDADES: Record<string, Tone> = { alta: 'danger', media: 'warning', baja: 'success' }
-const REPETICIONES: Array<{ value: Repeticion; label: string }> = [
-  { value: 'ninguna', label: 'No se repite' }, { value: 'diaria', label: 'Diaria' }, { value: 'semanal', label: 'Semanal' },
-]
-const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'].map((label, i) => ({ label, value: String(i + 1) }))
-type Alcance = 'esta' | 'siguientes'
-const ALCANCES: Array<{ value: Alcance; label: string }> = [
-  { value: 'esta', label: 'Solo esta tarea' }, { value: 'siguientes', label: 'Esta y las siguientes' },
-]
-const abierta = (tarea: Tarea) => tarea.estado === 'pendiente' || tarea.estado === 'en_progreso'
-const fechaHora = (tarea: Tarea) => `${fechaCorta(tarea.fecha_programada)} · ${tarea.hora_programada ? hhmmA12(tarea.hora_programada) : 'Sin hora fija'}`
+const TONOS_CIFRA = { azul: 'bg-blue-100 text-blue-principal', ambar: 'bg-warning-100 text-warning-700', verde: 'bg-teal-100 text-success-700' }
 
-function SelectorPaginado({ label, opciones, seleccion, elegir, consulta, required, vacio, opcionVacia = 'Todos' }: {
-  label: string
-  opciones: Opcion[]
-  seleccion: Opcion | undefined
-  elegir: (opcion: Opcion | undefined) => void
-  consulta: ReturnType<typeof usePagina>
-  required?: boolean
-  vacio?: string
-  opcionVacia?: string
+/**
+ * Cifra del resumen (Figma «Por día»): baldosa de 40 px arriba y, debajo, la cifra y su etiqueta. Apiladas, las tres
+ * tarjetas caben en una fila desde 320 px sin que la cifra se parta (al lado de la baldosa le quedarían 16 px).
+ */
+function Cifra({ tono, icono, valor, etiqueta, onClick }: {
+  tono: keyof typeof TONOS_CIFRA; icono: NombreIcono; valor: number | string; etiqueta: string; onClick?: () => void
 }) {
-  const actuales = seleccion && !opciones.some((opcion) => opcion.value === seleccion.value) ? [seleccion, ...opciones] : opciones
-  return <div className="grid min-w-0 gap-2">
-    <SelectField label={label} value={seleccion?.value ?? ''} onChange={(evento) => elegir(actuales.find((opcion) => opcion.value === evento.currentTarget.value))}
-      options={required ? actuales : [{ value: '', label: opcionVacia }, ...actuales]} required={required}
-      disabled={required && (!!consulta.error || !consulta.datos || actuales.length === 0)}
-      placeholder={required ? 'Selecciona una opción' : undefined} />
-    <Estado consulta={consulta} vacio={opciones.length === 0 ? vacio : undefined} />
-    {consulta.datos && <Paginador pagina={consulta.pagina} total={consulta.datos.meta.totalPages} cambiar={consulta.cambiar} />}
+  const clases = 'flex min-h-24 min-w-0 flex-col items-start gap-1 rounded-2xl bg-surface p-3 text-left shadow-1 sm:p-4'
+  const contenido = <>
+    <span aria-hidden className={cn('mb-1 grid size-10 flex-none place-items-center rounded-[10px]', TONOS_CIFRA[tono])}><Icono nombre={icono} tamano={24} /></span>
+    <span className="max-w-full text-pantalla text-ink wrap-anywhere">{valor}</span>
+    <span className="max-w-full text-ayuda text-muted wrap-anywhere">{etiqueta}</span>
+  </>
+  return onClick
+    ? <button type="button" onClick={onClick} className={cn(clases, 'transition hover:bg-blue-100/40 active:translate-y-px')}>{contenido}</button>
+    : <div className={clases}>{contenido}</div>
+}
+
+/** Evidencia de una tarea en una línea: punto de color y texto (nunca solo color). */
+function LineaEvidencia({ tarea }: { tarea: Tarea }) {
+  if (!tarea.requiere_evidencia) return null
+  const { validadas, pendientes } = tarea.evidencias
+  const [punto, texto] = validadas ? ['bg-teal', 'Evidencia validada'] : pendientes ? ['bg-warning', 'Evidencia por validar'] : ['bg-muted', 'Requiere evidencia']
+  return <span className="inline-flex items-center gap-1.5"><Punto clase={punto} />{texto}</span>
+}
+
+/** Fila de tarea (Figma «Tareas del día»): hora en una baldosa del color del estado, título, personas y estado. */
+function FilaTarea({ tarea, abrir }: { tarea: Tarea; abrir: () => void }) {
+  const atrasada = !tarea.es_historica && abierta(tarea) && tarea.fecha_programada < fechaDominicana()
+  const estado = ESTADOS[tarea.estado]
+  const hora = tarea.hora_programada ? partesHora(tarea.hora_programada) : undefined
+  return <li>
+    <button type="button" onClick={abrir} className="flex min-h-[88px] w-full min-w-0 items-center gap-3 py-3 text-left hover:bg-blue-100/40">
+      <span className={cn('grid w-16 flex-none place-items-center rounded-md px-1 py-3 text-center', atrasada ? 'bg-danger-100 text-danger' : estado.baldosa)}>
+        {hora
+          ? <><span className="text-tarjeta leading-6 font-bold">{hora.hora}</span><span className="text-ayuda leading-4">{hora.meridiano}</span></>
+          : <span className="text-ayuda font-semibold leading-4">{tr("Sin hora fija")}</span>}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-tarjeta text-ink wrap-anywhere">{tarea.titulo}</span>
+        <span className="text-ayuda text-muted wrap-anywhere">{[tarea.envejeciente_nombre, tarea.cuidador_nombre].filter(Boolean).join(' · ')}</span>
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-ayuda text-ink-2">
+          <span className="inline-flex items-center gap-1.5"><Punto clase={atrasada ? 'bg-danger' : estado.punto} />{atrasada ? textoAtraso(tarea.fecha_programada) : estado.texto}</span>
+          {tarea.es_repetitiva && <span className="inline-flex items-center gap-1"><Icono nombre="repeat" tamano={16} className="flex-none" />{tr("Repetitiva")}</span>}
+          {tarea.es_historica && <span>{tr("Histórica")}</span>}
+        </span>
+        {tarea.requiere_evidencia && <span className="flex flex-wrap text-ayuda text-ink-2"><LineaEvidencia tarea={tarea} /></span>}
+      </span>
+      <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
+    </button>
+  </li>
+}
+
+function ListaTareas({ etiqueta, tareas, abrir }: { etiqueta: string; tareas: Tarea[]; abrir: (id: string) => void }) {
+  return <ul aria-label={etiqueta} className="divide-y divide-surface-2 overflow-hidden rounded-2xl border border-surface-2 bg-surface px-4">
+    {tareas.map((tarea) => <FilaTarea key={tarea.tarea_id} tarea={tarea} abrir={() => abrir(tarea.tarea_id)} />)}
+  </ul>
+}
+
+/** Semana de lunes a domingo (Figma «Por día»): una columna por día, con un punto si hay tareas; elegir un día equivale a «Un día». */
+function Semana({ lunes, hoy, seleccionado, conTareas, elegir, mover }: {
+  lunes: string; hoy: string; seleccionado?: string; conTareas: Set<string>; elegir: (dia: string) => void; mover: (dias: number) => void
+}) {
+  return <div className="rounded-2xl bg-surface p-4 shadow-1">
+    <div className="flex items-center justify-between gap-2">
+      <button type="button" aria-label={tr("Semana anterior")} onClick={() => mover(-7)} className="grid size-12 flex-none place-items-center rounded-xl bg-blue-100 text-blue-principal hover:bg-blue-100/70">
+        <Icono nombre="chevron_left" />
+      </button>
+      <h3 className="min-w-0 text-center text-tarjeta text-ink wrap-anywhere" aria-live="polite">{mesYAnio(sumarDias(lunes, 3))}</h3>
+      <button type="button" aria-label={tr("Semana siguiente")} onClick={() => mover(7)} className="grid size-12 flex-none place-items-center rounded-xl bg-blue-100 text-blue-principal hover:bg-blue-100/70">
+        <Icono nombre="chevron_right" />
+      </button>
+    </div>
+    <div role="group" aria-label={tr("Días de la semana")} className="mt-3 grid grid-cols-7 gap-1">
+      {INICIALES_SEMANA.map((inicial, i) => {
+        const dia = sumarDias(lunes, i)
+        const activo = dia === seleccionado
+        const hayTareas = conTareas.has(dia)
+        return <button key={dia} type="button" aria-pressed={activo} onClick={() => elegir(dia)}
+          aria-label={`${fechaConDia(dia)}${dia === hoy ? ', hoy' : ''}${hayTareas ? ', con tareas' : ''}`}
+          className={cn('flex min-h-[72px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 transition',
+            activo ? 'bg-navy text-white' : dia === hoy ? 'border-2 border-navy text-ink' : 'text-ink hover:bg-blue-100/60')}>
+          <span className={cn('text-ayuda font-semibold', activo ? 'text-white' : 'text-ink-2')}>{inicial}</span>
+          <span className="text-tarjeta">{diaDelMes(dia)}</span>
+          <span aria-hidden className={cn('size-1.5 rounded-full', hayTareas ? (activo ? 'bg-white' : 'bg-blue-principal') : 'bg-transparent')} />
+        </button>
+      })}
+    </div>
   </div>
 }
 
-const opcionAdulto = (adulto: AdultoNombre) => ({ value: adulto.envejeciente_id, label: `${adulto.nombres} ${adulto.apellidos}` })
-const opcionCuidador = (cuidador: Candidato) => ({ value: cuidador.cuidador_id ?? '', label: cuidador.nombre })
-type Indicacion = { indicacion_medica_id: string; titulo: string }
-
-function ResponsableTarea({ base, token, adulto, cuidador, indicacion, cambiarCuidador, cambiarIndicacion, puedeVerIndicaciones }: Pick<OperacionProps, 'base' | 'token'> & {
-  adulto: Opcion | undefined
-  cuidador: Opcion | undefined
-  indicacion: Opcion | undefined
-  cambiarCuidador: (opcion: Opcion | undefined) => void
-  cambiarIndicacion: (opcion: Opcion | undefined) => void
-  puedeVerIndicaciones: boolean
-}) {
-  const rutaAdulto = adulto ? `${base}/envejecientes/${idRuta(adulto.value)}` : null
-  const asignaciones = useDatos<{ cuidadores: { usuario_id: string }[] }>(rutaAdulto ? `${rutaAdulto}/asignaciones` : null, token)
-  const cuidadores = usePagina<Candidato>(rutaAdulto ? `${base}/candidatos/agenda` : null, token)
-  const indicaciones = usePagina<Indicacion>(rutaAdulto && puedeVerIndicaciones ? `${rutaAdulto}/indicaciones` : null, token, 0, { filters: { estado: 'activa' } })
-  if (!adulto) return <p className="text-sm text-muted md:col-span-2">Selecciona el adulto mayor para ver sus cuidadores e indicaciones disponibles.</p>
-  const disponibles = new Set(asignaciones.datos?.cuidadores.map(({ usuario_id }) => usuario_id))
-  return <>
-    <div className="grid gap-2">
-      <SelectorPaginado label="Cuidador asignado" required seleccion={cuidador} elegir={cambiarCuidador} consulta={cuidadores}
-        opciones={cuidadores.datos?.data.filter((candidato) => candidato.cuidador_id && disponibles.has(candidato.usuario_id)).map(opcionCuidador) ?? []}
-        vacio={asignaciones.datos ? 'No hay cuidadores asignados disponibles en esta página.' : undefined} />
-      <Estado consulta={asignaciones} />
-    </div>
-    {puedeVerIndicaciones && <SelectorPaginado label="Indicación médica (opcional)" seleccion={indicacion} elegir={cambiarIndicacion}
-      consulta={indicaciones} opciones={indicaciones.datos?.data.map((dato) => ({ value: dato.indicacion_medica_id, label: dato.titulo })) ?? []}
-      vacio="No hay indicaciones activas en esta página." opcionVacia="Sin indicación médica" />}
-  </>
+/** Botón de una acción de la persona que ejecuta (Iniciar, Completar) con su error. */
+function AccionTarea({ etiqueta, accion, desactivada }: { etiqueta: string; accion: () => Promise<void>; desactivada: boolean }) {
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+  return <div className="grid grid-cols-1 gap-2">
+    <Button fullWidth loading={ocupado} disabled={desactivada} onClick={async () => {
+      if (ocupado) return
+      setOcupado(true)
+      setError('')
+      try {
+        await accion()
+        avisar(etiqueta === tr('Completar') ? 'Tarea completada.' : 'Tarea iniciada.')
+      } catch (fallo) {
+        setError(mensaje(fallo))
+      } finally {
+        setOcupado(false)
+      }
+    }}>{etiqueta}</Button>
+    {error && <Aviso tipo="error">{error}</Aviso>}
+  </div>
 }
 
-function FormularioTarea({ base, token, cuenta, tarea, listo, volver }: Pick<OperacionProps, 'base' | 'token' | 'cuenta'> & {
-  tarea?: Tarea; listo: (tareas: Tarea[]) => void; volver: () => void
+/** Confirmación «¿Cancelar la tarea?» (Figma): el motivo (3 a 300 caracteres) lo exige el servidor y se avisa al cuidador. */
+function HojaCancelar({ tarea, abierta: visible, cerrar, confirmar }: {
+  tarea: Tarea; abierta: boolean; cerrar: () => void; confirmar: (motivo: string, alcance: Alcance) => Promise<void>
 }) {
-  const hoy = fechaDominicana()
-  const adultos = usePagina<AdultoNombre>(tarea ? null : `${base}/envejecientes`, token, 0, { filters: { estado: 'activo' } })
-  const prioridades = useDatos<{ prioridad_id: number; nombre: string }[]>('/catalogos/prioridades', token)
-  const [adulto, setAdulto] = useState<Opcion | undefined>(tarea ? { value: tarea.envejeciente_id, label: tarea.envejeciente_nombre } : undefined)
-  const [visita, setVisita] = useState<Opcion>()
-  const visitas = usePagina<{ visita_id: string; fecha: string; razon: string; estado: string }>(
-    !tarea && adulto && cuenta.tipo === 'organizacion' && cuenta.permisos.includes('visitas:programar') ? `${base}/visitas` : null,
-    token, 0, { filters: adulto ? { envejeciente_id: adulto.value } : {} },
-  )
-  const [cuidador, setCuidador] = useState<Opcion | undefined>(tarea ? { value: tarea.cuidador_id, label: tarea.cuidador_nombre } : undefined)
-  const [indicacion, setIndicacion] = useState<Opcion | undefined>(tarea?.indicacion_medica_id ? { value: tarea.indicacion_medica_id, label: tarea.indicacion_titulo ?? 'Indicación actual' } : undefined)
-  const [prioridadId, setPrioridadId] = useState(tarea?.prioridad_id ? String(tarea.prioridad_id) : '')
-  const [repeticion, setRepeticion] = useState<Repeticion>('ninguna')
-  const [dias, setDias] = useState<string[]>([])
-  const [fecha, setFecha] = useState(tarea?.fecha_programada ?? hoy)
-  const [hora, setHora] = useState(tarea?.hora_programada ?? '')
-  const [hasta, setHasta] = useState('')
-  const [alcance, setAlcance] = useState<Alcance>('esta')
   const enLinea = useConexionReal()
-  const puedeVerIndicaciones = cuenta.permisos.includes('indicaciones:ver')
-  const valores = { fechaProgramada: fecha, horaProgramada: hora, repeticion, diasSemana: dias.map((dia) => Number(dia) % 7), fechaFin: hasta }
-  const fechas = fechasDeSerie(valores)
-
-  return <Formulario titulo={tarea ? 'Editar tarea' : 'Nueva tarea de cuidado'} campos={[]} accion={tarea ? 'Guardar cambios' : 'Crear tarea'} cancelar={volver}
-    disabled={!enLinea} submitDisabled={!adulto || !cuidador || !prioridadId} enviar={async (datos) => {
-      const titulo = campo(datos, 'titulo')
-      if (titulo.length < 3) throw new Error('Escribe un título de al menos 3 caracteres.')
-      if (!adulto || !cuidador) throw new Error('Selecciona el adulto mayor y su cuidador asignado.')
-      const prioridad = Number(prioridadId)
-      if (fecha !== tarea?.fecha_programada && alcance === 'esta' && fecha < hoy) throw new Error('La fecha programada debe ser hoy o después.')
-      if (!tarea && repeticion !== 'ninguna' && (!fechas.length || fechas.length > MAX_OCURRENCIAS || hasta > sumarDias(fecha, 730))) {
-        throw new Error('Revisa los días y la fecha de fin. Puedes crear hasta 60 tareas en un plazo de 730 días.')
-      }
-      const indicacionId = indicacion?.value ?? null
-      const horaProgramada = hora || null
-      const requiereEvidencia = datos.has('requiere_evidencia')
-      const datosComunes = {
-        titulo, cuidador_id: cuidador.value, prioridad_id: prioridad, hora_programada: horaProgramada,
-        requiere_evidencia: requiereEvidencia,
-        ...(puedeVerIndicaciones ? { indicacion_medica_id: indicacionId } : {}),
-      }
-      if (tarea) {
-        const cambios = {
-          ...(titulo !== tarea.titulo ? { titulo } : {}),
-          ...(cuidador.value !== tarea.cuidador_id ? { cuidador_id: cuidador.value } : {}),
-          ...(prioridad !== tarea.prioridad_id ? { prioridad_id: prioridad } : {}),
-          ...(horaProgramada !== tarea.hora_programada ? { hora_programada: horaProgramada } : {}),
-          ...(requiereEvidencia !== tarea.requiere_evidencia ? { requiere_evidencia: requiereEvidencia } : {}),
-          ...(puedeVerIndicaciones && indicacionId !== (tarea.indicacion_medica_id ?? null) ? { indicacion_medica_id: indicacionId } : {}),
-          ...(alcance === 'esta' && fecha !== tarea.fecha_programada ? { fecha_programada: fecha } : {}),
-        }
-        if (!Object.keys(cambios).length) throw new Error('Modifica al menos un campo antes de guardar.')
-        await api(`${base}/tareas/${idRuta(tarea.tarea_id)}`, token, 'PATCH', {
-          ...cambios, alcance,
-        })
-        listo([])
-      } else {
-        const resultado = await api<{ tareas: Tarea[] }>(`${base}/tareas`, token, 'POST', {
-          ...datosComunes, envejeciente_id: adulto.value, fecha_programada: fecha,
-          ...(visita ? { visita_id: visita.value } : {}),
-          ...(repeticion === 'ninguna' ? {} : { repeticion: { frecuencia: repeticion, hasta, ...(repeticion === 'semanal' ? { dias_semana: dias.map(Number) } : {}) } }),
-        })
-        listo(resultado.tareas)
-      }
-    }}>
-    <TextField label="Título de la tarea" name="titulo" required minLength={3} maxLength={80} defaultValue={tarea?.titulo} />
-    <div className="grid gap-2">
-      <SelectField label="Prioridad" required value={prioridadId} onChange={(evento) => setPrioridadId(evento.currentTarget.value)}
-        placeholder="Selecciona la prioridad" options={prioridades.datos?.map((dato) => ({ value: String(dato.prioridad_id), label: dato.nombre })) ?? []} />
-      <Estado consulta={prioridades} />
-    </div>
-    {tarea ? <p className="rounded-sm bg-blue-100 p-3 text-sm md:col-span-2"><strong>Adulto mayor:</strong> {tarea.envejeciente_nombre}</p>
-      : <SelectorPaginado label="Adulto mayor" required opciones={adultos.datos?.data.map(opcionAdulto) ?? []} seleccion={adulto}
-          consulta={adultos} vacio="No hay adultos activos en esta página." elegir={(opcion) => { setAdulto(opcion); setCuidador(undefined); setIndicacion(undefined); setVisita(undefined) }} />}
-    {!tarea && adulto && cuenta.tipo === 'organizacion' && cuenta.permisos.includes('visitas:programar') &&
-      <SelectorPaginado label="Visita asociada (opcional)" opcionVacia="Sin visita asociada" consulta={visitas}
-        opciones={visitas.datos?.data.filter(({ estado }) => estado !== 'cancelada').map((item) => ({ value: item.visita_id, label: `${fechaCorta(item.fecha)} · ${item.razon}` })) ?? []}
-        seleccion={visita} elegir={setVisita} />}
-    <ResponsableTarea base={base} token={token} adulto={adulto} cuidador={cuidador} indicacion={indicacion} cambiarCuidador={setCuidador}
-      cambiarIndicacion={setIndicacion} puedeVerIndicaciones={puedeVerIndicaciones} />
-    {tarea?.es_repetitiva && <div className="md:col-span-2">
-      <ChoicePills label="Aplicar cambios a" options={ALCANCES} value={alcance} onChange={setAlcance} />
-    </div>}
-    <TextField label="Fecha programada" type="date" required min={tarea && tarea.fecha_programada < hoy ? tarea.fecha_programada : hoy}
-      value={fecha} disabled={alcance === 'siguientes'} onChange={(evento) => setFecha(evento.currentTarget.value)}
-      hint={alcance === 'siguientes' ? 'Para cambiar la fecha, aplica los cambios solo a esta tarea.' : undefined} />
-    <TextField label="Hora (opcional)" type="time" value={hora} onChange={(evento) => setHora(evento.currentTarget.value)} />
-    <Checkbox name="requiere_evidencia" label="Requiere evidencia para completar" defaultChecked={tarea?.requiere_evidencia} className="md:col-span-2" />
-    {!tarea && <div className="grid gap-3 md:col-span-2">
-      <ChoicePills label="Repetición" options={REPETICIONES} value={repeticion} onChange={setRepeticion} />
-      {repeticion === 'semanal' && <CheckboxGroup label="Días de la semana" required options={DIAS} value={dias} onChange={setDias} />}
-      {repeticion !== 'ninguna' && <TextField label="Se repite hasta" type="date" required min={fecha} max={fecha ? sumarDias(fecha, 730) : undefined}
-        value={hasta} onChange={(evento) => setHasta(evento.currentTarget.value)} hint="La fecha final se incluye. Máximo 60 tareas." />}
-      {repeticion !== 'ninguna' && <VistaPreviaSerie valores={valores} nombreCuidador={cuidador?.label} />}
-    </div>}
-  </Formulario>
+  const [motivo, setMotivo] = useState('')
+  const [alcance, setAlcance] = useState<Alcance>('esta')
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const enviar = async (evento: FormEvent) => {
+    evento.preventDefault()
+    if (enviando) return
+    const texto = motivo.trim()
+    if (texto.length < 3) return setError('Describe el motivo con al menos 3 caracteres.')
+    setEnviando(true)
+    setError('')
+    try {
+      await confirmar(texto, tarea.es_repetitiva ? alcance : 'esta')
+    } catch (fallo) {
+      setError(mensaje(fallo))
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return <Sheet open={visible} onClose={cerrar} title={tr("¿Cancelar la tarea?")}>
+    <form onSubmit={(evento) => void enviar(evento)} className="grid grid-cols-1 gap-5" aria-busy={enviando}>
+      <p className="text-cuerpo text-ink-2 wrap-anywhere">
+        «{tarea.titulo}{tr("» se cancelará")}{tarea.cuidador_nombre ? ` y ${tarea.cuidador_nombre}, que la tiene asignada, recibirá un aviso` : ''}.
+      </p>
+      {tarea.es_repetitiva && <OpcionesRadio name="alcance-cancelacion" label={tr("¿Qué tareas cancelar?")} options={ALCANCES} value={alcance} onChange={(valor) => setAlcance(valor as Alcance)} />}
+      <TextareaField label={tr("Motivo de la cancelación")} required minLength={3} maxLength={300} value={motivo} disabled={enviando}
+        onChange={(evento) => setMotivo(evento.currentTarget.value)} placeholder={tr("Ej.: El adulto mayor está hospitalizado.")} />
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <div className="grid grid-cols-1 gap-3">
+        <Button type="submit" variant="danger-soft" fullWidth loading={enviando} disabled={!enLinea}>{tr("Confirmar cancelación")}</Button>
+        <Button variant="outline" fullWidth disabled={enviando} onClick={cerrar}>{tr("Cancelar")}</Button>
+      </div>
+    </form>
+  </Sheet>
 }
 
+/** Estado de la tarea en el detalle: punto y texto (estado, prioridad, atraso, histórica). */
 function EstadoTarea({ tarea }: { tarea: Tarea }) {
   const estado = ESTADOS[tarea.estado]
   const prioridad = tarea.prioridad?.toLowerCase()
-  return <div className="flex flex-wrap gap-1.5">
-    <Badge tone={estado.tono}>{estado.texto}</Badge>
-    {tarea.prioridad && <Badge tone={PRIORIDADES[prioridad ?? ''] ?? 'neutral'}>Prioridad {prioridad}</Badge>}
-    {tarea.es_historica && <Badge tone="neutral">Histórica</Badge>}
-    {!tarea.es_historica && abierta(tarea) && tarea.fecha_programada < fechaDominicana() && <Badge tone="danger">Vencida</Badge>}
-    {tarea.es_repetitiva && <Badge tone="info"><Repeat size={14} aria-hidden /> Repetitiva</Badge>}
-    {tarea.requiere_evidencia && <Badge tone={tarea.evidencias.validadas ? 'success' : tarea.evidencias.pendientes ? 'info' : 'warning'}>
-      {tarea.evidencias.validadas ? 'Evidencia validada' : tarea.evidencias.pendientes ? 'Evidencia por validar' : 'Requiere evidencia'}
-    </Badge>}
-  </div>
+  const atrasada = !tarea.es_historica && abierta(tarea) && tarea.fecha_programada < fechaDominicana()
+  return <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ayuda text-ink-2">
+    <span className="inline-flex items-center gap-1.5"><Punto clase={estado.punto} />{estado.texto}</span>
+    {tarea.prioridad && <span className="inline-flex items-center gap-1.5"><Punto clase={PRIORIDADES[prioridad ?? '']?.punto ?? 'bg-muted'} />{tr("Prioridad ")}{prioridad}</span>}
+    {atrasada && <span className="inline-flex items-center gap-1.5"><Punto clase="bg-danger" />{textoAtraso(tarea.fecha_programada)}</span>}
+    {tarea.es_historica && <span>{tr("Histórica")}</span>}
+  </p>
 }
 
-function TarjetaTarea({ tarea, abrir }: { tarea: Tarea; abrir: () => void }) {
-  return <Card className="grid gap-3 bg-bg">
-    <div className="flex items-start gap-3">
-      <IconTile><ClipboardCheck size={24} aria-hidden /></IconTile>
-      <div className="min-w-0 flex-1">
-        <h3 className="font-bold wrap-anywhere">{tarea.titulo}</h3>
-        <p className="text-sm font-semibold text-navy">{fechaHora(tarea)}</p>
-        {tarea.envejeciente_nombre && <p className="text-sm text-muted">{tarea.envejeciente_nombre}</p>}
-      </div>
-    </div>
-    <EstadoTarea tarea={tarea} />
-    <Button variant="light" size="sm" fullWidth aria-label={`Ver detalle: ${tarea.titulo}`} onClick={abrir}>Ver detalle</Button>
-  </Card>
-}
-
-export function Agenda({ base, token, cuenta }: OperacionProps) {
+export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExterno }: OperacionProps & { adultoId?: string; filtroAdultoExterno?: boolean }) {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const hoy = fechaDominicana()
   const [revision, setRevision] = useState(0)
+  const [periodo, setPeriodo] = useState<Periodo>('proximas')
   const [fecha, setFecha] = useState('')
+  const [lunes, setLunes] = useState(() => lunesDe(hoy))
+  const [pestana, setPestana] = useState<'dia' | 'validar'>('dia')
   const [estado, setEstado] = useState('')
   const [adultoFiltro, setAdultoFiltro] = useState<Opcion>()
   const [cuidadorFiltro, setCuidadorFiltro] = useState<Opcion>()
-  const [alcanceCancelacion, setAlcanceCancelacion] = useState<Alcance>('esta')
+  const [vistaTareas, setVistaTareas] = useState<'lista' | 'tablero' | 'calendario'>('lista')
+  const periodoCalendario = usePeriodoCalendario()
+  const [filtrando, setFiltrando] = useState(false)
   const [aviso, setAviso] = useState('')
   const enLinea = useConexionReal()
   const gestionar = cuenta.permisos.includes('agenda:gestionar')
@@ -258,12 +245,22 @@ export function Agenda({ base, token, cuenta }: OperacionProps) {
   const panel = params.get('accion')
   const nueva = panel === 'nueva' && gestionar
   const enListado = !id && !nueva
-  const listado = usePagina<Tarea>(enListado ? `${base}/tareas` : null, token, revision, { filters: {
-    ...(fecha ? { desde: fecha, hasta: fecha } : {}), ...(estado ? { estado } : {}),
-    ...(adultoFiltro ? { envejeciente_id: adultoFiltro.value } : {}), ...(cuidadorFiltro ? { cuidador_id: cuidadorFiltro.value } : {}),
+  const rutaTareas = enListado ? `${base}/tareas` : null
+
+  const fechas = vistaTareas === 'calendario' ? { filtros: { desde: periodoCalendario.desde, hasta: periodoCalendario.hasta }, sort: undefined } : consultaDePeriodo(periodo, fecha)
+  const filtrosPersonas = { ...((adultoId ?? adultoFiltro?.value) ? { envejeciente_id: adultoId ?? adultoFiltro?.value } : {}), ...(cuidadorFiltro ? { cuidador_id: cuidadorFiltro.value } : {}) }
+  const listado = usePagina<Tarea>(rutaTareas, token, revision, { ...(fechas.sort ? { sort: fechas.sort } : {}), filters: {
+    ...fechas.filtros, ...(estado ? { estado } : {}), ...filtrosPersonas,
   } })
-  const adultos = usePagina<AdultoNombre>(enListado && gestionar ? `${base}/envejecientes` : null, token)
-  const cuidadores = usePagina<Candidato>(enListado && gestionar ? `${base}/candidatos/agenda` : null, token)
+  // Consultas de apoyo de la pantalla «Por día»: la semana (puntos), las abiertas (atrasadas y por validar) y las cifras de arriba.
+  const semana = usePagina<Tarea>(rutaTareas, token, revision, { limit: 100, filters: { desde: lunes, hasta: sumarDias(lunes, 6), ...(estado ? { estado } : {}), ...filtrosPersonas } })
+  const pendientes = usePagina<Tarea>(rutaTareas, token, revision, { limit: 100, filters: { estado: 'pendiente', ...filtrosPersonas } })
+  const enCurso = usePagina<Tarea>(rutaTareas, token, revision, { limit: 100, filters: { estado: 'en_progreso', ...filtrosPersonas } })
+  const proximas = usePagina<Tarea>(rutaTareas, token, revision, { limit: 1, filters: { estado: 'pendiente', desde: hoy, ...filtrosPersonas } })
+  const completadas = usePagina<Tarea>(rutaTareas, token, revision, { limit: 1, filters: { estado: 'completada', ...filtrosPersonas } })
+  const adultos = usePagina<AdultoNombre>(enListado && gestionar && filtrando ? `${base}/envejecientes` : null, token)
+  const cuidadores = usePagina<Candidato>(enListado && gestionar && filtrando ? `${base}/candidatos/agenda` : null, token)
+
   const ruta = id ? `${base}/tareas/${idRuta(id)}` : null
   const consulta = useDatos<Tarea>(ruta, token, revision)
   const tarea = consulta.datos
@@ -273,94 +270,172 @@ export function Agenda({ base, token, cuenta }: OperacionProps) {
   const cancelando = panel === 'cancelar' && operativa && gestionar
   const refrescar = () => setRevision((actual) => actual + 1)
   const abrir = (tareaId: string, accion?: string) => setParams({ tarea: tareaId, ...(accion ? { accion } : {}) })
-  const volver = () => setParams({})
+  const volver = () => { setAviso(''); setParams({}) }
   const post = async (path: string, datos?: object) => {
     await api(path, token, 'POST', datos)
     refrescar()
   }
+  usePantallaSecundaria(id && !editando ? { titulo: 'Tarea', volver } : null)
 
-  return <section className="grid gap-4" aria-label="Agenda de cuidado">
-    {!enLinea && <p className="flex items-center gap-2 rounded-sm bg-blue-100 p-3 text-sm"><WifiOff size={18} aria-hidden /> Conéctate a internet para guardar cambios en la agenda.</p>}
-    {aviso && <p className="rounded-sm bg-teal-100 p-3 text-sm font-semibold" role="status">{aviso}</p>}
-    {!enListado && <Button variant="ghost" size="sm" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />}
-      onClick={() => id && (editando || cancelando) ? abrir(id) : volver()}>{editando || cancelando ? 'Volver al detalle' : 'Volver a la agenda'}</Button>}
+  const elegirPeriodo = (valor: Periodo) => {
+    setPeriodo(valor)
+    if (valor === 'dia' && !fecha) { setFecha(hoy); setLunes(lunesDe(hoy)) }
+  }
+  const cambiarFecha = (valor: string) => {
+    setFecha(valor)
+    if (valor) setLunes(lunesDe(valor))
+  }
+  const elegirDia = (dia: string) => {
+    if (periodo === 'dia' && fecha === dia) return setPeriodo('proximas')
+    setPeriodo('dia')
+    setFecha(dia)
+  }
+  const sinFiltros = periodo === 'proximas' && !estado && !adultoFiltro && !cuidadorFiltro
+  const limpiar = () => {
+    setPeriodo('proximas'); setFecha(''); setLunes(lunesDe(hoy)); setEstado(''); setAdultoFiltro(undefined); setCuidadorFiltro(undefined)
+  }
+  const activos = (periodo === 'proximas' ? 0 : 1) + (estado ? 1 : 0) + (adultoFiltro ? 1 : 0) + (cuidadorFiltro ? 1 : 0)
+
+  // Tareas abiertas (pendientes y en curso): de ahí salen las atrasadas y las evidencias por validar. Una tarea que se inicia
+  // entre las dos consultas llega en ambas: se toma una sola vez, con su estado más reciente (en curso), para no repetir su
+  // fila en «Atrasadas» ni contar dos veces sus evidencias.
+  const abiertas = [...new Map([...(pendientes.datos?.data ?? []), ...(enCurso.datos?.data ?? [])].map((item) => [item.tarea_id, item])).values()]
+  const atrasadas = (periodo === 'proximas' || (periodo === 'dia' && fecha === hoy)) && (!estado || estado === 'pendiente' || estado === 'en_progreso')
+    ? abiertas.filter((item) => !item.es_historica && item.fecha_programada < hoy && (!estado || item.estado === estado)).sort(porFechaYHora) : []
+  const idsAtrasadas = new Set(atrasadas.map((item) => item.tarea_id))
+  const porValidar = abiertas.filter(sinEvidenciaPendiente).sort(porFechaYHora)
+  const hayPorValidar = !!pendientes.datos && !!enCurso.datos
+  const totalPorValidar = porValidar.reduce((suma, item) => suma + (item.evidencias.pendientes ?? 0), 0)
+  const tareasListado = listado.datos?.data.filter((item) => !idsAtrasadas.has(item.tarea_id)) ?? []
+  const grupos = periodo === 'dia' ? [] : tareasListado.reduce<Array<{ fecha: string; tareas: Tarea[] }>>((acumulado, item) => {
+    const ultimo = acumulado.at(-1)
+    if (ultimo?.fecha === item.fecha_programada) ultimo.tareas.push(item)
+    else acumulado.push({ fecha: item.fecha_programada, tareas: [item] })
+    return acumulado
+  }, [])
+  const validarEvidencia: Validar = (evidencia, aceptar, motivo) =>
+    post(`${base}/evidencias/${idRuta(evidencia)}/${aceptar ? 'validar' : 'rechazar'}`, motivo ? { motivo } : undefined)
+  const tituloLista = periodo === 'dia' ? 'Tareas del día' : (PERIODOS.find((item) => item.value === periodo)?.label ?? '')
+  const mostrarPorValidar = validar && pestana === 'validar'
+
+  return <section className="grid grid-cols-1 gap-5" aria-label={tr("Agenda de cuidado")}>
+    {!enLinea && <Aviso tipo="advertencia" icono="wifi_off">{tr("Conéctate a internet para guardar cambios en la agenda.")}</Aviso>}
+    {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
     {enListado && <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">Agenda de cuidado</h2>
-        {gestionar && <Button size="sm" disabled={!enLinea} icon={<CalendarPlus size={20} aria-hidden />} onClick={() => setParams({ accion: 'nueva' })}>Nueva tarea</Button>}
+      <h2 className="sr-only">{tr("Agenda de cuidado")}</h2>
+      {gestionar && <Button className="md:justify-self-start" disabled={!enLinea} onClick={() => setParams({ accion: 'nueva' })}>{tr("Nueva tarea")}</Button>}
+      <div className="grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label={tr("Resumen de la agenda")}>
+        <Cifra tono="azul" icono="calendar_month" valor={proximas.datos?.meta.total ?? '–'} etiqueta={tr("Próximas")} />
+        <Cifra tono="ambar" icono="check_circle" valor={hayPorValidar ? totalPorValidar : '–'} etiqueta={tr("Por validar")}
+          {...(validar ? { onClick: () => setPestana('validar') } : {})} />
+        <Cifra tono="verde" icono="checklist" valor={completadas.datos?.meta.total ?? '–'} etiqueta={tr("Completadas")} />
       </div>
-      <Card className="grid gap-3 bg-bg">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Filtrar tareas</h3>
-          <Button size="sm" variant="ghost" disabled={!fecha && !estado && !adultoFiltro && !cuidadorFiltro} onClick={() => {
-            setFecha(''); setEstado(''); setAdultoFiltro(undefined); setCuidadorFiltro(undefined)
-          }}>Limpiar filtros</Button>
+      {validar && <PestanasPerfil etiqueta={tr("Vistas de la agenda")} valor={pestana} alCambiar={setPestana} opciones={[
+        { value: 'dia', label: 'Por día' }, { value: 'validar', label: `Por validar${hayPorValidar ? ` (${totalPorValidar})` : ''}` },
+      ]} />}
+      {!mostrarPorValidar && <div className="flex flex-wrap items-center justify-between gap-3"><Segmented label={tr('Vista de tareas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }, { value: 'calendario', label: 'Calendario' }]} value={vistaTareas} onChange={setVistaTareas} />{vistaTareas !== 'lista' && <Button variant="outline" size="sm" onClick={() => setFiltrando(true)}>{tr("Filtros")}</Button>}</div>}
+      {mostrarPorValidar ? <div role="tabpanel" id="panel-validar" aria-labelledby="pestana-validar" className="grid grid-cols-1 gap-4">
+        {!hayPorValidar ? <Estado consulta={pendientes.datos ? enCurso : pendientes} />
+          : <PorValidar tareas={porValidar} rutaTarea={(tareaId) => `${base}/tareas/${idRuta(tareaId)}`} token={token} revision={revision}
+            validar={validarEvidencia} abrir={(tareaId) => abrir(tareaId)} />}
+      </div> : vistaTareas === 'calendario' ? <CalendarioOperativo periodo={periodoCalendario} titulo={tr("Calendario de tareas")} etiqueta={tr("Horario de tareas")} nombreEvento="Abrir tarea" abrir={abrir} total={listado.datos?.meta.total} eventos={(listado.datos?.data ?? []).map(t => ({ id: t.tarea_id, fecha: t.fecha_programada, hora: t.hora_programada, titulo: t.titulo, subtitulo: t.envejeciente_nombre, estado: ESTADOS[t.estado].texto, tono: ESTADOS[t.estado].tono }))} /> : vistaTareas === 'tablero' ? <TableroSeguimiento titulo={tr("Tablero de tareas")} items={listado.datos?.data ?? []} columnas={Object.entries(ESTADOS).map(([codigo, e]) => ({ codigo, nombre: e.texto, tono: e.tono }))} estado={t => t.estado} id={t => t.tarea_id} render={t => <ListaTareas etiqueta={t.titulo} tareas={[t]} abrir={abrir} />} /> : <div role={validar ? 'tabpanel' : undefined} id={validar ? 'panel-dia' : undefined} aria-labelledby={validar ? 'pestana-dia' : undefined}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <Semana lunes={lunes} hoy={hoy} seleccionado={periodo === 'dia' ? fecha : undefined}
+          conTareas={new Set(semana.datos?.data.map((item) => item.fecha_programada))}
+          elegir={elegirDia} mover={(dias) => setLunes(sumarDias(lunes, dias))} />
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+          {atrasadas.length > 0 && <section className="grid grid-cols-1 gap-3" aria-label={tr("Tareas atrasadas")}>
+            <h3 className="text-seccion text-ink">{tr("Atrasadas")}</h3>
+            <ListaTareas etiqueta={tr("Tareas atrasadas")} tareas={atrasadas.slice(0, ATRASADAS_VISIBLES)} abrir={(tareaId) => abrir(tareaId)} />
+            {atrasadas.length > ATRASADAS_VISIBLES && <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setPeriodo('anteriores')}>
+              {tr("Ver las ")}{atrasadas.length}{tr(" atrasadas en «Días anteriores»")}</Button>}
+          </section>}
+          <section className="grid grid-cols-1 gap-3" aria-label={tituloLista}>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <div className="min-w-0">
+                <h3 className="text-seccion text-ink wrap-anywhere">{tituloLista}</h3>
+                {periodo === 'dia' && fecha && <p className="text-ayuda text-muted">{etiquetaDiaCompleta(fecha)}</p>}
+              </div>
+              <Button variant="outline" size="sm" icon={<Icono nombre="tune" tamano={20} />} onClick={() => setFiltrando(true)}
+                aria-label={activos ? `Filtros, ${activos} ${activos === 1 ? 'activo' : 'activos'}` : 'Filtros'}>
+                {tr("Filtros")}{activos > 0 && ` (${activos})`}
+              </Button>
+            </div>
+            <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? (periodo === 'proximas'
+              ? 'No hay tareas de hoy en adelante con estos filtros. Para ver las de días anteriores, elige «Días anteriores» en Período.'
+              : 'No hay tareas para estos filtros.') : undefined} />
+            {listado.datos && listado.datos.meta.total > 0 && <p className="text-ayuda font-semibold text-muted wrap-anywhere" role="status">{listado.datos.meta.total} {listado.datos.meta.total === 1 ? 'tarea' : 'tareas'}</p>}
+            {periodo === 'dia' && tareasListado.length > 0 && <ListaTareas etiqueta={tituloLista} tareas={tareasListado} abrir={(tareaId) => abrir(tareaId)} />}
+            {grupos.map((grupo) => <div key={grupo.fecha} className="grid grid-cols-1 gap-2">
+              <h4 className="text-cuerpo font-semibold text-ink-2 wrap-anywhere">{etiquetaDiaCompleta(grupo.fecha)}</h4>
+              <ListaTareas etiqueta={`Tareas del ${fechaConDia(grupo.fecha)}`} tareas={grupo.tareas} abrir={(tareaId) => abrir(tareaId)} />
+            </div>)}
+            {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
+          </section>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-2">
-            <TextField label="Fecha programada" type="date" value={fecha} onChange={(evento) => setFecha(evento.currentTarget.value)} />
-            <Button variant="light" size="sm" icon={<CalendarDays size={18} aria-hidden />} onClick={() => setFecha(fechaDominicana())}>Hoy</Button>
-          </div>
-          <SelectField label="Estado" value={estado} onChange={(evento) => setEstado(evento.currentTarget.value)} options={[
-            { value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, dato]) => ({ value, label: dato.texto })),
-          ]} />
-          {gestionar && <>
-            <SelectorPaginado label="Filtrar por adulto mayor" opciones={adultos.datos?.data.map(opcionAdulto) ?? []} seleccion={adultoFiltro} consulta={adultos} elegir={setAdultoFiltro} />
-            <SelectorPaginado label="Filtrar por cuidador" opciones={cuidadores.datos?.data.filter((item) => item.cuidador_id).map(opcionCuidador) ?? []} seleccion={cuidadorFiltro} consulta={cuidadores} elegir={setCuidadorFiltro} />
+      </div>}
+      <Sheet open={filtrando} onClose={() => setFiltrando(false)} title={tr("Filtros")} footer={<>
+        <Button variant="outline" disabled={sinFiltros} onClick={limpiar}>{tr("Limpiar filtros")}</Button>
+        <Button onClick={() => setFiltrando(false)}>{tr("Listo")}</Button>
+      </>}>
+        <div className="grid grid-cols-1 gap-2">
+          <SelectField label={tr("Período")} value={periodo} onChange={(evento) => elegirPeriodo(evento.currentTarget.value as Periodo)} options={PERIODOS}
+            hint={periodo === 'proximas' ? 'Las tareas atrasadas sin completar aparecen arriba, en «Atrasadas».' : periodo === 'anteriores' ? 'De la más reciente a la más antigua.' : undefined} />
+          {periodo === 'dia' && <>
+            <TextField label={tr("Fecha programada")} type="date" value={fecha} onChange={(evento) => cambiarFecha(evento.currentTarget.value)}
+              hint={fecha ? undefined : 'Elige el día que quieres ver.'} />
+            <Button variant="light" size="sm" icon={<Icono nombre="calendar_month" tamano={20} />} onClick={() => cambiarFecha(hoy)}>{tr("Hoy")}</Button>
           </>}
         </div>
-      </Card>
-      <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay tareas para estos filtros.' : undefined} />
-      {listado.datos && listado.datos.meta.total > 0 && <p className="text-sm font-semibold text-muted" role="status">{listado.datos.meta.total} {listado.datos.meta.total === 1 ? 'tarea' : 'tareas'}</p>}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {listado.datos?.data.map((item) => <TarjetaTarea key={item.tarea_id} tarea={item} abrir={() => abrir(item.tarea_id)} />)}
-      </div>
-      {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
+        <SelectField label={tr("Estado")} value={estado} onChange={(evento) => setEstado(evento.currentTarget.value)} options={[
+          { value: '', label: 'Todos los estados' }, ...Object.entries(ESTADOS).map(([value, dato]) => ({ value, label: dato.texto })),
+        ]} />
+        {gestionar && <>
+          {!filtroAdultoExterno && <SelectorPaginado label={tr("Filtrar por adulto mayor")} opciones={adultos.datos?.data.map(opcionAdulto) ?? []} seleccion={adultoFiltro} consulta={adultos} elegir={setAdultoFiltro} />}
+          <SelectorPaginado label={tr("Filtrar por cuidador")} opciones={cuidadores.datos?.data.filter((item) => item.cuidador_id).map(opcionCuidador) ?? []} seleccion={cuidadorFiltro} consulta={cuidadores} elegir={setCuidadorFiltro} />
+        </>}
+      </Sheet>
     </>}
     {nueva && <FormularioTarea base={base} token={token} cuenta={cuenta} volver={volver} listo={(creadas) => {
       refrescar()
-      setAviso(creadas.length > 1 ? `${creadas.length} tareas guardadas en la agenda.` : 'Tarea guardada en la agenda.')
+      avisar(creadas.length > 1 ? `${creadas.length} tareas guardadas en la agenda.` : 'Tarea guardada en la agenda.')
       if (creadas[0]) abrir(creadas[0].tarea_id)
-      else volver()
+      else setParams({})
     }} />}
     {id && <Estado consulta={consulta} />}
-    {tarea && ruta && <section key={tarea.tarea_id} className="grid gap-4">
-      <Card className="grid gap-3 bg-bg">
-        <h2 className="text-xl font-bold wrap-anywhere">{tarea.titulo}</h2>
+    {tarea && ruta && editando && <FormularioTarea key={tarea.tarea_id} base={base} token={token} cuenta={cuenta} tarea={tarea}
+      volver={() => abrir(tarea.tarea_id)} listo={() => { refrescar(); abrir(tarea.tarea_id) }} />}
+    {tarea && ruta && !editando && <section key={tarea.tarea_id} className="grid max-w-form grid-cols-1 gap-5">
+      <header className="grid grid-cols-1 gap-2">
+        <h2 className="text-pantalla text-ink wrap-anywhere">{tarea.titulo}</h2>
         <EstadoTarea tarea={tarea} />
-        <p className="text-sm font-semibold text-navy">{fechaHora(tarea)}</p>
-        <dl className="grid gap-2 text-sm">
-          {tarea.envejeciente_nombre && <div className="flex items-center gap-2"><UserRound size={18} aria-hidden /><dt className="font-semibold">Adulto mayor:</dt><dd>{tarea.envejeciente_nombre}</dd></div>}
-          {tarea.cuidador_nombre && <div className="flex items-center gap-2"><ClipboardCheck size={18} aria-hidden /><dt className="font-semibold">Cuidador:</dt><dd>{tarea.cuidador_nombre}</dd></div>}
-          {tarea.visita_id && cuenta.permisos.includes('visitas:ver') && <div><dt className="sr-only">Visita asociada</dt><dd><Link
-            to={`/operacion/${idRuta(cuenta.cuenta_id)}/visitas?visita=${idRuta(tarea.visita_id)}`} className="inline-flex min-h-12 items-center font-semibold text-navy underline">Abrir visita asociada</Link></dd></div>}
-          {tarea.indicacion_titulo && <div><dt className="inline font-semibold">Indicación médica:</dt> <dd className="inline">{tarea.indicacion_titulo}</dd></div>}
-        </dl>
-        {tarea.es_historica && <p className="text-sm text-muted">Esta tarea histórica está disponible para consulta.</p>}
-        {tarea.motivo_cancelacion && <p className="rounded-sm bg-danger-100 p-3 text-sm"><strong>Motivo de cancelación:</strong> {tarea.motivo_cancelacion}</p>}
-        {tarea.ultimo_motivo_rechazo && <p className="rounded-sm bg-danger-100 p-3 text-sm"><strong>Evidencia rechazada:</strong> {tarea.ultimo_motivo_rechazo}</p>}
-      </Card>
-      {editando ? <FormularioTarea base={base} token={token} cuenta={cuenta} tarea={tarea}
-        volver={() => abrir(tarea.tarea_id)} listo={() => { refrescar(); abrir(tarea.tarea_id) }} />
-        : cancelando ? <Formulario titulo="Cancelar tarea" accion="Confirmar cancelación" cancelar={() => abrir(tarea.tarea_id)} disabled={!enLinea}
-          campos={[{ name: 'motivo', label: 'Motivo', type: 'textarea', min: 3, max: 300 }]} enviar={async (datos) => {
-            await post(`${ruta}/cancelar`, { motivo: campo(datos, 'motivo'), alcance: alcanceCancelacion })
-            abrir(tarea.tarea_id)
-          }}>
-          {tarea.es_repetitiva && <ChoicePills label="Aplicar cancelación a" options={ALCANCES} value={alcanceCancelacion} onChange={setAlcanceCancelacion} />}
-        </Formulario> : <>
-          {gestionar && operativa && <div className="flex flex-wrap gap-2">
-            {editable && <Button size="sm" variant="outline" disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'editar')}>Editar tarea</Button>}
-            <Button size="sm" variant="danger-soft" disabled={!enLinea} onClick={() => { setAlcanceCancelacion('esta'); abrir(tarea.tarea_id, 'cancelar') }}>Cancelar tarea</Button>
-          </div>}
-          {ejecutar && operativa && tarea.estado === 'pendiente' && <Formulario titulo="Iniciar tarea" accion="Iniciar" campos={[]} disabled={!enLinea}
-            enviar={() => post(`${ruta}/iniciar`)} />}
-          {ejecutar && operativa && (tarea.requiere_evidencia && tarea.evidencias.validadas === 0
-            ? <p className="rounded-sm border border-blue bg-blue-100 p-3 text-sm" role="status">Para completar esta tarea hace falta una evidencia validada.</p>
-            : <Formulario titulo="Completar tarea" accion="Completar" campos={[]} disabled={!enLinea} enviar={() => post(`${ruta}/completar`)} />)}
-          <Evidencias ruta={ruta} token={token} puedeAdjuntar={!!(ejecutar && operativa)} tarea revision={revision} refrescar={refrescar}
-            validar={validar && operativa ? (evidencia, aceptar, motivo) => post(`${base}/evidencias/${idRuta(evidencia)}/${aceptar ? 'validar' : 'rechazar'}`, motivo ? { motivo } : undefined) : undefined} />
-        </>}
+      </header>
+      <Panel aria-label={tr("Datos de la tarea")}>
+        {tarea.envejeciente_nombre && <FilaDato icono="elderly" etiqueta={tr("Adulto mayor")} valor={tarea.envejeciente_nombre}
+          onClick={cuenta.permisos.includes('adultos:ver') ? () => navigate(`/operacion/${idRuta(cuenta.cuenta_id)}/envejecientes?adulto=${idRuta(tarea.envejeciente_id)}`) : undefined} />}
+        {tarea.cuidador_nombre && <FilaDato icono="person" etiqueta={tr("Cuidador")} valor={tarea.cuidador_nombre} />}
+        <FilaDato icono="schedule" etiqueta={tr("Cuándo")} valor={`${etiquetaDia(tarea.fecha_programada)}${tarea.hora_programada ? `, ${hora12(tarea.hora_programada)}` : ' · Sin hora fija'}${tarea.es_repetitiva ? ' · Repetitiva' : ''}`} />
+        {tarea.indicacion_titulo && <FilaDato icono="medication" etiqueta={tr("Indicación médica relacionada")} valor={tarea.indicacion_titulo} />}
+        {tarea.visita_id && cuenta.permisos.includes('visitas:ver') && <FilaDato icono="event" etiqueta={tr("Visita asociada")} valor="Abrir visita asociada"
+          onClick={() => navigate(`/operacion/${idRuta(cuenta.cuenta_id)}/visitas?visita=${idRuta(tarea.visita_id!)}`)} />}
+      </Panel>
+      {tarea.es_historica && <p className="text-ayuda text-muted wrap-anywhere">{tr("Esta tarea histórica está disponible para consulta.")}</p>}
+      {tarea.motivo_cancelacion && <Aviso tipo="error" role="none"><strong>{tr("Motivo de cancelación:")}</strong> {tarea.motivo_cancelacion}</Aviso>}
+      {tarea.ultimo_motivo_rechazo && <Aviso tipo="error" role="none"><strong>{tr("Evidencia rechazada:")}</strong> {tarea.ultimo_motivo_rechazo}</Aviso>}
+      {ejecutar && operativa && tarea.estado === 'pendiente' && <AccionTarea etiqueta={tr("Iniciar")} desactivada={!enLinea} accion={() => post(`${ruta}/iniciar`)} />}
+      {ejecutar && operativa && (tarea.requiere_evidencia && tarea.evidencias.validadas === 0
+        ? <Aviso tipo="info" role="status">{tr("Para completar esta tarea hace falta una evidencia validada.")}</Aviso>
+        : <AccionTarea etiqueta={tr("Completar")} desactivada={!enLinea} accion={() => post(`${ruta}/completar`)} />)}
+      {ejecutar && operativa
+        ? <Evidencias ruta={ruta} token={token} puedeAdjuntar tarea revision={revision} refrescar={refrescar}
+          validar={validar ? validarEvidencia : undefined} />
+        : <ListaEvidencias ruta={ruta} token={token} tarea={tarea} revision={revision} validar={validar && operativa ? validarEvidencia : undefined} />}
+      {gestionar && operativa && <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {editable && <Button variant="outline" fullWidth disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'editar')}>{tr("Editar tarea")}</Button>}
+        <Button variant="danger-soft" fullWidth disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'cancelar')}>{tr("Cancelar tarea")}</Button>
+      </div>}
+      {operativa && gestionar && <HojaCancelar key={tarea.tarea_id} tarea={tarea} abierta={!!cancelando} cerrar={() => abrir(tarea.tarea_id)}
+        confirmar={async (motivo, alcance) => { await post(`${ruta}/cancelar`, { motivo, alcance }); abrir(tarea.tarea_id) }} />}
     </section>}
   </section>
 }

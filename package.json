@@ -24,15 +24,20 @@
     "test:componentes": "vitest run",
     "test:access": "playwright test --config playwright.access.config.ts",
     "icons": "node scripts/make-icons.mjs",
+    "iconos": "node scripts/generar-iconos.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/montserrat": "5.3.0",
+    "@fontsource-variable/open-sans": "5.3.0",
     "@supabase/supabase-js": "2.118.0",
     "chart.js": "^4.6.1",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "lottie-web": "5.13.0",
     "lucide-react": "^1.53.0",
+    "material-symbols": "0.49.0",
     "react": "^19.2.8",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.2.8",
@@ -41,6 +46,7 @@
     "write-excel-file": "^4.1.1"
   },
   "devDependencies": {
+    "@material-symbols/svg-400": "^0.49.0",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",

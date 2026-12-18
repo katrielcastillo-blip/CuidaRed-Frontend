@@ -31,3 +31,9 @@ shots/
 playwright-report/
 test-results/
 test-results*/
+
+# Salidas reproducibles; no forman parte del código ni de los recursos PWA.
+/dev-dist/
+/capturas/
+/coverage/
+*.tsbuildinfo
