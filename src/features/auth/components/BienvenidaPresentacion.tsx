@@ -21,14 +21,14 @@ interface Props {
 }
 
 const marco = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-12'
-const enlace = 'inline-flex min-h-12 items-center gap-2 font-semibold text-navy underline decoration-blue/40 decoration-1 underline-offset-4 hover:decoration-current'
+const enlace = 'inline-flex min-h-12 items-center gap-2 font-semibold text-navy underline decoration-current decoration-1 underline-offset-4 hover:decoration-2'
 const boton = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-4 py-2.5 text-center text-sm font-semibold transition-colors motion-reduce:transition-none sm:px-5'
 const primario = boton + ' bg-navy text-white hover:bg-navy-700'
 const secundario = boton + ' border border-navy/30 bg-white text-navy hover:bg-blue-100'
 const etiqueta = 'text-xs font-bold uppercase tracking-[0.16em] text-navy'
 const titulo = 'text-balance font-serif text-[clamp(2rem,5vw,3.5rem)] font-normal leading-[1.06] tracking-tight text-navy'
 const enlaceGuia = 'grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-4 text-navy hover:bg-blue-100/55 sm:gap-4 sm:px-5'
-const enlacePie = 'inline-flex min-h-12 items-center text-blue-100 hover:text-white hover:underline underline-offset-4'
+const enlacePie = 'inline-flex min-h-12 items-center text-blue-100 underline decoration-blue-100/50 underline-offset-4 hover:text-white hover:decoration-white'
 const navegacion = [
   { id: 'solicitar-visita', texto: 'Visitas' },
   { id: 'para-quien', texto: 'Familias y organizaciones' },
@@ -71,6 +71,15 @@ export function BienvenidaPresentacion({ solicitudVisita, rutaConsulta = '/solic
     destino.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
+  /** El logo lleva a la portada; si ya se está en ella, vuelve arriba (y quita el ancla de la dirección). */
+  function irAlInicio(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || location.pathname !== '/') return
+    event.preventDefault()
+    setMenuAbierto(false)
+    if (location.hash) navigate({ pathname: '/', search: location.search }, { replace: true, state: location.state })
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
   useEffect(() => {
     const ancla = window.location.hash.slice(1)
     if (ancla) document.getElementById(ancla)?.scrollIntoView()
@@ -102,7 +111,7 @@ export function BienvenidaPresentacion({ solicitudVisita, rutaConsulta = '/solic
           botonMenu.current?.focus()
         }}>
         <div className={marco + ' flex min-h-[70px] items-center justify-between gap-2 sm:gap-4'}>
-          <Link to="/" aria-label={tr("CuidaRed, inicio")} className="inline-flex min-h-12 shrink-0 items-center">
+          <Link to="/" onClick={irAlInicio} aria-label={tr("CuidaRed, inicio")} className="inline-flex min-h-12 shrink-0 items-center">
             <img src={logo} width={517} height={192} alt="" className="marca-adaptable h-auto w-[110px] min-[380px]:w-[132px] sm:w-[144px]" />
           </Link>
           <nav aria-label={tr("Menú principal")} className="hidden min-w-0 items-center gap-5 lg:flex xl:gap-7">
@@ -251,7 +260,7 @@ export function BienvenidaPresentacion({ solicitudVisita, rutaConsulta = '/solic
       <footer className="bg-navy text-white">
         <div className={marco + ' grid grid-cols-2 gap-x-4 gap-y-6 pt-10 pb-6 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-[1.3fr_repeat(3,minmax(0,1fr))] lg:pt-12'}>
           <div className="col-span-2 sm:col-span-3 lg:col-span-1">
-            <Link to="/" className="marca-adaptable inline-flex min-h-12 items-center rounded-sm bg-white px-2 py-1" aria-label={tr("CuidaRed, inicio")}>
+            <Link to="/" onClick={irAlInicio} className="marca-adaptable inline-flex min-h-12 items-center rounded-sm bg-white px-2 py-1" aria-label={tr("CuidaRed, inicio")}>
               <img src={logo} width={517} height={192} alt="" loading="lazy" className="h-auto w-[138px]" />
             </Link>
             <p className="mt-4 max-w-[30ch] text-sm leading-relaxed text-blue-100"><Texto>{"Proyecto académico del Instituto Tecnológico de Santo Domingo."}</Texto></p>

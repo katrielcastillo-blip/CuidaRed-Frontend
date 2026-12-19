@@ -7,10 +7,10 @@ import { tr } from '@/i18n/traducir'
  * sección; el perfil, «Agregar miembro» y «Cambiar rol» son pantallas secundarias (volver + título).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
-import { Avatar,Aviso,Badge,Button,ButtonLink,Checkbox,Chip,ChoicePills,EmptyState,Icono,INPUT,SelectField,Sheet,Spinner,StepBar,TextField } from '@/components/ui'
+import { Avatar,Aviso,Badge,Button,Checkbox,Chip,EmptyState,Icono,INPUT,Sheet,Spinner,StepBar,TextField } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
 import { cn } from '@/lib/cn'
-import { createContext,useCallback,useContext,useEffect,useId,useRef,useState,type FormEvent,type ReactNode } from 'react'
+import { createContext,useCallback,useContext,useEffect,useId,useRef,useState,type FormEvent,type KeyboardEvent as EventoTecla,type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate,useLocation,useNavigate,useSearchParams } from 'react-router-dom'
 import type { PaginatedResponse } from '../../lib/api-contract'
@@ -185,7 +185,7 @@ function Confirmacion({ titulo, alCerrar, acciones, children }: { titulo: string
         className="flex max-h-[88dvh] w-full max-w-[380px] flex-col gap-3 overflow-y-auto rounded-lg bg-surface p-6 shadow-2 outline-none animate-pop">
         <h2 id={id} className="text-seccion text-ink wrap-anywhere">{titulo}</h2>
         {children}
-        <div className="mt-2 grid gap-3">{acciones}</div>
+        <div className="mt-2 grid gap-3 [&>*]:w-full">{acciones}</div>
       </div>
     </div>,
     document.body,
@@ -199,8 +199,8 @@ function TarjetasRol({ id, name, label, roles, value, onChange, actual, error, d
   const auto = useId()
   const fid = id ?? auto
   return (
-    <fieldset id={fid} disabled={disabled} aria-describedby={error ? fid + '-err' : undefined} aria-invalid={!!error || undefined} className="m-0 grid min-w-0 gap-2 border-0 p-0">
-      <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere">{label}<span aria-hidden> *</span><span className="sr-only">{tr(" (obligatorio)")}</span></legend>
+    <fieldset id={fid} disabled={disabled} aria-describedby={error ? fid + '-err' : undefined} aria-invalid={!!error || undefined} className="m-0 grid min-w-0 gap-2 border-0 p-0 md:grid-cols-2">
+      <legend className="mb-2 text-cuerpo font-semibold text-ink wrap-anywhere md:col-span-2">{label}<span aria-hidden> *</span><span className="sr-only">{tr(" (obligatorio)")}</span></legend>
       {roles.map((rol) => {
         const esActual = rol === actual
         return (
@@ -220,7 +220,7 @@ function TarjetasRol({ id, name, label, roles, value, onChange, actual, error, d
           </label>
         )
       })}
-      {error && <p id={fid + '-err'} role="alert" className="flex items-start gap-1.5 text-ayuda text-danger"><Icono nombre="error" tamano={20} className="flex-none" /><span>{error}</span></p>}
+      {error && <p id={fid + '-err'} role="alert" className="flex items-start gap-1.5 text-ayuda text-danger md:col-span-2"><Icono nombre="error" tamano={20} className="flex-none" /><span>{error}</span></p>}
     </fieldset>
   )
 }
@@ -233,6 +233,31 @@ function LineaEstado({ miembro }: { miembro: Miembro }) {
       <span aria-hidden className="text-muted">·</span>
       <span className="inline-flex items-center gap-1.5"><span aria-hidden className={cn('size-2 rounded-full', ESTADO_PUNTO[miembro.estado])} />{ESTADO_TEXTO[miembro.estado]}</span>
     </span>
+  )
+}
+
+/** Estado en la hoja «Filtros»: píldoras (R5) con letra de 14 px, en grupo de opción única. */
+function OpcionesEstado({ value, onChange }: { value: Filtros['estado']; onChange: (valor: Filtros['estado']) => void }) {
+  const alTecla = (evento: EventoTecla<HTMLButtonElement>, indice: number) => {
+    const delta = evento.key === 'ArrowRight' || evento.key === 'ArrowDown' ? 1 : evento.key === 'ArrowLeft' || evento.key === 'ArrowUp' ? -1 : 0
+    if (!delta) return
+    evento.preventDefault()
+    const siguiente = (indice + delta + OPCIONES_ESTADO.length) % OPCIONES_ESTADO.length
+    onChange(OPCIONES_ESTADO[siguiente]!.value)
+    evento.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[siguiente]?.focus()
+  }
+  return (
+    <div role="radiogroup" aria-label={tr("Estado")} className="grid gap-2">
+      <span className="text-ayuda font-semibold text-ink">{tr("Estado")}</span>
+      <div className="flex flex-wrap gap-2">
+        {OPCIONES_ESTADO.map((opcion, indice) => (
+          <button key={opcion.value} type="button" role="radio" aria-checked={value === opcion.value} onClick={() => onChange(opcion.value)} onKeyDown={(evento) => alTecla(evento, indice)}
+            className={cn('min-h-11 rounded-full border px-4 text-ayuda font-semibold', value === opcion.value ? 'border-navy bg-navy text-white' : 'border-line bg-surface text-ink-2')}>
+            {tr(opcion.label)}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -265,7 +290,6 @@ export function PantallaMiembros({ token, cuenta, usuarioId, volver = '/cuenta' 
                   ? 'No tienes permiso para gestionar miembros en ' + cuenta.nombre + '.'
                   : 'Selecciona una cuenta con permiso para gestionar miembros.'}
             </Aviso>
-            <ButtonLink to={volver} variant="outline">{tr("Volver a mi cuenta")}</ButtonLink>
           </div>
         </Marco>
       </ContextoMarco>
@@ -381,12 +405,14 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
     <ContextoMarco value={contexto}>
       <Marco principal titulo={tr("Miembros de la cuenta")}>
         <div data-testid="pantalla-miembros" className="grid min-w-0 grid-cols-1 gap-4">
-          <header className="grid grid-cols-1 gap-1">
-            <h2 className="text-pantalla text-ink wrap-anywhere">{tr("Miembros")}</h2>
-            <p className="text-cuerpo text-muted wrap-anywhere">{TIPO_TEXTO[cuenta.tipo]} · {cuenta.nombre}</p>
+          <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="grid min-w-0 grid-cols-1 gap-1">
+              <h2 className="text-pantalla text-ink wrap-anywhere">{tr("Miembros")}</h2>
+              <p className="text-cuerpo text-muted wrap-anywhere">{TIPO_TEXTO[cuenta.tipo]} · {cuenta.nombre}</p>
+            </div>
+            <Button size="sm" fullWidth={false} onClick={() => mostrar()}>{tr("Agregar miembro")}</Button>
           </header>
           {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
-          <Button className="md:justify-self-start" onClick={() => mostrar()}>{tr("Agregar miembro")}</Button>
 
           {plan && (
             <section aria-label={tr("Usuarios del plan")} className="grid gap-3 rounded-2xl bg-surface p-4 shadow-1 md:max-w-xl">
@@ -415,7 +441,7 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
               <input id="buscar-miembros" type="search" enterKeyHint="search" className={cn(INPUT, 'rounded-pill ps-12')} value={texto} placeholder={tr("Nombre o correo")} onChange={(e) => setTexto(e.target.value)} />
             </div>
             <Button variant="outline" fullWidth={false} aria-haspopup="dialog" aria-label={tr("Filtros")} title={tr("Filtros")}
-              className="relative size-[52px] min-h-0 flex-none rounded-md px-0 py-0"
+              className="relative size-[52px] min-h-0 flex-none rounded-full! px-0 py-0"
               onClick={() => { setBorrador(filtros); setFiltrosAbiertos(true) }}>
               <Icono nombre="tune" tamano={24} />
               {filtrosActivos && <span aria-hidden className="absolute right-2 top-2 size-2.5 rounded-full bg-blue-principal" />}
@@ -487,8 +513,13 @@ function GestionMiembros({ token, cuenta, usuarioId, rutaVolver }: { token: stri
             <Button size="sm" onClick={() => aplicarFiltros(borrador)}>{tr("Aplicar filtros")}</Button>
           </>
         }>
-          <ChoicePills<Filtros['estado']> label={tr("Estado")} options={OPCIONES_ESTADO} value={borrador.estado} onChange={(valor) => setBorrador({ ...borrador, estado: valor })} />
-          <SelectField label={tr("Ordenar por")} options={Object.entries(ORDENES).map(([value, opcion]) => ({ value, label: opcion.label }))} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value as Filtros['orden'] })} />
+          <OpcionesEstado value={borrador.estado} onChange={(valor) => setBorrador({ ...borrador, estado: valor })} />
+          <div className="grid gap-2">
+            <label htmlFor="filtro-orden" className="text-ayuda font-semibold text-ink">{tr("Ordenar por")}</label>
+            <select id="filtro-orden" className={cn(INPUT, 'select-arrow min-h-12 text-ayuda')} value={borrador.orden} onChange={(e) => setBorrador({ ...borrador, orden: e.target.value as Filtros['orden'] })}>
+              {Object.entries(ORDENES).map(([value, opcion]) => <option key={value} value={value}>{tr(opcion.label)}</option>)}
+            </select>
+          </div>
         </Sheet>
       </Marco>
     </ContextoMarco>
@@ -576,7 +607,7 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
 
   return (
     <Marco titulo={tr("Agregar miembro")} volver={irAtras}>
-      <section className="grid w-full max-w-form grid-cols-1 gap-5" aria-label={tr("Agregar miembro")}>
+      <section className="grid w-full max-w-3xl grid-cols-1 gap-5" aria-label={tr("Agregar miembro")}>
         <div className="grid grid-cols-1 gap-2">
           <p className="text-ayuda text-muted wrap-anywhere" aria-live="polite">{tr("Paso ")}{paso}{tr(" de 3 · ")}{PASOS[paso - 1]}</p>
           <StepBar step={paso} total={3} />
@@ -584,10 +615,12 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
         <form ref={formulario} className="grid grid-cols-1 gap-5" onSubmit={(e) => void enviar(e)} noValidate>
           {paso === 1 && <>
             <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">{tr("Datos de la persona")}</h2>
+            <div className="grid grid-cols-1 items-start gap-x-5 gap-y-5 md:grid-cols-2">
             <TextField id="invitar-nombres" label={tr("Nombre")} required maxLength={100} autoComplete="off" placeholder={tr("Ej.: Laura")} value={invitacion.nombres} error={errores.nombres} onChange={(e) => cambiar('nombres', e.target.value)} />
             <TextField id="invitar-apellidos" label={tr("Apellido")} required maxLength={100} autoComplete="off" placeholder={tr("Ej.: Núñez")} value={invitacion.apellidos} error={errores.apellidos} onChange={(e) => cambiar('apellidos', e.target.value)} />
             <TextField id="invitar-correo" label={tr("Correo electrónico")} required type="email" maxLength={254} autoComplete="off" placeholder={tr("nombre@correo.com")} value={invitacion.correo} error={errores.correo} hint={tr("Puedes invitar a un correo que ya usa CuidaRed. Verá la invitación al iniciar sesión.")} onChange={(e) => cambiar('correo', e.target.value)} />
             <TextField id="invitar-cedula" label={tr("Cédula")} required inputMode="numeric" autoComplete="off" placeholder="00000000000" value={invitacion.cedula} error={errores.cedula} hint={tr("11 dígitos, sin guiones. Si la persona ya tiene perfil, debe coincidir con el registro.")} onChange={(e) => cambiar('cedula', e.target.value.replace(/\D/g, '').slice(0, 11))} />
+            </div>
           </>}
           {paso === 2 && <>
             <h2 ref={encabezado} tabIndex={-1} className="text-seccion text-ink outline-none">{tr("¿Qué rol tendrá?")}</h2>
@@ -625,7 +658,7 @@ function InvitarMiembro({ token, cuenta, volver, alGuardar }: { token: string; c
               {tr("Si ya tiene perfil, verá la invitación al iniciar sesión. Si es una persona nueva, recibirá un código por correo para activar su acceso. Su cuenta queda como Invitado hasta que la active.")}</Aviso>
             {error && <Aviso tipo="error">{error}</Aviso>}
           </>}
-          <Button type="submit" loading={invitando}>{paso < 3 ? 'Continuar' : 'Agregar miembro'}</Button>
+          <Button type="submit" size="sm" loading={invitando} className="w-full md:w-auto md:justify-self-end">{paso < 3 ? 'Continuar' : 'Agregar miembro'}</Button>
         </form>
       </section>
     </Marco>
@@ -718,7 +751,7 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
   if (miembro && pantallaRol) {
     return (
       <Marco titulo={tr("Cambiar rol")} volver={cerrarRol}>
-        <form className="grid w-full max-w-form grid-cols-1 gap-5" onSubmit={(e) => void confirmar(e)} noValidate>
+        <form className="grid w-full max-w-3xl grid-cols-1 gap-5" onSubmit={(e) => void confirmar(e)} noValidate>
           <div className="grid gap-1">
             <h2 className="text-seccion text-ink wrap-anywhere">{nombre}</h2>
             <p className="text-ayuda text-muted">{tr("Rol actual: ")}{ROL_TEXTO[miembro.rol]}</p>
@@ -727,9 +760,9 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
             error={errorRol} onChange={(rol) => { setRolNuevo(rol); setErrorRol(''); setErrorAccion('') }} />
           <Aviso tipo="info">{tr("Sus asignaciones se revisan según el nuevo rol. El historial se conserva.")}</Aviso>
           {errorAccion && <Aviso tipo="error">{errorAccion}</Aviso>}
-          <div className="grid gap-3">
-            <Button type="submit" loading={trabajando}>{tr("Guardar rol")}</Button>
-            <Button variant="outline" disabled={trabajando} onClick={cerrarRol}>{tr("Cancelar")}</Button>
+          <div className="flex gap-3 md:justify-end">
+            <Button type="submit" size="sm" fullWidth={false} className="min-w-0 flex-1 md:flex-none" loading={trabajando}>{tr("Guardar rol")}</Button>
+            <Button variant="outline" size="sm" fullWidth={false} className="min-w-0 flex-1 md:flex-none" disabled={trabajando} onClick={cerrarRol}>{tr("Cancelar")}</Button>
           </div>
         </form>
       </Marco>
@@ -744,9 +777,9 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
       {errorVisible && <div className="grid gap-3"><Aviso tipo="error"><p>{errorVisible}</p></Aviso>{idValido && <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setIntento((n) => n + 1)}>{tr("Reintentar")}</Button>}</div>}
       {!miembro && !errorVisible && <div className="flex items-center gap-3 py-5" role="status"><Spinner /><p>{tr("Cargando perfil…")}</p></div>}
       {miembro && (
-        <article className="grid min-w-0 max-w-form grid-cols-1 gap-5">
+        <article className="grid min-w-0 max-w-4xl grid-cols-1 gap-5">
           <header className="flex items-start gap-4">
-            <span aria-hidden className="flex-none"><Avatar nombre={nombre} size={80} /></span>
+            <span aria-hidden className="flex-none"><Avatar nombre={nombre} size={72} /></span>
             <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
               <h2 className="text-seccion text-ink wrap-anywhere">{nombre}</h2>
               <p className="text-ayuda text-muted wrap-anywhere">{miembro.usuario.correo}</p>
@@ -761,13 +794,13 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
           </header>
 
           {editable && (
-            <div className="flex items-stretch gap-3" role="group" aria-label={tr("Acciones del miembro")}>
-              {miembro.estado === 'activa' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('rol')}>{tr("Cambiar rol")}</Button>}
-              {pendiente && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reenviar')}>{tr("Reenviar invitación")}</Button>}
-              {miembro.estado === 'inactiva' && <Button fullWidth={false} className="min-w-0 flex-1" onClick={() => abrirAccion('reactivar')}>{tr("Reactivar miembro")}</Button>}
-              {miembro.estado === 'inactiva' && solicitarEliminacion && <Button variant="outline" onClick={solicitarEliminacion}>{tr("Solicitar eliminación a soporte")}</Button>}
+            <div className="flex flex-wrap items-stretch gap-3" role="group" aria-label={tr("Acciones del miembro")}>
+              {miembro.estado === 'activa' && <Button size="sm" fullWidth={false} className="min-w-0 flex-1 md:flex-none" onClick={() => abrirAccion('rol')}>{tr("Cambiar rol")}</Button>}
+              {pendiente && <Button size="sm" fullWidth={false} className="min-w-0 flex-1 md:flex-none" onClick={() => abrirAccion('reenviar')}>{tr("Reenviar invitación")}</Button>}
+              {miembro.estado === 'inactiva' && <Button size="sm" fullWidth={false} className="min-w-0 flex-1 md:flex-none" onClick={() => abrirAccion('reactivar')}>{tr("Reactivar miembro")}</Button>}
+              {miembro.estado === 'inactiva' && solicitarEliminacion && <Button size="sm" variant="outline" onClick={solicitarEliminacion}>{tr("Solicitar eliminación a soporte")}</Button>}
               {miembro.estado !== 'inactiva' && (
-                <Button variant="outline" aria-label={tr("Más acciones")} aria-haspopup="dialog" fullWidth={false} className="size-14 flex-none px-0" onClick={() => setHoja(true)}>
+                <Button variant="outline" size="sm" aria-label={tr("Más acciones")} aria-haspopup="dialog" fullWidth={false} className="size-12 flex-none px-0" onClick={() => setHoja(true)}>
                   <Icono nombre="more_vert" tamano={24} /><span className="sr-only">{tr("Más acciones")}</span>
                 </Button>
               )}
@@ -777,7 +810,7 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
 
           <section aria-label={tr("Información")} className="grid grid-cols-1 gap-3">
             <TituloBloque>{tr("Información")}</TituloBloque>
-            <Panel className="py-0">
+            <Panel className="py-0 md:grid md:grid-cols-2 md:divide-y-0 md:gap-x-8">
               <FilaDato icono="call" etiqueta={tr("Teléfono")} valor={miembro.usuario.telefono || 'Sin teléfono registrado'} />
               <FilaDato icono="calendar_month" etiqueta={tr("Miembro desde")} valor={fechaLarga(miembro.fecha_inicio)} />
               {miembro.estado === 'inactiva' && miembro.fecha_fin && <FilaDato icono="calendar_month" etiqueta={tr("Sin acceso desde")} valor={fechaLarga(miembro.fecha_fin)} />}
@@ -799,14 +832,14 @@ function PerfilMiembro({ token, cuenta, usuarioId, membresiaId, volver, alGuarda
             </div>
           </section>
         )}
-        <Button variant="danger-soft" fullWidth onClick={() => abrirAccion('desactivar')}>{pendiente ? 'Cancelar invitación' : 'Desactivar miembro'}</Button>
+        <Button variant="danger-soft" size="sm" fullWidth onClick={() => abrirAccion('desactivar')}>{pendiente ? 'Cancelar invitación' : 'Desactivar miembro'}</Button>
       </Sheet>
 
       {miembro && accion && accion !== 'rol' && (
         <Confirmacion titulo={titulos[accion]} alCerrar={cerrarAccion} acciones={
           <>
-            <Button variant={accion === 'desactivar' ? 'danger-soft' : 'primary'} loading={trabajando} onClick={() => void confirmar()}>{textoConfirmar[accion]}</Button>
-            <Button variant="outline" disabled={trabajando} onClick={cerrarAccion}>{accion === 'reenviar' || pendiente ? 'Volver' : 'Cancelar'}</Button>
+            <Button size="sm" variant={accion === 'desactivar' ? 'danger-soft' : 'primary'} loading={trabajando} onClick={() => void confirmar()}>{textoConfirmar[accion]}</Button>
+            <Button size="sm" variant="outline" disabled={trabajando} onClick={cerrarAccion}>{accion === 'reenviar' || pendiente ? 'Volver' : 'Cancelar'}</Button>
           </>
         }>
           {accion === 'desactivar' && (pendiente

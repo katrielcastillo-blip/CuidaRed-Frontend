@@ -109,18 +109,18 @@ function TarjetaCaso({ caso, raiz }: { caso: CasoResumen; raiz: string }) {
       <Badge tone={PRIORIDAD_TONO[caso.prioridad]}><Texto>{"Prioridad "}</Texto>{tr(PRIORIDAD_TEXTO[caso.prioridad].toLowerCase())}</Badge>
       <Badge tone={ESTADO_ATENCION_TONO[caso.estado_atencion]}>{tr(ESTADO_ATENCION_TEXTO[caso.estado_atencion])}</Badge>
     </div>
-    {caso.motivos.length > 0 && <p className="text-xs text-muted wrap-anywhere">{caso.motivos.map(textoMotivo).join(' · ')}</p>}
+    {caso.motivos.length > 0 && <p className="text-ayuda text-muted wrap-anywhere">{caso.motivos.map(textoMotivo).join(' · ')}</p>}
     <dl className={`grid ${seguimiento ? 'grid-cols-3' : 'grid-cols-2'} gap-2 border-t border-surface-2 pt-3 text-center`}>
-      <div><dt className="text-xs text-muted">{tr("Alertas abiertas")}</dt><dd className={alertas.abiertas > 0 ? 'text-lg font-bold text-danger' : 'text-lg font-bold'}>{alertas.abiertas}</dd></div>
-      <div><dt className="text-xs text-muted">{tr("Necesidades activas")}</dt><dd className="text-lg font-bold wrap-anywhere">{caso.necesidades_activas}</dd></div>
-      {seguimiento && <div><dt className="text-xs text-muted">{tr("Días sin visita")}</dt><dd className={seguimiento.vencido ? 'text-lg font-bold text-danger' : 'text-lg font-bold'}>{seguimiento.dias_sin_visita}</dd></div>}
+      <div><dt className="text-ayuda text-muted hyphens-auto [overflow-wrap:normal]">{tr("Alertas abiertas")}</dt><dd className={alertas.abiertas > 0 ? 'text-tarjeta font-bold text-danger' : 'text-tarjeta font-bold'}>{alertas.abiertas}</dd></div>
+      <div><dt className="text-ayuda text-muted hyphens-auto [overflow-wrap:normal]">{tr("Necesidades activas")}</dt><dd className="text-tarjeta font-bold wrap-anywhere">{caso.necesidades_activas}</dd></div>
+      {seguimiento && <div><dt className="text-ayuda text-muted hyphens-auto [overflow-wrap:normal]">{tr("Días sin visita")}</dt><dd className={seguimiento.vencido ? 'text-tarjeta font-bold text-danger' : 'text-tarjeta font-bold'}>{seguimiento.dias_sin_visita}</dd></div>}
     </dl>
-    {alertas.abiertas > 0 && <p className="text-sm text-ink-2 wrap-anywhere">
+    {alertas.abiertas > 0 && <p className="text-ayuda text-ink-2 wrap-anywhere">
       {tr(plural(alertas.abiertas, 'alerta abierta', 'alertas abiertas'))}: {tr(alertas.pendientes)}<Texto>{" pendientes, "}</Texto>{tr(alertas.en_proceso)}<Texto>{" en atención, "}</Texto>{tr(alertas.prioritarias_abiertas)}<Texto>{" prioritarias."}</Texto></p>}
-    {seguimiento && <p className={seguimiento.vencido ? 'text-sm font-semibold text-danger' : 'text-sm text-ink-2'}>
+    {seguimiento && <p className={seguimiento.vencido ? 'text-ayuda font-semibold text-danger' : 'text-ayuda text-ink-2'}>
       {tr(textoSeguimiento(seguimiento))}{tr(seguimiento.vencido ? `. Supera el límite de ${seguimiento.umbral_dias} días.` : '')}
     </p>}
-    <p className="text-sm text-ink-2 wrap-anywhere">
+    <p className="text-ayuda text-ink-2 wrap-anywhere">
       {personal.length === 0 ? <span className="font-semibold text-warning-700"><Texto>{"Sin personal asignado"}</Texto></span>
         : <><b className="text-ink">{tr(plural(personal.length, 'persona asignada', 'personas asignadas'))}:</b> {personal.map((p) => `${p.nombres} ${p.apellidos} (${p.rol})`).join(', ')}</>}
     </p>

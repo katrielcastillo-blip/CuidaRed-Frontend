@@ -358,6 +358,13 @@ test('CU-N07 · Coordinador registra un adulto mayor completo con el asistente d
   await expect(page.getByText('Paso 1 de 3 · Identificación')).toBeVisible()
   await page.getByLabel(/^Nombres/).fill('Rosa María')
   await page.getByLabel(/^Apellidos/).fill('Peña Díaz')
+  // O22: el campo no admite más de 11 dígitos (ni escribiendo ni pegando); los guiones se agregan solos.
+  const cedulaAdulto = page.getByLabel(/^Cédula del adulto/)
+  await cedulaAdulto.pressSequentially('0011234567890123')
+  await expect(cedulaAdulto).toHaveValue('001-1234567-8')
+  await cedulaAdulto.fill('')
+  await cedulaAdulto.pressSequentially('001-1234567-8-99')
+  await expect(cedulaAdulto).toHaveValue('001-1234567-8')
   await page.getByLabel(/^Cédula del adulto/).fill('001-1234567-8')
   await page.getByLabel(/^Fecha de nacimiento/).fill('1950-03-15')
   await page.getByRole('radio', { name: 'Femenino' }).check()

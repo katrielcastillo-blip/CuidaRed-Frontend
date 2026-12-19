@@ -41,7 +41,7 @@ export function AuditoriaCuenta({ base, token }: OperacionProps) {
   const consulta = usePagina<Evento>(base + '/auditoria', token, 0, { sort: [orden], filters: Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor !== '')) })
   const cambiar = (campo: keyof Filtros, valor: string) => setBorrador(actual => ({ ...actual, [campo]: valor }))
   return <section className="grid min-w-0 gap-4" aria-label={tr('Actividad de la cuenta')}>
-    <p className="text-sm text-ink-2"><Texto>Consulta quién realizó un cambio, cuándo y sobre qué registro. Los eventos confirmados conservan su referencia sin exponer datos clínicos.</Texto></p>
+    <p className="text-ayuda text-muted"><Texto>Consulta quién realizó un cambio, cuándo y sobre qué registro. Los eventos confirmados conservan su referencia sin exponer datos clínicos.</Texto></p>
     <form className="grid gap-3 rounded-md border border-line-soft bg-surface p-4" onSubmit={e => {
       e.preventDefault()
       if (borrador.desde && borrador.hasta && borrador.desde > borrador.hasta) { setError('La fecha final debe ser igual o posterior a la inicial.'); return }
@@ -61,12 +61,12 @@ export function AuditoriaCuenta({ base, token }: OperacionProps) {
     </form>
     <Estado consulta={consulta} vacio={consulta.datos?.data.length === 0 ? 'Sin actividad para estos filtros.' : undefined} />
     {!!consulta.datos?.data.length && <div className="max-w-full overflow-x-auto rounded-md border border-line-soft bg-surface" tabIndex={0} role="region" aria-label={tr('Tabla de auditoría')}>
-      <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-[48rem] border-collapse text-left text-ayuda">
         <thead className="bg-bg text-ink-2"><tr>{['Fecha y hora', 'Persona', 'Acción', 'Registro', 'Referencia', 'Resultado'].map(label => <th key={label} scope="col" className="border-b border-line-soft px-4 py-3 font-semibold">{tr(label)}</th>)}</tr></thead>
         <tbody>{consulta.datos.data.map(evento => <tr key={evento.auditoria_id} className="border-b border-line-soft last:border-b-0">
           <td className="px-4 py-3"><time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time></td><td className="px-4 py-3" translate="no">{evento.actor ?? tr('Sin actor registrado')}</td>
           <td className="px-4 py-3">{tr(ACCIONES[evento.accion] ?? 'Registro')}</td><td className="px-4 py-3">{tr(ENTIDADES[evento.entidad] ?? 'Registro de la cuenta')}</td>
-          <td className="max-w-56 break-all px-4 py-3 font-mono text-xs" translate="no">{evento.referencia ?? evento.auditoria_id}</td><td className="px-4 py-3"><Texto>Confirmado</Texto></td>
+          <td className="max-w-56 break-all px-4 py-3 font-mono text-ayuda" translate="no">{evento.referencia ?? evento.auditoria_id}</td><td className="px-4 py-3"><Texto>Confirmado</Texto></td>
         </tr>)}</tbody>
       </table>
     </div>}

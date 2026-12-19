@@ -365,7 +365,7 @@ test('sin usuarios:gestionar no hay acceso a Miembros ni se consulta la lista', 
   await expect(page.getByTestId('lista-miembros')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Agregar miembro', exact: true })).toHaveCount(0)
   expect(sim.llamadas('GET', /^\/cuentas\/[^/]+\/miembros/)).toHaveLength(0)
-  await page.getByRole('link', { name: 'Volver a mi cuenta' }).click()
+  await volverAtras(page)
   await expect(page).toHaveURL(/\/cuenta$/)
 })
 

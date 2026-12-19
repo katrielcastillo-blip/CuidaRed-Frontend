@@ -8,8 +8,8 @@ import { useId, useRef, useState, type Ref } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { Icono } from '@/components/ui'
 import { cn } from '@/lib/cn'
-import { useLogo } from '@/lib/marca'
-import { ROL_TEXTO, TIPO_TEXTO } from '../../cuentas-datos'
+import { useLogo, useLogoPersonalizado } from '@/lib/marca'
+import { ROL_TEXTO } from '../../cuentas-datos'
 import type { CuentaMe } from '../../client'
 import { secciones, type Seccion } from './modulos'
 import type { NombreIcono } from '@/components/ui'
@@ -44,23 +44,54 @@ function ArbolModulos({ raiz, modulos }: { raiz: string; modulos: Seccion[] }) {
 const ENTRADA_SUSCRIPCION = { nombre: 'Plan y pago', icono: 'credit_card' as const, sufijo: 'suscripcion' }
 const ENTRADA_DATOS_CUENTA = { nombre: 'Datos de cuenta', icono: 'badge' as const, sufijo: 'datos-cuenta' }
 
-export function MenuLateral({ raiz, cuenta, modulos, conSuscripcion = false, conDatosCuenta = false }: {
+/**
+ * Marca del menú lateral (fondo azul noche), sin caja blanca suelta (revisión del 18/12).
+ * - Marca predeterminada: logosímbolo en blanco (como el botón de ayuda) y, con el menú
+ *   ancho, el nombre «CuidaRed» como texto blanco.
+ * - Variante propia subida por el administrador (p. ej. la de temporada): no se puede recolorear, así que se muestra
+ *   sobre una franja clara que ocupa todo el ancho de la parte superior del menú, integrada con él.
+ */
+function MarcaMenu({ raiz }: { raiz: string }) {
+  const logo = useLogo()
+  const isotipo = useLogo('isotipo')
+  const logoPropio = useLogoPersonalizado()
+  const isotipoPropio = useLogoPersonalizado('isotipo')
+  const foco = 'focus-visible:outline-2 focus-visible:outline-offset-2'
+  if (logoPropio || isotipoPropio) {
+    return <div className="-mx-3 -mt-5 mb-3 border-b border-blue-100/30 bg-white px-3 py-3 lg:-mx-4 lg:px-4">
+      <Link to={`${raiz}/cuenta`} aria-label={tr("CuidaRed, ir al inicio")}
+        className={cn('flex min-h-12 items-center justify-center rounded-md hover:bg-blue-100/60 focus-visible:outline-navy', foco)}>
+        <picture className="min-w-0">
+          <source media="(min-width: 1024px)" srcSet={logo} width={517} height={192} />
+          <img src={isotipo} alt="" width={149} height={178} className="mx-auto h-10 w-auto max-w-full object-contain lg:h-12" />
+        </picture>
+      </Link>
+    </div>
+  }
+  return <Link to={`${raiz}/cuenta`} aria-label={tr("CuidaRed, ir al inicio")}
+    className={cn('mb-4 flex min-h-12 items-center justify-center gap-3 rounded-md px-1 py-1 hover:bg-white/10 focus-visible:outline-white lg:justify-start', foco)}>
+    <span className="grid size-12 flex-none place-items-center">
+      <img src="/brand/logosimbolo.png" alt="" width={172} height={205} className="h-10 w-auto brightness-0 invert" />
+    </span>
+    <span aria-hidden className="hidden min-w-0 flex-col lg:flex">
+      <span className="text-[22px] font-bold leading-none tracking-tight text-white">CuidaRed</span>
+      <span className="mt-1 text-[11px] leading-none text-blue-100">Seguimiento Comunitario</span>
+    </span>
+  </Link>
+}
+
+export function MenuLateral({ raiz, cuenta, modulos, nombreUsuario = '', conSuscripcion = false, conDatosCuenta = false }: {
   raiz: string
   cuenta: CuentaMe
   modulos: Seccion[]
+  /** Persona que inició sesión: se muestra en el pie junto a su rol (jerarquía cuenta → persona · rol). */
+  nombreUsuario?: string
   conSuscripcion?: boolean
   conDatosCuenta?: boolean
 }) {
   const extras = [...(conSuscripcion ? [ENTRADA_SUSCRIPCION] : []), ...(conDatosCuenta ? [ENTRADA_DATOS_CUENTA] : [])]
-  const logo = useLogo()
-  const isotipo = useLogo('isotipo')
   return <nav aria-label={tr("Módulos de la cuenta")} className="sticky top-0 hidden h-dvh flex-col gap-2 overflow-y-auto bg-navy px-3 py-5 text-blue-100 md:flex lg:px-4">
-    <Link to={`${raiz}/cuenta`} className="marca-adaptable mb-4 flex min-h-12 items-center justify-center rounded-md bg-surface px-2 py-1.5 hover:bg-blue-100" aria-label={tr("CuidaRed, ir al inicio")}>
-      <picture className="min-w-0">
-        <source media="(min-width: 1100px)" srcSet={logo} width={517} height={192} />
-        <img src={isotipo} alt="" width={149} height={178} className="h-9 w-auto max-w-full object-contain lg:h-12" />
-      </picture>
-    </Link>
+    <MarcaMenu raiz={raiz} />
     <ArbolModulos raiz={raiz} modulos={modulos} />
     {extras.map((extra) => <NavLink key={extra.sufijo} to={`${raiz}/${extra.sufijo}`} title={tr(extra.nombre)}
       className={({ isActive }) => cn('flex min-h-12 items-center justify-center gap-3 rounded-md px-3 lg:justify-start', isActive ? 'bg-white/20 text-white' : 'hover:bg-white/10')}>
@@ -69,7 +100,7 @@ export function MenuLateral({ raiz, cuenta, modulos, conSuscripcion = false, con
     </NavLink>)}
     <div className="mt-auto hidden border-t border-blue-100/20 px-2 pt-4 lg:block">
       <p className="break-words text-ayuda font-semibold text-white">{cuenta.nombre}</p>
-      <p className="text-ayuda text-blue-100">{tr(ROL_TEXTO[cuenta.rol])} · {tr(TIPO_TEXTO[cuenta.tipo])}</p>
+      <p className="break-words text-ayuda text-blue-100">{nombreUsuario ? `${nombreUsuario} · ` : ''}{tr(ROL_TEXTO[cuenta.rol])}</p>
     </div>
   </nav>
 }

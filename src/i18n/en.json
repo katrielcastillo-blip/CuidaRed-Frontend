@@ -5825,5 +5825,17 @@
   "Elegir cuidador": "Choose caregiver",
   "Ver otros cuidadores": "View other caregivers",
   "Ver cuidadores anteriores": "View previous caregivers",
-  "vencida": "overdue"
+  "vencida": "overdue",
+  "Cancelaste la renovación. Tu plan sigue activo hasta el {{0}}. Puedes reanudar la renovación en cualquier momento antes de esa fecha; después podrás elegir un plan nuevo.": "You canceled the renewal. Your plan remains active until {{0}}. You can resume the renewal at any time before that date; after that, you can choose a new plan.",
+  "Cancelaste la renovación. Tu plan sigue activo hasta que termine el período pagado. Puedes reanudar la renovación en cualquier momento antes de esa fecha; después podrás elegir un plan nuevo.": "You canceled the renewal. Your plan remains active until the paid period ends. You can resume the renewal at any time before that date; after that, you can choose a new plan.",
+  "La persona titular canceló la renovación. El plan sigue activo hasta el {{0}}. Hasta esa fecha, la persona titular puede reanudar la renovación; después podrá elegir un plan nuevo.": "The account holder canceled the renewal. The plan remains active until {{0}}. Until that date, the account holder can resume the renewal; after that, they can choose a new plan.",
+  "La persona titular canceló la renovación. El plan sigue activo hasta que termine el período pagado. Hasta esa fecha, la persona titular puede reanudar la renovación; después podrá elegir un plan nuevo.": "The account holder canceled the renewal. The plan remains active until the paid period ends. Until that date, the account holder can resume the renewal; after that, they can choose a new plan.",
+  "Stripe confirmó la reanudación de la renovación. El estado se actualizará en unos segundos.": "Stripe confirmed that the renewal was resumed. The status will update in a few seconds.",
+  "Reanudaste la renovación. El plan se renovará automáticamente al final del período pagado.": "You resumed the renewal. The plan will renew automatically at the end of the paid period.",
+  "Ya no se puede reanudar la renovación: la cancelación no está programada o el período pagado terminó. Actualizamos el estado.": "The renewal can no longer be resumed: no cancellation is scheduled or the paid period has ended. We refreshed the status.",
+  "Reanudar renovación": "Resume renewal",
+  "Tu plan, el estado de la suscripción y los pagos.": "Your plan, subscription status and payments.",
+  "Abrir visita de": "Open visit for",
+  "Volver a la visita": "Back to the visit",
+  "Volver a Visitas": "Back to Visits"
 }

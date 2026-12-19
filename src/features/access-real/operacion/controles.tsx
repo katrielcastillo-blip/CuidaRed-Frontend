@@ -281,9 +281,9 @@ export function Formulario({ titulo, campos, children, enviar, accion = 'Guardar
       {children && <div className={cn('grid min-w-0', pagina ? 'col-span-2 gap-5' : 'gap-4 sm:col-span-2')}>{tr(children)}</div>}
     </fieldset>}
     {mensaje && <Aviso tipo={mensaje.error ? 'error' : 'exito'}>{tr(mensaje.texto)}</Aviso>}
-    <div className={cn('flex flex-col gap-3', !pagina && 'sm:flex-row')}>
-      <Button type="submit" size={tamanoAccion} variant={peligro ? 'danger-soft' : 'primary'} fullWidth={pagina || undefined} disabled={disabled || submitDisabled} loading={guardando}>{tr(accion)}</Button>
-      {cancelar && <Button size={tamanoAccion} variant="outline" fullWidth={pagina || undefined} onClick={cancelar} disabled={guardando}>{tr(cancelLabel)}</Button>}
+    <div className={cn('flex flex-col gap-3', pagina ? 'md:flex-row md:items-center' : 'sm:flex-row')}>
+      <Button type="submit" size={tamanoAccion} variant={peligro ? 'danger-soft' : 'primary'} disabled={disabled || submitDisabled} loading={guardando}>{tr(accion)}</Button>
+      {cancelar && <Button size={tamanoAccion} variant="outline" onClick={cancelar} disabled={guardando}>{tr(cancelLabel)}</Button>}
     </div>
   </form>
 }

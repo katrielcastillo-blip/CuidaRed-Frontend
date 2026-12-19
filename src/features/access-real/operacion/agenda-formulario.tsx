@@ -63,7 +63,9 @@ function ResponsableTarea({ base, token, adulto, cuidador, indicacion, cambiarCu
 }) {
   const rutaAdulto = adulto ? `${base}/envejecientes/${idRuta(adulto.value)}` : null
   const asignaciones = useDatos<{ cuidadores: { usuario_id: string }[] }>(rutaAdulto ? `${rutaAdulto}/asignaciones` : null, token)
-  const cuidadores = usePagina<Candidato>(rutaAdulto ? `${base}/candidatos/agenda` : null, token)
+  // Se cruzan con las asignaciones del adulto: con la primera página (20) los cuidadores asignados de páginas posteriores no
+  // aparecían. 100 es el máximo que acepta el servidor por página (`MAX_LIMIT`).
+  const cuidadores = usePagina<Candidato>(rutaAdulto ? `${base}/candidatos/agenda` : null, token, 0, { limit: 100 })
   const indicaciones = usePagina<Indicacion>(rutaAdulto && puedeVerIndicaciones ? `${rutaAdulto}/indicaciones` : null, token, 0, { filters: { estado: 'activa' } })
   if (!adulto) return <p className="text-ayuda text-muted wrap-anywhere">{tr("Selecciona el adulto mayor para ver sus cuidadores e indicaciones disponibles.")}</p>
   const disponibles = new Set(asignaciones.datos?.cuidadores.map(({ usuario_id }) => usuario_id))

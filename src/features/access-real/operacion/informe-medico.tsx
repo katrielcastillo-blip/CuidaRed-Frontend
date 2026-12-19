@@ -195,9 +195,9 @@ export function InformeMedico({ base, token, cuenta, adultoId, nombreAdulto, vol
         </div>)}
       </Panel>
       <Nota tono="advertencia"><Texto>{"Contiene datos de salud. Compártelo solo con el personal médico o la familia autorizada."}</Texto></Nota>
-      <div className="flex flex-col gap-3">
-        {informe && <Button icon={<Icono nombre="picture_as_pdf" tamano={20} />} fullWidth onClick={descargar} loading={descargando}><Texto>{"Descargar informe en PDF"}</Texto></Button>}
-        <Button variant={informe ? 'outline' : 'primary'} fullWidth icon={<Icono nombre="receipt_long" tamano={20} />} onClick={generar} loading={cargando} disabled={!enLinea}
+      <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
+        {informe && <Button icon={<Icono nombre="picture_as_pdf" tamano={20} />} onClick={descargar} loading={descargando}><Texto>{"Descargar informe en PDF"}</Texto></Button>}
+        <Button variant={informe ? 'outline' : 'primary'} icon={<Icono nombre="receipt_long" tamano={20} />} onClick={generar} loading={cargando} disabled={!enLinea}
           aria-describedby={enLinea ? undefined : 'informe-sin-conexion'}>{tr(informe ? 'Generar de nuevo' : 'Generar informe médico')}</Button>
         {informe && <Button variant="ghost" onClick={() => { setInforme(undefined); setError(undefined) }}><Texto>{"Cerrar informe"}</Texto></Button>}
       </div>

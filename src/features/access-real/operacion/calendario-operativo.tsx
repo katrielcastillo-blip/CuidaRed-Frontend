@@ -7,6 +7,7 @@ import { hhmmA12 } from '@/domain/dates'
 import { sumarDias } from '@/features/agenda/lib/fechas'
 import { fechaDominicana } from './visitas-fechas'
 import { moverMes, type PeriodoCalendario } from './calendario-periodo'
+import { TituloPantalla } from './marco/pantalla-secundaria'
 
 export interface EventoCalendario {
   id: string; fecha: string; hora?: string | null; fin?: string | null
@@ -54,7 +55,7 @@ export function CalendarioOperativo({ periodo: p, eventos, abrir, titulo, etique
   const clase = (e: EventoCalendario) => `min-w-0 rounded-sm border border-line-soft border-l-4 p-1 text-left shadow-1 hover:brightness-95 focus-visible:z-30 ${COLORES[e.tono ?? 'info'] ?? COLORES.info}`
   const cambiarPeriodo = (n: number) => p.cambiarFecha(p.vista === 'mes' ? moverMes(p.fecha, n) : sumarDias(p.fecha, n * (p.vista === 'semana' ? 7 : 1)))
   return <section aria-label={tr(titulo)} className="grid min-w-0 gap-3">
-    <header className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold text-ink">{tr(titulo)}</h3>
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><TituloPantalla nivel={3} className="font-semibold text-ink">{tr(titulo)}</TituloPantalla>
       <p className="mt-1 text-sm text-muted"><Texto>Horario de República Dominicana. Selecciona un evento para abrir su detalle.</Texto></p></div>
       <div className="max-w-full [&_[role=tablist]]:flex-wrap"><Segmented label={tr('Vista del calendario')} options={[{ value: 'dia', label: 'Día' }, { value: 'semana', label: 'Semana' }, { value: 'mes', label: 'Mes' }]} value={p.vista} onChange={p.cambiarVista} /></div>
     </header>

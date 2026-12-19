@@ -78,7 +78,8 @@ test('el calendario separa citas simultáneas y abre su detalle existente', asyn
   await eventos.first().click()
   await expect(page).toHaveURL(new RegExp(`visita=${citas[0].visita_id}`))
   await expect(page.getByRole('button', { name: 'Reprogramar visita', exact: true })).toBeVisible()
-  await page.getByRole('banner').getByRole('link', { name: 'Volver', exact: true }).click()
+  // La flecha del marco nombra su destino («Volver a …») desde la revisión del 18/12.
+  await page.getByRole('banner').getByRole('link', { name: /^Volver/ }).click()
   await expect(page.getByRole('tab', { name: 'Calendario', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('tab', { name: 'Semana', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByLabel('Fecha del calendario')).toHaveValue(fecha)

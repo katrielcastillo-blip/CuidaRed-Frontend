@@ -172,3 +172,109 @@ test('la portada permite seguir una visita sin sesión y observarla después de 
   await expect(page.getByText(observacion, { exact: true })).toBeVisible()
   expect(page.url()).not.toContain(codigo)
 })
+
+const sinOrganizaciones = (page: import('@playwright/test').Page) =>
+  page.route('http://localhost:3301/api/v1/publico/organizaciones', (route) => route.fulfill({ json: { data: [{ cuenta_id: 4, nombre: 'Asilo de prueba' }] } }))
+
+test('el logo del encabezado y del pie llevan a la portada y, si ya se está en ella, suben al inicio', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await sinOrganizaciones(page)
+  await page.goto('/#planes')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('El cuidado se organiza en comunidad.')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300)
+  await page.getByRole('banner').getByRole('link', { name: 'CuidaRed, inicio' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(page).toHaveURL(/\/$/)
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000)
+  await page.getByRole('contentinfo').getByRole('link', { name: 'CuidaRed, inicio' }).click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+})
+
+test('las pantallas públicas abren desde arriba, respetan el ancla y recuperan la posición al volver', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await sinOrganizaciones(page)
+  await page.goto('/#documentacion')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500)
+  const posicion = await page.evaluate(() => scrollY)
+  await page.getByRole('link', { name: /Manual de usuario/ }).click()
+  await expect(page).toHaveURL(/\/guias$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Manual de usuario' })).toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/#documentacion$/)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(posicion - 200)
+
+  for (const [enlace, ruta, titulo] of [['Privacidad', '/privacidad', 'Política de Privacidad'], ['Términos de uso', '/terminos', 'Términos y Condiciones']] as const) {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('El cuidado se organiza en comunidad.')
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000)
+    await page.getByRole('contentinfo').getByRole('link', { name: enlace, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(ruta + '$'))
+    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeInViewport()
+    expect(await page.evaluate(() => scrollY)).toBe(0)
+  }
+
+  // Con ancla en la dirección se muestra la sección, no el inicio.
+  await page.goto('/terminos#cuentas')
+  await expect(page.locator('#cuentas-t')).toBeInViewport()
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0)
+})
+
+test('el regreso de las pantallas públicas es solo la flecha y el encabezado de la guía usa el mismo estilo', async ({ page }) => {
+  await sinOrganizaciones(page)
+  const estilo = (selector: string) => page.locator(selector).evaluate((el) => {
+    const s = getComputedStyle(el)
+    return { familia: s.fontFamily, peso: s.fontWeight }
+  })
+  const flecha = async (ruta: string, nombre: string) => {
+    await page.goto(ruta)
+    const enlace = page.getByRole('link', { name: nombre, exact: true })
+    await expect(enlace).toBeVisible()
+    expect((await enlace.innerText()).trim()).toBe('')
+    const caja = (await enlace.boundingBox())!
+    expect(caja.width).toBeGreaterThanOrEqual(44)
+    expect(caja.height).toBeGreaterThanOrEqual(44)
+  }
+  await flecha('/solicitar-visita', 'Volver a la portada')
+  const referencia = await estilo('h1')
+  await flecha('/solicitud-visita', 'Volver a la portada')
+  await flecha('/guias', 'Volver a guías y contacto')
+  expect(await estilo('h1')).toEqual(referencia)
+})
+
+test('los enlaces dentro de los textos de acceso, guías y avisos legales van subrayados', async ({ page }) => {
+  await sinOrganizaciones(page)
+  const subrayado = (enlace: import('@playwright/test').Locator) => enlace.evaluate((el) => getComputedStyle(el).textDecorationLine)
+  await page.goto('/inicio')
+  for (const nombre of ['¿Olvidaste tu contraseña?', 'Activar cuenta', 'Crear cuenta', 'Términos', 'Privacidad']) {
+    expect(await subrayado(page.getByRole('link', { name: nombre, exact: true })), nombre).toContain('underline')
+  }
+  await page.goto('/guias')
+  expect(await subrayado(page.getByRole('link', { name: /Solicitar una visita/ }))).toContain('underline')
+  await page.goto('/terminos')
+  if (!(await page.locator('details').first().evaluate((el: HTMLDetailsElement) => el.open))) await page.getByText('Contenido', { exact: true }).click()
+  expect(await subrayado(page.getByRole('link', { name: /Qué es CuidaRed/ }))).toContain('underline')
+  expect(await subrayado(page.getByRole('link', { name: 'Leer la Política de Privacidad' }))).toContain('underline')
+})
+
+test('la cédula de la solicitud pública admite como máximo 11 dígitos y exige los 11', async ({ page }) => {
+  await sinOrganizaciones(page)
+  await page.goto('/solicitar-visita')
+  const cedula = page.getByLabel('Cédula', { exact: true })
+  await cedula.fill('001-1234567-8999')
+  await expect(cedula).toHaveValue('001-1234567-8')
+  await cedula.fill('0011234567')
+  await page.getByRole('combobox', { name: 'Organización que quieres visitar' }).selectOption('4')
+  await page.getByLabel('Tu nombre', { exact: true }).fill('Ana')
+  await page.getByLabel('Tus apellidos').fill('Prueba')
+  await page.getByLabel('Teléfono').fill('8095550100')
+  await page.getByLabel('Correo electrónico').fill('visitante@example.test')
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  await expect(page.getByText('Usa el formato 000-0000000-0.')).toBeVisible()
+  await cedula.fill('00112345678')
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click()
+  await expect(page.getByLabel('¿A quién quieres visitar?', { exact: true })).toBeVisible()
+})

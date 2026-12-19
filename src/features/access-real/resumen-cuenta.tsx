@@ -79,7 +79,7 @@ export function InvitacionesPendientes({ pendientes, token, onResuelta, cerradas
   if (disponibles.length === 0) return null
   return (
     <section ref={resumen} aria-label={tr('Invitaciones pendientes')} data-testid="resumen-invitaciones">
-      <Button variant="outline" size="sm" fullWidth aria-haspopup="dialog" aria-label={tr('Ver invitaciones pendientes')}
+      <Button variant="outline" size="sm" fullWidth className="md:w-auto md:justify-self-start" aria-haspopup="dialog" aria-label={tr('Ver invitaciones pendientes')}
         icon={<Icono nombre="mail" tamano={20} />} onClick={() => seleccionar(disponibles[0]!.membresia_id!)}>
         <Texto>Ver invitaciones</Texto> <span className="ms-1 rounded-pill bg-blue-100 px-2 py-0.5 text-sm tabular-nums">{disponibles.length}</span>
       </Button>
@@ -154,7 +154,7 @@ export function ResumenCuenta({ cuenta, token, mostrarAcciones = true }: { cuent
         {puedeConsultarSuscripcion(cuenta) && <ButtonLink to={`/operacion/${encodeURIComponent(cuenta.cuenta_id)}/suscripcion`} variant="outline" size="sm"><Texto>{"Ver suscripción y pagos"}</Texto></ButtonLink>}
         {mostrarAcciones && <ButtonLink to={`/operacion/${encodeURIComponent(cuenta.cuenta_id)}/cuenta`} variant="outline" size="sm"><Texto>{"Abrir cuenta"}</Texto></ButtonLink>}
         {mostrarAcciones && !sinAcceso && puedeGestionarMiembros(cuenta) && (
-          <ButtonLink to="/cuenta/miembros" variant="outline" size="sm"><Texto>{"Miembros de la cuenta"}</Texto></ButtonLink>
+          <ButtonLink to={/^[1-9][0-9]{0,18}$/.test(cuenta.cuenta_id) ? `/operacion/${cuenta.cuenta_id}/miembros` : '/cuenta/miembros'} variant="outline" size="sm"><Texto>{"Miembros de la cuenta"}</Texto></ButtonLink>
         )}
       </div>
     </section>

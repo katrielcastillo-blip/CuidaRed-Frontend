@@ -25,8 +25,8 @@ import { altaSinDuplicar,esFalloDeConexion,type ColaOperaciones } from './cola-o
 import { ConfirmarVisita } from './confirmar-visita'
 import { ContactoVisitante,type ContactoProgramado } from './contacto-visitante'
 import { campo,Estado,Formulario,idRuta,OpcionesRadio,Paginador,useConexionReal,useDatos,usePagina } from './controles'
-import { FilaDato,Panel,PestanasPerfil,TituloBloque } from './expediente-ui'
-import { usePantallaSecundaria } from './marco/pantalla-secundaria'
+import { FilaDato,PestanasPerfil,TituloBloque } from './expediente-ui'
+import { TituloPantalla,usePantallaSecundaria } from './marco/pantalla-secundaria'
 import { SolicitudesExternas } from './solicitudes-externas'
 import { AportesVisitante } from './visitas-aportes'
 import { Evidencias } from './visitas-evidencias'
@@ -350,9 +350,9 @@ function RegistroVisita({ visita, voluntario, enviar, volver, deshabilitado, evi
     </form>
     {evidencias}
     {error && <Aviso tipo="error">{error}</Aviso>}
-    <div className="flex flex-col gap-3">
-      <Button type="submit" form={id} fullWidth loading={guardando} disabled={deshabilitado}>{tr("Registrar visita")}</Button>
-      <Button variant="outline" fullWidth onClick={volver} disabled={guardando}>{tr("Cancelar")}</Button>
+    <div className="flex flex-wrap gap-3">
+      <Button type="submit" form={id} loading={guardando} disabled={deshabilitado}>{tr("Registrar visita")}</Button>
+      <Button variant="outline" fullWidth={false} onClick={volver} disabled={guardando}>{tr("Cancelar")}</Button>
     </div>
   </div>
 }
@@ -386,23 +386,28 @@ const Nota = ({ titulo, children }: { titulo: string; children: ReactNode }) => 
 function DatosVisita({ visita, enCurso }: { visita: Visita; enCurso: boolean }) {
   const estado = estadoVisual(visita, enCurso)
   const quienes = visita.participantes.map(nombre).filter(Boolean)
+  const filas = [
+    ...visita.adultos.map((adulto) => <FilaDato key={adulto.envejeciente_id} icono="elderly" etiqueta={tr("Adulto mayor")} valor={nombre(adulto)} />),
+    quienes.length > 0 && <FilaDato key="responsables" icono="person" etiqueta={quienes.length > 1 ? 'Responsables' : 'Responsable'} valor={quienes.join(', ')} />,
+    visita.entidad_visitante && <FilaDato key="entidad" icono="group" etiqueta={tr("Institución o grupo visitante")} valor={visita.entidad_visitante} />,
+    visita.cantidad_visitantes != null && <FilaDato key="cantidad" icono="group" etiqueta={tr("Visitantes previstos")} valor={visita.cantidad_visitantes} />,
+    visita.visitante && <FilaDato key="externo" icono="person" etiqueta={tr("Visitante externo")} valor={visita.visitante.nombre} />,
+    <FilaDato key="fecha" icono="calendar_month" etiqueta={tr("Fecha")} valor={fechaCorta(visita.fecha)} />,
+    <FilaDato key="horario" icono="schedule" etiqueta={tr("Horario pautado")} valor={`${hora(visita.hora_programada)}${visita.hora_fin_programada ? ` – ${hora(visita.hora_fin_programada)}` : ''}`} />,
+    visita.fecha_realizacion && <FilaDato key="realizada" icono="event" etiqueta={tr("Realizada el")} valor={fechaEfectiva.format(new Date(visita.fecha_realizacion))} />,
+    visita.hora_inicio && <FilaDato key="inicio" icono="schedule" etiqueta={tr("Hora de inicio")} valor={hora(visita.hora_inicio)} />,
+    visita.hora_fin && <FilaDato key="fin" icono="schedule" etiqueta={tr("Hora de fin")} valor={hora(visita.hora_fin)} />,
+  ].filter(Boolean)
+  // Móvil: una columna; escritorio: dos columnas (R6) con la línea divisoria solo entre filas (la última fila no lleva).
+  const ultimaFila = filas.length - (filas.length % 2 || 2)
   return <>
     <header className="grid grid-cols-1 gap-1.5">
       <h2 className="text-seccion font-bold text-ink wrap-anywhere">{visita.razon}</h2>
       <p className="flex flex-wrap items-center gap-x-1.5 text-ayuda text-muted"><PuntoEstado estado={estado} /><span aria-hidden>·</span><span>{cuando(visita.fecha, visita.hora_programada)}</span></p>
     </header>
-    <Panel>
-      {visita.adultos.map((adulto) => <FilaDato key={adulto.envejeciente_id} icono="elderly" etiqueta={tr("Adulto mayor")} valor={nombre(adulto)} />)}
-      {quienes.length > 0 && <FilaDato icono="person" etiqueta={quienes.length > 1 ? 'Responsables' : 'Responsable'} valor={quienes.join(', ')} />}
-      {visita.entidad_visitante && <FilaDato icono="group" etiqueta={tr("Institución o grupo visitante")} valor={visita.entidad_visitante} />}
-      {visita.cantidad_visitantes != null && <FilaDato icono="group" etiqueta={tr("Visitantes previstos")} valor={visita.cantidad_visitantes} />}
-      {visita.visitante && <FilaDato icono="person" etiqueta={tr("Visitante externo")} valor={visita.visitante.nombre} />}
-      <FilaDato icono="calendar_month" etiqueta={tr("Fecha")} valor={fechaCorta(visita.fecha)} />
-      <FilaDato icono="schedule" etiqueta={tr("Horario pautado")} valor={`${hora(visita.hora_programada)}${visita.hora_fin_programada ? ` – ${hora(visita.hora_fin_programada)}` : ''}`} />
-      {visita.fecha_realizacion && <FilaDato icono="event" etiqueta={tr("Realizada el")} valor={fechaEfectiva.format(new Date(visita.fecha_realizacion))} />}
-      {visita.hora_inicio && <FilaDato icono="schedule" etiqueta={tr("Hora de inicio")} valor={hora(visita.hora_inicio)} />}
-      {visita.hora_fin && <FilaDato icono="schedule" etiqueta={tr("Hora de fin")} valor={hora(visita.hora_fin)} />}
-    </Panel>
+    <div className="overflow-hidden rounded-2xl border border-surface-2 bg-surface px-4 md:grid md:grid-cols-2 md:gap-x-8">
+      {filas.map((fila, indice) => <div key={indice} className={cn('border-b border-surface-2', indice === filas.length - 1 && 'border-b-0', indice >= ultimaFila ? 'md:border-b-0' : 'md:border-b')}>{fila}</div>)}
+    </div>
     {visita.notas && <Nota titulo={tr("Notas")}>{visita.notas}</Nota>}
     {visita.aporte_previsto && <Nota titulo={tr("Actividad o aporte previsto")}>{visita.aporte_previsto}</Nota>}
     {visita.informe_general && <Nota titulo={tr("Informe de la visita institucional")}>{visita.informe_general}</Nota>}
@@ -506,10 +511,10 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
   const cambiarVista = (nueva: Vista) => { setVista(nueva) }
   const subpantalla = registrando || reprogramando || cancelando || confirmando
   // Programar, calendario y detalle son pantallas secundarias (volver + título); las pestañas de la barra inferior desaparecen.
-  usePantallaSecundaria(programando ? { titulo: 'Programar visita', volver }
-    : viendoCalendario ? { titulo: 'Calendario de visitas', volver }
+  usePantallaSecundaria(programando ? { titulo: 'Programar visita', volver, etiquetaVolver: 'Volver a Visitas' }
+    : viendoCalendario ? { titulo: 'Calendario de visitas', volver, etiquetaVolver: 'Volver a Visitas' }
       : id ? { titulo: confirmando ? 'Confirmar realización' : registrando ? 'Registrar visita' : reprogramando ? 'Reprogramar visita' : cancelando ? 'Cancelar visita' : 'Visita',
-        volver: subpantalla ? () => abrir(id) : volver }
+        volver: subpantalla ? () => abrir(id) : volver, etiquetaVolver: subpantalla ? 'Volver a la visita' : 'Volver a Visitas' }
         : null)
   // Iniciar y registrar en línea o, sin conexión (o si el servidor no responde), en la cola del dispositivo. Iniciar no
   // admite datos: la hora del toque se recuerda y viaja con el registro (hora_inicio/hora_fin), para que una
@@ -580,7 +585,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
     </Aviso>}
     {conEncabezado && <>
       <header className="grid grid-cols-1 gap-1">
-        <h2 className="text-pantalla text-ink wrap-anywhere">{tr("Visitas")}</h2>
+        <TituloPantalla>{tr("Visitas")}</TituloPantalla>
         {resumen && <p className="text-cuerpo text-muted wrap-anywhere">{resumen}</p>}
       </header>
       {puedeProgramar && <Button className="md:justify-self-start" disabled={!enLinea} onClick={() => setParams({ accion: 'programar' })}>{tr("Programar visita")}</Button>}
@@ -589,7 +594,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
         opciones={[{ value: 'visitas', label: 'Visitas' }, { value: 'solicitudes', label: 'Solicitudes' }]} />}
     </>}
     {viendoSolicitudes && <div role="tabpanel" id="panel-solicitudes" aria-labelledby="pestana-solicitudes" className="min-w-0">
-      <SolicitudesExternas base={base} token={token} usuarioId={usuarioId} inicial={accion === 'rechazadas' ? 'rechazada' : 'pendiente'} volver={volver} abrirVisita={(visitaId) => { actualizar(); abrir(visitaId) }} />
+      <SolicitudesExternas base={base} token={token} usuarioId={usuarioId} inicial={accion === 'rechazadas' ? 'rechazada' : 'pendiente'} abrirVisita={(visitaId) => { actualizar(); abrir(visitaId) }} />
     </div>}
     {(mostrandoListado || viendoCalendario) && <Segmented label={tr('Vista de visitas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'calendario', label: 'Calendario' }]} value={viendoCalendario ? 'calendario' : 'lista'} onChange={v => { setPresentacion(v); setParams({}) }} />}
     {viendoCalendario && <CalendarioEquipo base={base} token={token} periodo={periodoCalendario} estado={estadoCalendario} cambiarEstado={setEstadoCalendario} abrir={abrir} revision={recarga} />}
@@ -613,7 +618,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
           { value: 'programada', label: 'Programadas de fechas anteriores' }, { value: 'en_curso', label: 'En curso de fechas anteriores' },
         ]} />
       </div>}
-      {vista === 'historial' && puedeRevisarSolicitudes && <Button variant="outline" onClick={() => setParams({ accion: 'rechazadas' })}>{tr("Ver solicitudes rechazadas")}</Button>}
+      {vista === 'historial' && puedeRevisarSolicitudes && <Button variant="outline" fullWidth={false} className="justify-self-start" onClick={() => setParams({ accion: 'rechazadas' })}>{tr("Ver solicitudes rechazadas")}</Button>}
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay visitas en este período.' : undefined} />
       {grupos.map((grupo) => <section key={grupo.fecha} aria-label={fechaConDia(grupo.fecha)} className="grid grid-cols-1 gap-3">
         <div className="flex items-baseline justify-between gap-3">
@@ -665,7 +670,7 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
                   await api(`${ruta}/evidencias/${idRuta(evidencia)}/revision`, token, 'POST', aceptar ? {} : { motivo })
                   actualizar()
                 } : undefined} />}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-3 [&>:not(button)]:w-full">
               {visita.puede_confirmar_realizacion && puedeRevisarSolicitudes && <Button disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'confirmar')}>{tr("Confirmar si se realizó")}</Button>}
               {visita.estado === 'programada' && visita.pendiente_autorizacion && puedeRevisarSolicitudes &&
                 <Formulario variante="pagina" titulo={tr("Autorizar visita programada")} campos={[]} accion="Autorizar visita" disabled={!enLinea} exito="" enviar={async () => {
@@ -675,9 +680,9 @@ export function Visitas({ base, token, cuenta, usuarioId, cola }: OperacionProps
               {puedeRegistrar && abierta && !enCurso && <Formulario variante="pagina" titulo={tr("Iniciar visita autorizada")} campos={[]} accion="Iniciar visita" exito=""
                 disabled={!puedeCapturar || accionesPendientes.some((captura) => captura.operacion.tipo === 'iniciar')} enviar={() => enviar('iniciar')} />}
               {puedeRegistrar && abierta && enCurso && !registroPendiente && !visita.registro_campo_en && (visita.adultos.length > 0 || visita.tipo_visita === 'institucional') &&
-                <Button fullWidth disabled={!puedeCapturar} onClick={() => abrir(visita.visita_id, 'registrar')}>{tr("Registrar realización")}</Button>}
-              {visita.estado === 'programada' && puedeProgramar && <Button fullWidth variant="outline" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'reprogramar')}>{tr("Reprogramar visita")}</Button>}
-              {abierta && permite(cuenta, 'visitas:programar') && <Button fullWidth variant="danger-soft" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'cancelar')}>{tr("Cancelar visita")}</Button>}
+                <Button disabled={!puedeCapturar} onClick={() => abrir(visita.visita_id, 'registrar')}>{tr("Registrar realización")}</Button>}
+              {visita.estado === 'programada' && puedeProgramar && <Button fullWidth={false} variant="outline" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'reprogramar')}>{tr("Reprogramar visita")}</Button>}
+              {abierta && permite(cuenta, 'visitas:programar') && <Button fullWidth={false} variant="danger-soft" disabled={!enLinea} onClick={() => abrir(visita.visita_id, 'cancelar')}>{tr("Cancelar visita")}</Button>}
             </div>
           </>}
     </section>}

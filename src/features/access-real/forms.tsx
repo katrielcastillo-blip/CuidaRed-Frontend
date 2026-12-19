@@ -115,9 +115,9 @@ export function AccessForm({ notice, onSession }: { notice: string; onSession: (
             </div>
           </form>
           <nav aria-label={tr("Opciones de cuenta")} className="grid grid-cols-2 gap-2 border-t border-surface-2 pt-2 md:gap-3">
-            <Link to="/registro" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md px-1 text-sm font-semibold text-navy hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue">
+            <Link to="/registro" className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md px-1 text-sm font-semibold text-navy underline underline-offset-[3px] hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue">
               <Icono nombre="key" tamano={20} /><Texto>{"Activar cuenta"}</Texto></Link>
-            <Link to="/crear-cuenta" state={location.state} className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md px-1 text-sm font-semibold text-navy hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue">
+            <Link to="/crear-cuenta" state={location.state} className="inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-md px-1 text-sm font-semibold text-navy underline underline-offset-[3px] hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-blue">
               <Icono nombre="person_add" tamano={20} /><Texto>{"Crear cuenta"}</Texto></Link>
           </nav>
         </div>

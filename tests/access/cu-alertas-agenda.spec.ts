@@ -431,7 +431,8 @@ test('CU-N22 · El cuidador completa una tarea de la agenda y deja de figurar co
 
   await iniciarSesion(page, sim.correo)
   await page.goto(`${raiz}/cuenta`)
-  await page.getByRole('link', { name: 'Agenda', exact: true }).click()
+  // En escritorio «Agenda» está en el menú lateral y en los accesos rápidos de Inicio: se usa el primero.
+  await page.getByRole('link', { name: 'Agenda', exact: true }).first().click()
   await expect(page).toHaveURL(`${raiz}/agenda`)
   await page.getByRole('tab', { name: 'Tareas', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Nueva tarea' })).toHaveCount(0)

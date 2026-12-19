@@ -66,7 +66,8 @@ test('Inicio y Más mantienen tarjetas uniformes y el filtro de adultos se lee c
     await expect(mas).toBeFocused()
   } else {
     const marca = navegacion.getByRole('link', { name: 'CuidaRed, ir al inicio' })
-    await expect.poll(() => marca.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 && img.currentSrc.endsWith('/brand/logo.png'))).toBe(true)
+    // El menú muestra el logo en negativo (insignia y nombre): todas sus imágenes deben cargar.
+    await expect.poll(() => marca.locator('img').evaluateAll((imgs) => imgs.length > 0 && imgs.every((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0))).toBe(true)
     await navegacion.getByRole('link', { name: 'Adultos', exact: true }).click()
     await marca.click()
     await expect(page).toHaveURL(`${ruta}/cuenta`)

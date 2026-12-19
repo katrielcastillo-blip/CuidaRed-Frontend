@@ -6,12 +6,12 @@ import { tr } from '@/i18n/traducir'
  */
 import { avisar } from '@/domain/avisos'
 import { useEffect, useState, type FormEvent } from 'react'
-import { ArrowLeft, ScanSearch, ImagePlus, FileImage } from '@/components/icons'
+import { ScanSearch, ImagePlus, FileImage } from '@/components/icons'
 import { Link, useLocation } from 'react-router-dom'
 import { Button, TextareaField, TextField, Badge } from '@/components/ui'
 import { fechaCorta, hhmmA12 } from '@/domain/dates'
 import { BienvenidaPresentacion } from '../auth/components/BienvenidaPresentacion'
-import { Aviso } from '../auth/components/Piezas'
+import { Aviso, BotonVolver } from '../auth/components/Piezas'
 import { SolicitarVisita, type OrganizacionOpcion, type ResultadoEnvio } from '../auth/components/SolicitarVisita'
 import { errorCodigoSeguimiento, normalizarCodigoEscrito, type DatosSolicitud } from '../auth/lib/solicitudVisita'
 import { ApiError, apiPublica } from './client'
@@ -145,11 +145,7 @@ export function SolicitudVisitaPublica() {
   return (
     <main className="min-h-dvh bg-bg px-5 pt-safe pb-10 font-sans text-sm leading-relaxed text-ink">
       <div className="mx-auto grid max-w-[40rem] gap-3 pt-6 sm:pt-10">
-        <Link
-          to="/"
-          className="inline-flex min-h-12 items-center gap-2 justify-self-start font-semibold text-navy underline-offset-4 hover:underline"
-        >
-          <ArrowLeft size={18} aria-hidden /><Texto>{" Volver a la portada"}</Texto></Link>
+        <BotonVolver to="/" etiqueta="Volver a la portada" className="-ml-3 justify-self-start" />
         <h1 className="text-2xl font-bold leading-tight text-navy"><Texto>{"Visitas a personas y organizaciones"}</Texto></h1>
         <div className="rounded-md border border-line-soft bg-white p-5 sm:p-8">
           <FormularioPublico />
@@ -381,11 +377,7 @@ export function SeguimientoVisita() {
   return (
     <main className="min-h-dvh bg-bg px-5 pt-safe pb-10 font-sans text-sm leading-relaxed text-ink">
       <div className="mx-auto max-w-[40rem] pt-6 sm:pt-10">
-        <Link
-          to={retorno}
-          className="inline-flex min-h-12 items-center gap-2 font-semibold text-navy underline-offset-4 hover:underline"
-        >
-          <ArrowLeft size={18} aria-hidden /><Texto>{retorno === '/' ? ' Volver a la portada' : ' Volver a mis visitas'}</Texto></Link>
+        <BotonVolver to={retorno} etiqueta={retorno === '/' ? 'Volver a la portada' : 'Volver a mis visitas'} className="-ml-3" />
         <article className="mt-4 flex flex-col gap-5 rounded-md border border-line bg-white p-5 sm:p-8">
           <header>
             <h1 className="text-2xl font-bold leading-tight text-navy"><Texto>{"Consultar mi solicitud"}</Texto></h1>

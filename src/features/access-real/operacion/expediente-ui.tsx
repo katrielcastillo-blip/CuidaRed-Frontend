@@ -12,16 +12,11 @@ import type { Riesgo } from '@/domain/types'
 
 export type EstadoAdulto = 'activo' | 'inactivo' | 'fallecido'
 export const ESTADO_ADULTO: Record<EstadoAdulto, string> = { activo: 'Activo', inactivo: 'Inactivo', fallecido: 'Fallecido' }
-const ESTADO_VISUAL: Record<EstadoAdulto, { icono: NombreIcono; color: string }> = {
-  activo: { icono: 'check_circle', color: 'text-success-700' },
-  inactivo: { icono: 'pause_circle', color: 'text-muted' },
-  fallecido: { icono: 'cancel', color: 'text-ink-2' },
-}
+const ESTADO_PUNTO: Record<EstadoAdulto, string> = { activo: 'bg-success-700', inactivo: 'bg-muted', fallecido: 'bg-ink-2' }
 
-/** Estado del expediente: ícono + texto (nunca solo color). */
+/** Estado del expediente: punto + texto (R4; el texto siempre acompaña al color). */
 export function IndicadorEstado({ estado }: { estado: EstadoAdulto }) {
-  const v = ESTADO_VISUAL[estado]
-  return <span className="inline-flex items-center gap-1.5"><Icono nombre={v.icono} tamano={16} className={cn('flex-none', v.color)} />{tr(ESTADO_ADULTO[estado])}</span>
+  return <span className="inline-flex items-center gap-1.5"><span aria-hidden className={cn('size-2.5 flex-none rounded-full', ESTADO_PUNTO[estado])} />{tr(ESTADO_ADULTO[estado])}</span>
 }
 
 /** Nivel de riesgo: ícono (triángulo · rombo · círculo, SRS §18.4) + texto. `texto` sustituye a «Riesgo alto». */
@@ -70,7 +65,7 @@ export function FilaDato({ icono, tono = 'gris', etiqueta, valor, onClick, derec
     {tr(derecha)}
     {onClick && <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />}
   </>
-  const base = 'flex min-h-14 w-full min-w-0 items-center gap-3 py-3 text-left'
+  const base = 'flex min-h-16 w-full min-w-0 items-center gap-3 py-4 text-left'
   return onClick
     ? <button type="button" onClick={onClick} className={cn(base, 'hover:bg-blue-100/40')}>{tr(contenido)}</button>
     : <div className={base}>{tr(contenido)}</div>
@@ -86,7 +81,7 @@ export function PestanasPerfil<T extends string>({ valor, alCambiar, opciones, e
   return <div role="tablist" aria-label={tr(etiqueta)} className="flex gap-1 overflow-x-auto rounded-2xl border border-surface-2 bg-surface p-1">
     {opciones.map((o) => <button key={o.value} type="button" role="tab" aria-selected={valor === o.value} id={`pestana-${o.value}`}
       aria-controls={`panel-${o.value}`} onClick={() => alCambiar(o.value)}
-      className={cn('min-h-12 flex-1 whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold sm:px-3 sm:text-ayuda font-semibold', valor === o.value ? 'bg-blue-100 text-navy' : 'text-ink-2 hover:bg-blue-100/40')}>
+      className={cn('min-h-12 flex-1 whitespace-nowrap rounded-xl px-2 text-ayuda font-semibold sm:px-3', valor === o.value ? 'bg-blue-100 text-navy' : 'text-ink-2 hover:bg-blue-100/40')}>
       {tr(o.label)}
     </button>)}
   </div>

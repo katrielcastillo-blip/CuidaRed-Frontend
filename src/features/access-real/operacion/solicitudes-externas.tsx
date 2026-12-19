@@ -5,7 +5,6 @@ import { tr } from '@/i18n/traducir'
  * y «Rechazar solicitud»). Exporta también la tarjeta de solicitud que comparte la bandeja interna.
  * Módulo: access-real. © 2026 Equipo CuidaRed – INTEC.
  */
-import { ArrowLeft,Inbox } from '@/components/icons'
 import { Badge,Button,Chip,Icono,SelectField } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
 import { cn } from '@/lib/cn'
@@ -63,15 +62,22 @@ const tituloSolicitud = (item: Solicitud) => institucional(item)
 /** «Solicita · Ramón Pérez · Iglesia San Pablo». */
 const solicitante = (item: Solicitud) => `Solicita · ${nombreVisitante(item)}`
 
-/** Tarjeta de solicitud del Figma: persona o entidad, estado con punto y texto, solicitante, fecha y hora, motivo y acciones. */
-export function TarjetaSolicitud({ item, acciones }: { item: Solicitud; acciones?: ReactNode }) {
+/**
+ * Tarjeta de solicitud (estructura base R4): persona o entidad, estado con punto y texto, solicitante, fecha y hora, motivo.
+ * Con `abrir` toda la tarjeta es el enlace a la visita (título + flecha, sin botón aparte); `acciones` solo trae las que
+ * resuelven la solicitud (Rechazar / Autorizar).
+ */
+export function TarjetaSolicitud({ item, acciones, abrir }: { item: Solicitud; acciones?: ReactNode; abrir?: () => void }) {
   const estado = ESTADO_SOLICITUD[item.estado]
   const esInstitucional = institucional(item)
-  return <article className="grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-surface p-4 shadow-1">
+  return <article className={cn('relative grid min-w-0 grid-cols-1 content-start gap-3 rounded-2xl bg-surface p-4 shadow-1', abrir && 'hover:bg-blue-100/40')}>
     <header className="flex items-start justify-between gap-3">
-      <h3 className="min-w-0 text-tarjeta text-ink wrap-anywhere">{tituloSolicitud(item)}</h3>
+      <h3 className="min-w-0 text-tarjeta text-ink wrap-anywhere">{abrir
+        ? <button type="button" onClick={abrir} aria-label={`${tr('Abrir visita de')} ${tituloSolicitud(item)}`} className="text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-3 focus-visible:after:outline-blue">{tituloSolicitud(item)}</button>
+        : tituloSolicitud(item)}</h3>
       <span className="inline-flex flex-none items-center gap-1.5 text-ayuda text-ink">
         <span aria-hidden className={cn('size-2 rounded-full', estado.punto)} />{estado.texto}
+        {abrir && <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />}
       </span>
     </header>
     <p className="flex items-start gap-2 text-ayuda text-muted">
@@ -115,7 +121,8 @@ function Autorizar({ base, token, usuarioId, item, volver, listo }: {
   const { disponibles, faltanPerfiles } = responsablesVisita(candidatos.datos?.data)
   const [adulto, setAdulto] = useState<AdultoNombre | undefined>(item.adulto_solicitado ?? undefined)
   const yo={usuario_id:usuarioId,nombre:'Yo coordino la visita'}
-  const opcionesResponsable=[yo,...disponibles.filter(p=>p.rol==='cuidador' && p.usuario_id!==usuarioId)]
+  // Todo participante que devuelve el backend (cuidador con perfil, voluntario o coordinador); solo se excluye a quien ya figura como «Yo».
+  const opcionesResponsable=[yo,...disponibles.filter(p=>p.usuario_id!==usuarioId)]
   const [responsable, setResponsable] = useState<Pick<Candidato,'usuario_id'|'nombre'>>(yo)
   const enLinea = useConexionReal()
   return <Formulario variante="pagina" titulo={tr("Autorizar solicitud")} contexto={<ContextoSolicitud item={item} />} campos={[]}
@@ -150,8 +157,8 @@ function Autorizar({ base, token, usuarioId, item, volver, listo }: {
   </Formulario>
 }
 
-export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente', volver, abrirVisita }: {
-  base: string; token: string; usuarioId:string;inicial?:string; volver: () => void; abrirVisita: (id: string) => void
+export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente', abrirVisita }: {
+  base: string; token: string; usuarioId:string;inicial?:string; abrirVisita: (id: string) => void
 }) {
   const [filtro, setFiltro] = useState(inicial)
   const [revision, setRevision] = useState(0)
@@ -161,8 +168,8 @@ export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente'
   const ruta = base + '/solicitudes-visita'
   const listado = usePagina<Solicitud>(ruta, token, revision, { filters: { estado: filtro } })
   return <section aria-labelledby="solicitudes-externas" className="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]">
-    <Button variant="ghost" className="justify-self-start" icon={<ArrowLeft size={18} aria-hidden />} onClick={volver}><Texto>{"Volver a visitas"}</Texto></Button>
-    <h2 id="solicitudes-externas" className="flex items-center gap-2 text-xl font-bold text-navy"><Inbox size={22} aria-hidden /><Texto>{" Solicitudes externas"}</Texto></h2>
+    {/* R1/R2: la pestaña «Solicitudes» y la barra del marco ya dan el contexto y el regreso; el encabezado queda solo para lectores. */}
+    <h2 id="solicitudes-externas" className="sr-only"><Texto>{"Solicitudes externas"}</Texto></h2>
 
     {seleccion ? (
       seleccion.accion === 'autorizar'
@@ -182,13 +189,11 @@ export function SolicitudesExternas({ base, token,usuarioId, inicial='pendiente'
       <Estado consulta={listado} vacio={listado.datos?.data.length === 0 ? 'No hay solicitudes en este estado.' : undefined} />
       {!!listado.datos?.data.length && <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {listado.datos.data.map((item) => <TarjetaSolicitud key={item.solicitud_visita_id} item={item}
-          acciones={(item.estado === 'pendiente' || item.visita_id) && <div className="grid grid-cols-1 gap-3">
-            {item.estado === 'pendiente' && <AccionesSolicitud>
-              <Button variant="outline" fullWidth onClick={() => setSeleccion({ item, accion: 'rechazar' })}>{tr("Rechazar")}</Button>
-              <Button fullWidth disabled={!enLinea} onClick={() => setSeleccion({ item, accion: 'autorizar' })}>{tr("Autorizar")}</Button>
-            </AccionesSolicitud>}
-            {item.visita_id && <Button variant="outline" onClick={() => abrirVisita(item.visita_id!)}>{tr("Abrir visita")}</Button>}
-          </div>} />)}
+          abrir={item.visita_id ? () => abrirVisita(item.visita_id!) : undefined}
+          acciones={item.estado === 'pendiente' && <AccionesSolicitud>
+            <Button variant="outline" fullWidth onClick={() => setSeleccion({ item, accion: 'rechazar' })}>{tr("Rechazar")}</Button>
+            <Button fullWidth disabled={!enLinea} onClick={() => setSeleccion({ item, accion: 'autorizar' })}>{tr("Autorizar")}</Button>
+          </AccionesSolicitud>} />)}
       </div>}
       {listado.datos && <Paginador pagina={listado.pagina} total={listado.datos.meta.totalPages} cambiar={listado.cambiar} />}
     </>}

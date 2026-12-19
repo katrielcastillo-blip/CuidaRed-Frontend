@@ -103,7 +103,7 @@ export function FormularioPerfil({ token, perfil, alGuardar, alCancelar }: {
     <TextField id="perfil-telefono" label={tr("Teléfono (opcional)")} type="tel" maxLength={20} autoComplete="tel" placeholder="809 555 1234" value={datos.telefono}
       error={errorTelefono} onChange={(event) => { setDatos({ ...datos, telefono: event.target.value }); setErrorTelefono(undefined) }} />
     {error && <Aviso tipo="error">{error}</Aviso>}
-    <div className="grid gap-3">
+    <div className="grid gap-3 sm:flex">
       <Button type="submit" loading={ocupado}><Texto>{"Guardar cambios"}</Texto></Button>
       <Button variant="outline" onClick={alCancelar}><Texto>{"Cancelar"}</Texto></Button>
     </div>
@@ -168,7 +168,7 @@ export function FormularioContrasena({ correo, alGuardar, alCancelar }: { correo
     <RequisitosContrasena requisitos={requisitos} titulo={tr("Tu contraseña nueva debe tener:")} />
     <PasswordField label={tr("Confirmar nueva contraseña")} required autoComplete="new-password" value={confirmar} onChange={(event) => setConfirmar(event.target.value)} />
     {error && <Aviso tipo="error">{tr(error)}</Aviso>}
-    <div className="grid gap-3">
+    <div className="grid gap-3 sm:flex">
       <Button type="submit" loading={ocupado}><Texto>{"Guardar contraseña"}</Texto></Button>
       <Button variant="outline" onClick={alCancelar}><Texto>{"Cancelar"}</Texto></Button>
     </div>
@@ -263,7 +263,7 @@ export function PerfilCuenta({ token, usuario, cuenta, cargando, error, alReinte
             <FilaLista icono="privacy_tip" titulo={tr("Política de privacidad")} descripcion="Cómo cuidamos tus datos personales" to="/privacidad" />
           </div>
         </section>
-        <Button variant="danger" fullWidth icon={<Icono nombre="logout" tamano={22} />} onClick={alCerrarSesion}><Texto>{"Cerrar sesión"}</Texto></Button>
+        <Button variant="danger" className="md:justify-self-start" icon={<Icono nombre="logout" tamano={22} />} onClick={alCerrarSesion}><Texto>{"Cerrar sesión"}</Texto></Button>
       </>}
     </>}
     {!perfil && <Button variant="outline" onClick={alCerrarSesion}><Texto>{"Cerrar sesión"}</Texto></Button>}

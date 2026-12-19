@@ -105,6 +105,16 @@ export function useLogo(variante: Variante = 'completo_claro') {
 }
 
 /**
+ * `true` cuando el administrador subió su propia variante (p. ej. el logotipo de temporada con motivos navideños) y por
+ * eso la marca que se muestra no es la predeterminada. Sirve para decidir cómo integrarla en fondos oscuros: la marca
+ * predeterminada tiene versión en negativo (`/brand/logo-badge.png`); la personalizada se muestra tal cual, sobre una
+ * placa clara, porque no se puede recolorear sin deformarla.
+ */
+export function useLogoPersonalizado(variante: Variante = 'completo_claro') {
+  return useSyncExternalStore(subscribe, () => marca[variante] != null)
+}
+
+/**
  * URL del logotipo para dibujarlo en un PDF. La marca remota se pide con CORS (`crossOrigin`) para poder pasarla al lienzo,
  * pero el Service Worker guarda la misma URL como respuesta opaca cuando la app la muestra con <img> (sin CORS) y se la
  * devolvería a esta petición, que fallaría. Un parámetro propio le da su propia entrada de caché con respuesta CORS. Los
@@ -124,6 +134,7 @@ export async function logoParaReporte(): Promise<HTMLImageElement | null> {
     img.crossOrigin = 'anonymous'
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = urlParaReporte(leerMarca('completo_oscuro'))
+    // El encabezado del PDF es claro (exportarPdf.ts): se usa la variante para fondos claros.
+    img.src = urlParaReporte(leerMarca('completo_claro'))
   })
 }

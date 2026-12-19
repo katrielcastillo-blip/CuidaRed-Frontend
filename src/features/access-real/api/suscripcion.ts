@@ -94,5 +94,9 @@ export async function cambiarPlan(base: string, token: string, oferta: string, v
 export const cancelarRenovacion = (base: string, token: string) =>
   api<void>(`${rutaSuscripcion(base)}/cancelacion`, token, 'POST')
 
+/** Reanuda la renovación con cancelación programada mientras el período pagado sigue vigente. Responde 204. */
+export const reanudarRenovacion = (base: string, token: string) =>
+  api<void>(`${rutaSuscripcion(base)}/reanudacion`, token, 'POST')
+
 export const solicitarCotizacion = (base: string, token: string, codigo: string) =>
   api<unknown>(`${rutaSuscripcion(base)}/cotizaciones`, token, 'POST', { codigo })

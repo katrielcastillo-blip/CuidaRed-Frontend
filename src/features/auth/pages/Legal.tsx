@@ -142,7 +142,7 @@ function DocumentoLegal({ doc, otro }: { doc: Documento; otro: { to: string; tex
             <ol className="grid md:grid-cols-2 md:gap-x-4">
               {doc.secciones.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} onClick={(e) => saltar(e, s.id)} className="flex min-h-12 items-center rounded-sm px-2 text-cuerpo text-ink-2 hover:bg-blue-100 hover:text-navy">
+                  <a href={`#${s.id}`} onClick={(e) => saltar(e, s.id)} className="flex min-h-12 items-center rounded-sm px-2 text-cuerpo text-navy underline decoration-navy/40 underline-offset-[3px] hover:bg-blue-100 hover:decoration-navy">
                     {tr(s.titulo)}
                   </a>
                 </li>

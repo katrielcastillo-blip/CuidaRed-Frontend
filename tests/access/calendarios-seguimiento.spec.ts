@@ -160,21 +160,21 @@ test('calendario y detalle se ajustan a 320 px con English y modo oscuro', async
   await page.screenshot({ path: info.outputPath('calendario-english-oscuro.png'), fullPage: true, scale: 'css' })
 })
 
-test('el tablero de necesidades mantiene el texto legible y la acción debajo en columnas estrechas', async ({ page, isMobile }, info) => {
+test('el tablero de necesidades mantiene el texto legible en columnas estrechas y toda la tarjeta abre la necesidad', async ({ page, isMobile }, info) => {
   await preparar(page)
   await page.goto(raiz + '/necesidades')
   await page.getByRole('tab', { name: 'Tablero', exact: true }).click()
   const tablero = page.getByLabel('Tablero de necesidades', { exact: true })
   const tarjeta = tablero.getByRole('region', { name: 'Pendiente', exact: true }).locator('li').first()
-  const titulo = tarjeta.getByRole('heading', { name: 'Apoyo de alimentación', exact: true })
+  // Regla de listas (revisión del 18/12): la tarjeta entera es el botón, sin una acción «Ver necesidad» aparte.
   const accion = tarjeta.getByRole('button', { name: /Ver necesidad:/ })
+  const titulo = accion.getByText('Apoyo de alimentación', { exact: true })
   for (const ancho of isMobile ? [320, 390] : [1280, 1536, 1920]) {
     await page.setViewportSize({ width: ancho, height: 900 })
     await expect(titulo).toBeVisible()
-    const texto = (await titulo.boundingBox())!, boton = (await accion.boundingBox())!
+    const texto = (await titulo.boundingBox())!
     expect(texto.width).toBeGreaterThan(120)
     expect(texto.height).toBeLessThan(100)
-    expect(boton.y).toBeGreaterThanOrEqual(texto.y + texto.height)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: info.outputPath(`necesidades-tablero-${ancho}.png`), fullPage: true, scale: 'css' })
   }

@@ -255,7 +255,7 @@ export function PanelRiesgo({ cuenta, adultoActivo, consulta, evaluar, registrar
       </div>}
       {evaluacion && <p className="text-ayuda text-ink-2 wrap-anywhere">{tr(evaluacion.puntaje)}<Texto>{" de 100 puntos en la última evaluación"}</Texto></p>}
       {datos.texto && <p className="text-ayuda text-muted wrap-anywhere">{tr(datos.texto)}</p>}
-      {accionable && <Button variant="light" fullWidth onClick={evaluar}><Texto>{"Hacer nueva evaluación"}</Texto></Button>}
+      {accionable && <Button variant="light" className="md:justify-self-start" onClick={evaluar}><Texto>{"Hacer nueva evaluación"}</Texto></Button>}
     </div>}
     {datos && <section className="grid grid-cols-1 gap-3" aria-label={tr("Factores de riesgo activos")}>
       <TituloBloque><Texto>{"Factores de riesgo activos"}</Texto></TituloBloque>
@@ -275,7 +275,7 @@ export function PanelRiesgo({ cuenta, adultoActivo, consulta, evaluar, registrar
             : <div key={factor.envejeciente_riesgo_id} className="flex min-h-14 items-center gap-3 py-3">{tr(contenido)}</div>
         })}
       </Panel>}
-      {accionable && <Button variant="light" fullWidth onClick={registrarFactor}><Texto>{"Registrar factor de riesgo"}</Texto></Button>}
+      {accionable && <Button variant="light" className="md:justify-self-start" onClick={registrarFactor}><Texto>{"Registrar factor de riesgo"}</Texto></Button>}
     </section>}
   </section>
 }
@@ -391,7 +391,7 @@ export function PantallaIndicaciones({ ruta, base, token, cuenta, revision, actu
 
   return <section className="grid max-w-form grid-cols-1 gap-4" aria-label={tr("Indicaciones médicas")}>
     <p className="text-seccion text-ink wrap-anywhere">{tr(nombreAdulto)}</p>
-    {puedeGestionar && adultoActivo && <Button fullWidth onClick={() => setGestion({ tipo: 'nueva' })}><Texto>{"Registrar indicación"}</Texto></Button>}
+    {puedeGestionar && adultoActivo && <Button className="md:justify-self-start" onClick={() => setGestion({ tipo: 'nueva' })}><Texto>{"Registrar indicación"}</Texto></Button>}
     <p className="text-ayuda text-muted wrap-anywhere"><Texto>{"Las indicaciones registradas son informativas y no constituyen un diagnóstico ni una prescripción médica."}</Texto></p>
     <div className="flex flex-wrap gap-2" role="group" aria-label={tr("Estado de la indicación")}>
       {FILTROS_INDICACION.map((opcion) => <Chip key={opcion.value || 'todas'} active={filtro === opcion.value}

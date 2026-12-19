@@ -366,14 +366,21 @@ function PanelGestion({ base, token, cuenta, raiz, visible, revision }: { base: 
 
 /* ───────────── Accesos rápidos ───────────── */
 
+/**
+ * Teléfono y tableta: tarjetas con descripción (el menú lateral de la tableta solo muestra íconos). Escritorio (`lg`, donde el
+ * menú lateral ya muestra todos los módulos con su nombre): los mismos accesos se reducen a una sola fila de etiquetas
+ * compactas, sin descripción ni flecha, para no repetir el menú con tarjetas grandes.
+ */
 function Accesos({ raiz, modulos }: { raiz: string; modulos: Seccion[] }) {
   return <Bloque id="accesos-operativos" titulo={tr("Accesos rápidos")}>
-    <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid auto-rows-fr gap-3 sm:grid-cols-2 lg:flex lg:auto-rows-auto lg:flex-wrap lg:gap-2">
       {modulos.map((modulo) => <li key={modulo.id} className="min-w-0">
-        <Link to={`${raiz}/${modulo.id}`} className={cn(TARJETA, 'flex h-full min-h-16 items-center gap-3 p-3 hover:bg-blue-100/50')}>
-          <span className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy"><Icono nombre={modulo.icono} /></span>
-          <span className="flex min-w-0 flex-1 flex-col"><strong className="text-cuerpo text-ink">{tr(modulo.titulo)}</strong><span className="text-ayuda text-muted">{modulo.descripcion}</span></span>
-          <Icono nombre="chevron_right" className="flex-none text-muted" />
+        <Link to={`${raiz}/${modulo.id}`}
+          className={cn(TARJETA, 'flex h-full min-h-16 items-center gap-3 p-3 hover:bg-blue-100/50',
+            'lg:min-h-11 lg:gap-2 lg:rounded-full lg:border lg:border-line-soft lg:py-1 lg:pe-4 lg:ps-2 lg:shadow-none')}>
+          <span className="grid size-10 flex-none place-items-center rounded-md bg-blue-100 text-navy lg:size-8 lg:rounded-full"><Icono nombre={modulo.icono} tamano={24} className="lg:size-5" /></span>
+          <span className="flex min-w-0 flex-1 flex-col"><strong className="text-cuerpo text-ink">{tr(modulo.titulo)}</strong><span className="text-ayuda text-muted lg:hidden">{modulo.descripcion}</span></span>
+          <Icono nombre="chevron_right" className="flex-none text-muted lg:hidden" />
         </Link>
       </li>)}
     </ul>

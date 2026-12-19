@@ -7,7 +7,7 @@ import { tr } from '@/i18n/traducir'
  * completo está en «Días anteriores», de la más reciente a la más antigua. La semana elige un día: equivale a «Un día».
  * © 2026 Equipo CuidaRed – INTEC.
  */
-import { Aviso,Button,Icono,Segmented,SelectField,Sheet,TextareaField,TextField,type NombreIcono } from '@/components/ui'
+import { Aviso,Button,Chip,Icono,Segmented,SelectField,Sheet,TextareaField,TextField,type NombreIcono } from '@/components/ui'
 import { avisar } from '@/domain/avisos'
 import { sumarDias } from '@/features/agenda/lib/fechas'
 import { cn } from '@/lib/cn'
@@ -150,7 +150,7 @@ function AccionTarea({ etiqueta, accion, desactivada }: { etiqueta: string; acci
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState('')
   return <div className="grid grid-cols-1 gap-2">
-    <Button fullWidth loading={ocupado} disabled={desactivada} onClick={async () => {
+    <Button className="md:justify-self-start" loading={ocupado} disabled={desactivada} onClick={async () => {
       if (ocupado) return
       setOcupado(true)
       setError('')
@@ -200,7 +200,7 @@ function HojaCancelar({ tarea, abierta: visible, cerrar, confirmar }: {
       <TextareaField label={tr("Motivo de la cancelación")} required minLength={3} maxLength={300} value={motivo} disabled={enviando}
         onChange={(evento) => setMotivo(evento.currentTarget.value)} placeholder={tr("Ej.: El adulto mayor está hospitalizado.")} />
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Button type="submit" variant="danger-soft" fullWidth loading={enviando} disabled={!enLinea}>{tr("Confirmar cancelación")}</Button>
         <Button variant="outline" fullWidth disabled={enviando} onClick={cerrar}>{tr("Cancelar")}</Button>
       </div>
@@ -333,7 +333,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
       {validar && <PestanasPerfil etiqueta={tr("Vistas de la agenda")} valor={pestana} alCambiar={setPestana} opciones={[
         { value: 'dia', label: 'Por día' }, { value: 'validar', label: `Por validar${hayPorValidar ? ` (${totalPorValidar})` : ''}` },
       ]} />}
-      {!mostrarPorValidar && <div className="flex flex-wrap items-center justify-between gap-3"><Segmented label={tr('Vista de tareas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }, { value: 'calendario', label: 'Calendario' }]} value={vistaTareas} onChange={setVistaTareas} />{vistaTareas !== 'lista' && <Button variant="outline" size="sm" onClick={() => setFiltrando(true)}>{tr("Filtros")}</Button>}</div>}
+      {!mostrarPorValidar && <div className="flex flex-wrap items-center justify-between gap-3"><Segmented label={tr('Vista de tareas')} options={[{ value: 'lista', label: 'Listado' }, { value: 'tablero', label: 'Tablero' }, { value: 'calendario', label: 'Calendario' }]} value={vistaTareas} onChange={setVistaTareas} />{vistaTareas !== 'lista' && <Button variant="outline" size="sm" className="rounded-full!" onClick={() => setFiltrando(true)}>{tr("Filtros")}</Button>}</div>}
       {mostrarPorValidar ? <div role="tabpanel" id="panel-validar" aria-labelledby="pestana-validar" className="grid grid-cols-1 gap-4">
         {!hayPorValidar ? <Estado consulta={pendientes.datos ? enCurso : pendientes} />
           : <PorValidar tareas={porValidar} rutaTarea={(tareaId) => `${base}/tareas/${idRuta(tareaId)}`} token={token} revision={revision}
@@ -356,7 +356,7 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
                 <h3 className="text-seccion text-ink wrap-anywhere">{tituloLista}</h3>
                 {periodo === 'dia' && fecha && <p className="text-ayuda text-muted">{etiquetaDiaCompleta(fecha)}</p>}
               </div>
-              <Button variant="outline" size="sm" icon={<Icono nombre="tune" tamano={20} />} onClick={() => setFiltrando(true)}
+              <Button variant="outline" size="sm" className="rounded-full!" icon={<Icono nombre="tune" tamano={20} />} onClick={() => setFiltrando(true)}
                 aria-label={activos ? `Filtros, ${activos} ${activos === 1 ? 'activo' : 'activos'}` : 'Filtros'}>
                 {tr("Filtros")}{activos > 0 && ` (${activos})`}
               </Button>
@@ -382,9 +382,13 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
           <SelectField label={tr("Período")} value={periodo} onChange={(evento) => elegirPeriodo(evento.currentTarget.value as Periodo)} options={PERIODOS}
             hint={periodo === 'proximas' ? 'Las tareas atrasadas sin completar aparecen arriba, en «Atrasadas».' : periodo === 'anteriores' ? 'De la más reciente a la más antigua.' : undefined} />
           {periodo === 'dia' && <>
-            <TextField label={tr("Fecha programada")} type="date" value={fecha} onChange={(evento) => cambiarFecha(evento.currentTarget.value)}
-              hint={fecha ? undefined : 'Elige el día que quieres ver.'} />
-            <Button variant="light" size="sm" icon={<Icono nombre="calendar_month" tamano={20} />} onClick={() => cambiarFecha(hoy)}>{tr("Hoy")}</Button>
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <TextField label={tr("Fecha programada")} type="date" value={fecha} onChange={(evento) => cambiarFecha(evento.currentTarget.value)} />
+              </div>
+              <Chip active={fecha === hoy} onClick={() => cambiarFecha(hoy)}>{tr("Hoy")}</Chip>
+            </div>
+            {!fecha && <p className="text-ayuda text-muted">{tr("Elige el día que quieres ver.")}</p>}
           </>}
         </div>
         <SelectField label={tr("Estado")} value={estado} onChange={(evento) => setEstado(evento.currentTarget.value)} options={[
@@ -430,9 +434,9 @@ export function AgendaTareas({ base, token, cuenta, adultoId, filtroAdultoExtern
         ? <Evidencias ruta={ruta} token={token} puedeAdjuntar tarea revision={revision} refrescar={refrescar}
           validar={validar ? validarEvidencia : undefined} />
         : <ListaEvidencias ruta={ruta} token={token} tarea={tarea} revision={revision} validar={validar && operativa ? validarEvidencia : undefined} />}
-      {gestionar && operativa && <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {editable && <Button variant="outline" fullWidth disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'editar')}>{tr("Editar tarea")}</Button>}
-        <Button variant="danger-soft" fullWidth disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'cancelar')}>{tr("Cancelar tarea")}</Button>
+      {gestionar && operativa && <div className="flex gap-3">
+        {editable && <Button variant="outline" fullWidth={false} className="flex-1 md:min-w-44 md:flex-none" disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'editar')}>{tr("Editar tarea")}</Button>}
+        <Button variant="danger-soft" fullWidth={false} className="flex-1 md:min-w-44 md:flex-none" disabled={!enLinea} onClick={() => abrir(tarea.tarea_id, 'cancelar')}>{tr("Cancelar tarea")}</Button>
       </div>}
       {operativa && gestionar && <HojaCancelar key={tarea.tarea_id} tarea={tarea} abierta={!!cancelando} cerrar={() => abrir(tarea.tarea_id)}
         confirmar={async (motivo, alcance) => { await post(`${ruta}/cancelar`, { motivo, alcance }); abrir(tarea.tarea_id) }} />}

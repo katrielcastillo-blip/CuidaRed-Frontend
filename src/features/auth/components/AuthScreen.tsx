@@ -1,4 +1,3 @@
-import { Texto } from '@/i18n/Texto'
 import { tr } from '@/i18n/traducir'
 /*
  * AuthScreen.tsx — Esqueleto de las pantallas públicas (inicio de sesión, activación, recuperación, avisos legales).
@@ -16,6 +15,7 @@ import { EncabezadoPublico, Icono } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { Circulos } from './Circulos'
 import { LogoBadge } from './LogoBadge'
+import { BotonVolver } from './Piezas'
 
 type Volver = string | true | (() => void)
 
@@ -88,11 +88,7 @@ export function AuthScreen({ title, back, backLabel = 'Volver', gradient = 'regi
             {tr(children)}
             {homeLink && !fitViewport && (
               <nav aria-label={tr("Navegación pública")} className="mt-4 flex justify-center">
-                <Link
-                  to={portada}
-                  className="inline-flex min-h-12 items-center gap-1.5 rounded-sm px-3 text-cuerpo font-semibold text-navy underline underline-offset-[3px] hover:bg-blue-100 focus-visible:outline-blue"
-                >
-                  <Icono nombre="arrow_back" tamano={20} /><Texto>{" Volver a la portada"}</Texto></Link>
+                <BotonVolver to={portada} etiqueta="Volver a la portada" />
               </nav>
             )}
           </div>

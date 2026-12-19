@@ -12,7 +12,7 @@ import type { CategoriaCuenta,Municipio,Provincia } from '../api/catalogos'
 import type { DetalleCuenta } from '../api/cuentas'
 import { guardarCuidador,transferirTitularidad,type PerfilCuidador } from '../api/miembros'
 import { api } from '../client'
-import { ROL_TEXTO,TIPO_TEXTO } from '../cuentas-datos'
+import { puedeConsultarSuscripcion,ROL_TEXTO,TIPO_TEXTO } from '../cuentas-datos'
 import { campo,Estado,Formulario,idRuta,Paginador,useDatos,usePagina,type Campo } from './controles'
 import { usePantallaSecundaria } from './marco/pantalla-secundaria'
 import { CATALOGOS } from './organizacion-catalogos'
@@ -105,27 +105,27 @@ function Interruptor({ activo, alCambiar, etiquetadoPor, descritoPor }: { activo
   return <div className="flex flex-none items-center gap-2">
     <span aria-hidden className={cn('text-ayuda font-semibold', activo ? 'text-blue-principal' : 'text-muted')}>{activo ? 'Sí' : 'No'}</span>
     <button type="button" role="switch" aria-checked={activo} aria-labelledby={etiquetadoPor} aria-describedby={descritoPor}
-      className="grid min-h-12 min-w-12 flex-none place-items-center" onClick={() => alCambiar(!activo)}>
-      <span className={cn('relative block h-7 w-12 rounded-[14px] transition-colors', activo ? 'bg-navy' : 'bg-line-soft')}>
-        <span className={cn('absolute left-[3px] top-[3px] size-[22px] rounded-full bg-white shadow transition-transform', activo && 'translate-x-5')} />
+      className="grid min-h-11 min-w-11 flex-none place-items-center" onClick={() => alCambiar(!activo)}>
+      <span className={cn('relative block h-6 w-11 rounded-xl transition-colors', activo ? 'bg-navy' : 'bg-line-soft')}>
+        <span className={cn('absolute left-[3px] top-[3px] size-[18px] rounded-full bg-white shadow transition-transform', activo && 'translate-x-5')} />
       </span>
     </button>
   </div>
 }
 
-/** Cifra con − y +, para los umbrales en días. El campo numérico sigue siendo editable y mide 48 px como los botones (objetivo táctil). */
+/** Cifra con − y +, para los umbrales en días. El campo numérico sigue siendo editable y mide 44 px como los botones (objetivo táctil). */
 function Paso({ id, etiqueta, valor, min, max, alCambiar, descritoPor }: {
   id: string; etiqueta: string; valor: string; min: number; max: number; alCambiar: (valor: string) => void; descritoPor?: string
 }) {
   const actual = Number(valor)
   const mover = (delta: number) => alCambiar(String(Math.min(max, Math.max(min, (Number.isFinite(actual) ? actual : min) + delta))))
-  const boton = 'grid size-12 flex-none place-items-center rounded-md bg-bg text-navy transition hover:bg-blue-100 disabled:opacity-55'
+  const boton = 'grid size-11 flex-none place-items-center rounded-md bg-bg text-navy transition hover:bg-blue-100 disabled:opacity-55'
   return <div className="flex flex-none items-center gap-1">
-    <button type="button" className={boton} aria-label={`Disminuir: ${etiqueta}`} disabled={Number.isFinite(actual) && actual <= min} onClick={() => mover(-1)}><Icono nombre="remove" /></button>
+    <button type="button" className={boton} aria-label={`Disminuir: ${etiqueta}`} disabled={Number.isFinite(actual) && actual <= min} onClick={() => mover(-1)}><Icono nombre="remove" tamano={20} /></button>
     <input id={id} type="number" inputMode="numeric" min={min} max={max} step={1} required value={valor} aria-describedby={descritoPor}
-      className="h-12 w-12 min-w-0 rounded-md bg-transparent text-center text-tarjeta font-semibold text-ink [appearance:textfield] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-blue/25 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="h-11 w-11 min-w-0 rounded-md bg-transparent text-center text-cuerpo font-semibold text-ink [appearance:textfield] focus:outline-none focus-visible:ring-[3px] focus-visible:ring-blue/25 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       onChange={(e) => alCambiar(e.target.value)} />
-    <button type="button" className={boton} aria-label={`Aumentar: ${etiqueta}`} disabled={Number.isFinite(actual) && actual >= max} onClick={() => mover(1)}><Icono nombre="add" /></button>
+    <button type="button" className={boton} aria-label={`Aumentar: ${etiqueta}`} disabled={Number.isFinite(actual) && actual >= max} onClick={() => mover(1)}><Icono nombre="add" tamano={20} /></button>
   </div>
 }
 
@@ -182,7 +182,7 @@ function Configuracion({ base, token, cuenta, actualizar }: Pick<OperacionProps,
               {p.tipo_dato === 'booleano' && <Interruptor activo={valor === 'true'} alCambiar={(activo) => cambiar(p, String(activo))} etiquetadoPor={`${id}-t`} descritoPor={descripcion} />}
               {p.tipo_dato === 'entero' && <Paso id={id} etiqueta={etiqueta} valor={valor} min={1} max={90} alCambiar={(nuevo) => cambiar(p, nuevo)} descritoPor={descripcion} />}
               {p.tipo_dato === 'decimal' && <input id={id} type="number" inputMode="decimal" min={0} max={100000} step={0.0001} required value={valor} aria-describedby={descripcion}
-                className="min-h-12 w-28 flex-none rounded-md border border-line bg-surface px-3 text-right text-cuerpo font-semibold text-ink focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-blue/25"
+                className="min-h-11 w-28 flex-none rounded-md border border-line bg-surface px-3 text-right text-cuerpo font-semibold text-ink focus:border-blue focus:outline-none focus:ring-[3px] focus:ring-blue/25"
                 onChange={(e) => cambiar(p, e.target.value)} />}
             </div>
             {restablecer(p)}
@@ -331,7 +331,7 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
     <Estado consulta={detalle} />
     {datos && <>
       <div className="flex items-center gap-4">
-        <span className="grid size-16 flex-none place-items-center rounded-2xl bg-blue-100 text-navy" aria-hidden><Icono nombre={organizacion ? 'add_business' : 'family_home'} tamano={32} /></span>
+        <span className="grid size-14 flex-none place-items-center rounded-2xl bg-blue-100 text-navy" aria-hidden><Icono nombre={organizacion ? 'add_business' : 'family_home'} tamano={28} /></span>
         <div className="min-w-0">
           <p className="text-seccion text-ink wrap-anywhere">{datos.nombre}</p>
           <p className="text-ayuda text-muted wrap-anywhere">{tr(TIPO_TEXTO[cuenta.tipo])} · {tr(datos.categoria.nombre)}</p>
@@ -352,6 +352,12 @@ export function GestionCuenta(props: OperacionProps & { actualizar: () => void; 
         <li><FilaLista icono="format_list_numbered" titulo={tr("Catálogos")} descripcion="Listas de referencia (solo lectura)." onClick={() => setPantalla('catalogos')} /></li>
       </ul>
     </section>
+    {puedeConsultarSuscripcion(cuenta) && <section aria-labelledby="plan-cuenta" className="grid grid-cols-1 gap-3">
+      <h2 id="plan-cuenta" className="text-seccion text-ink">{tr("Plan")}</h2>
+      <ul className={cn(TARJETA, 'divide-y divide-surface-2 px-4')}>
+        <li><FilaLista icono="credit_card" titulo={tr("Plan y suscripción")} descripcion="Tu plan, el estado de la suscripción y los pagos." to={`${raiz}/suscripcion`} /></li>
+      </ul>
+    </section>}
     {cuenta.es_titular && cuenta.permisos.includes('usuarios:gestionar') && <section className={cn(TARJETA, 'grid grid-cols-1 gap-3 p-4 sm:p-5')} aria-labelledby="titularidad">
       <h2 id="titularidad" className="text-seccion text-ink">{tr("Titularidad")}</h2>
       <p className="text-ayuda text-muted wrap-anywhere">{tr("Puedes entregar la titularidad a otro gestor activo de esta cuenta.")}</p>

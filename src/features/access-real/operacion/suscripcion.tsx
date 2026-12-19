@@ -13,7 +13,7 @@ import { cn } from '@/lib/cn'
 import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { Suscripcion,UsoCuenta } from '../api/cuentas'
-import { cambiarPlan,cancelarRenovacion,iniciarCheckoutSuscripcion,rutaSuscripcion,solicitarCotizacion,type CotizacionSuscripcion,type GestionSuscripcion,type OfertaSuscripcion,type PagoSuscripcion,type PlanCatalogoSuscripcion } from '../api/suscripcion'
+import { cambiarPlan,cancelarRenovacion,iniciarCheckoutSuscripcion,reanudarRenovacion,rutaSuscripcion,solicitarCotizacion,type CotizacionSuscripcion,type GestionSuscripcion,type OfertaSuscripcion,type PagoSuscripcion,type PlanCatalogoSuscripcion } from '../api/suscripcion'
 import { ApiError,type CuentaMe } from '../client'
 import { suscripcionTexto } from '../cuentas-datos'
 import { mensajeDeError } from '../errores'
@@ -34,6 +34,7 @@ const capacidad = (limite: number | null, grupo: string) => limite === null ? `$
 const CODIGO_AVANZADA = 'gestion_comunitaria_avanzada'
 const fechaLarga = new Intl.DateTimeFormat('es-DO', { dateStyle: 'long', timeZone: 'America/Santo_Domingo' })
 const fechaDia = new Intl.DateTimeFormat('es-DO', { day: 'numeric', month: 'long', timeZone: 'America/Santo_Domingo' })
+const fechaFinPeriodo = formatoFecha({ dateStyle: 'long', timeZone: 'America/Santo_Domingo' })
 
 function CuposCotizados({ limites, titulo = 'Cupos de la cotización' }: { limites: OfertaSuscripcion['limites']; titulo?: string }) {
   return <div className="grid grid-cols-1 gap-1 rounded-xl bg-surface p-3">
@@ -47,6 +48,18 @@ function CuposCotizados({ limites, titulo = 'Cupos de la cotización' }: { limit
   </div>
 }
 
+/** Renovación cancelada con el período pagado aún vigente: el titular puede reanudarla; el resto solo se informa. */
+function AvisoCancelacion({ vigenciaHasta, titular, pendiente }: { vigenciaHasta: string | null; titular: boolean; pendiente: boolean }) {
+  if (pendiente) return <Aviso tipo="info">{tr('Stripe confirmó la reanudación de la renovación. El estado se actualizará en unos segundos.')}</Aviso>
+  const fin = vigenciaHasta ? fechaFinPeriodo.format(new Date(vigenciaHasta)) : undefined
+  const texto = titular
+    ? fin ? `Cancelaste la renovación. Tu plan sigue activo hasta el ${fin}. Puedes reanudar la renovación en cualquier momento antes de esa fecha; después podrás elegir un plan nuevo.`
+      : 'Cancelaste la renovación. Tu plan sigue activo hasta que termine el período pagado. Puedes reanudar la renovación en cualquier momento antes de esa fecha; después podrás elegir un plan nuevo.'
+    : fin ? `La persona titular canceló la renovación. El plan sigue activo hasta el ${fin}. Hasta esa fecha, la persona titular puede reanudar la renovación; después podrá elegir un plan nuevo.`
+      : 'La persona titular canceló la renovación. El plan sigue activo hasta que termine el período pagado. Hasta esa fecha, la persona titular puede reanudar la renovación; después podrá elegir un plan nuevo.'
+  return <Aviso tipo="info" icono="event">{tr(texto)}</Aviso>
+}
+
 function DatoSuscripcion({ etiqueta, valor }: { etiqueta: string; valor: string }) {
   return <div className="grid grid-cols-1 min-w-0 gap-0.5">
     <dt className="text-ayuda text-muted">{etiqueta}</dt>
@@ -58,6 +71,7 @@ type Accion =
   | { tipo: 'checkout'; oferta: OfertaSuscripcion }
   | { tipo: 'cambio'; oferta: OfertaSuscripcion }
   | { tipo: 'cancelacion' }
+  | { tipo: 'reanudacion' }
   | { tipo: 'cotizacion'; codigo: string }
 type Confirmacion = { tipo: 'cambio'; oferta: OfertaSuscripcion; retomar: boolean } | { tipo: 'cancelacion' }
 type AvisoPlan = { codigo: string; texto: string; error?: boolean }
@@ -349,6 +363,8 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   const [avisoPlan, setAvisoPlan] = useState<AvisoPlan>()
   const [revisionSolicitada, setRevisionSolicitada] = useState<number>()
   const [confirmacion, setConfirmacion] = useState<Confirmacion>()
+  // Stripe ya reanudó la renovación, pero la consulta aún muestra la cancelación hasta que llegue la conciliación.
+  const [reanudacionEnviada, setReanudacionEnviada] = useState(false)
   const enCurso = useRef(false)
   const vigente = useRef(false)
   const ruta = rutaSuscripcion(base)
@@ -395,15 +411,19 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
     !gestion?.suscripcion_stripe || gestion.estado !== 'activa' || !!gestion.checkout_en_curso || cambio?.modo === 'inmediato'
   )
   const conciliacionPendiente = esperandoPago || cambio?.modo === 'inmediato'
+  const cancelacionVigente = !!gestion?.cancelacion_programada
+    && (!gestion.vigencia_hasta || new Date(gestion.vigencia_hasta).getTime() > Date.now())
+  const reanudacionPendiente = reanudacionEnviada && cancelacionVigente
+  const sondear = conciliacionPendiente || reanudacionPendiente
   useEffect(() => {
-    if (!conciliacionPendiente || !enLinea) return
+    if (!sondear || !enLinea) return
     let consultas = 0
     const reloj = window.setInterval(() => {
       actualizar()
       if (++consultas === 6) window.clearInterval(reloj)
     }, 5_000)
     return () => window.clearInterval(reloj)
-  }, [actualizar, conciliacionPendiente, enLinea])
+  }, [actualizar, sondear, enLinea])
 
   const titular = cuenta.es_titular === true && gestion?.es_titular === true
   const pagosDisponibles = titular && gestion?.sandbox === true && gestion.pagos_disponibles
@@ -418,7 +438,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
   const ejecutar = async (accion: Accion) => {
     if (!enLinea || enCurso.current || consultandoGestion || (accion.tipo === 'cotizacion' && consultandoCotizaciones)) return
     enCurso.current = true
-    const codigo = accion.tipo === 'cotizacion' ? accion.codigo : accion.tipo !== 'cancelacion' ? accion.oferta.codigo : undefined
+    const codigo = accion.tipo === 'cotizacion' ? accion.codigo : accion.tipo === 'checkout' || accion.tipo === 'cambio' ? accion.oferta.codigo : undefined
     const identificador = accion.tipo === 'cotizacion' ? `cotizacion:${accion.codigo}`
       : accion.tipo === 'checkout' ? accion.oferta.codigo : accion.tipo
     setOcupada(identificador)
@@ -439,6 +459,11 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       } else if (accion.tipo === 'cancelacion') {
         await cancelarRenovacion(base, token)
         mensaje = 'Solicitaste la cancelación de la renovación. La cuenta conserva el acceso durante el período pagado.'
+        setReanudacionEnviada(false)
+      } else if (accion.tipo === 'reanudacion') {
+        await reanudarRenovacion(base, token)
+        mensaje = tr('Reanudaste la renovación. El plan se renovará automáticamente al final del período pagado.')
+        if (vigente.current) setReanudacionEnviada(true)
       } else {
         await solicitarCotizacion(base, token, accion.codigo)
         mensaje = 'Solicitud de cotización enviada. Puedes revisar su estado aquí.'
@@ -458,7 +483,9 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         if (issue instanceof ApiError && issue.status === 409) {
           actualizar()
         }
-        const texto = issue instanceof ApiError ? mensajeDeError(issue)
+        const texto = issue instanceof ApiError && issue.code === 'RENEWAL_RESUME_NOT_ALLOWED'
+          ? tr('Ya no se puede reanudar la renovación: la cancelación no está programada o el período pagado terminó. Actualizamos el estado.')
+          : issue instanceof ApiError ? mensajeDeError(issue)
           : accion.tipo === 'checkout' || accion.tipo === 'cambio' ? 'No se pudo abrir Stripe. Intenta de nuevo.'
             : 'No se pudo completar la solicitud. Intenta de nuevo.'
         if (ofertaActualizada) setConfirmacion(undefined)
@@ -530,6 +557,7 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
         {gestion.vigencia_hasta && <DatoSuscripcion etiqueta={tr("Vigente hasta")} valor={fecha(gestion.vigencia_hasta)} />}
         {gestion.cancelacion_programada && <DatoSuscripcion etiqueta={tr("Renovación")} valor="Cancelación programada" />}
       </dl>}
+      {gestion && cancelacionVigente && <AvisoCancelacion vigenciaHasta={gestion.vigencia_hasta} titular={titular} pendiente={reanudacionPendiente} />}
       {actual?.codigo.startsWith(`${CODIGO_AVANZADA}_`) && <CuposCotizados limites={actual.limites} titulo={tr("Cupos contratados")} />}
       {cambio && <Aviso tipo="info">
         {cambio.modo === 'proximo_corte' && cambio.efectivo_en
@@ -539,13 +567,16 @@ export function SuscripcionCuenta({ base, token, cuenta, actualizarContexto }: {
       {revisionSolicitada !== undefined && !consulta.error && !revisando && <p className="text-ayuda text-muted wrap-anywhere" role="status">
         {conciliacionPendiente ? 'Estado consultado. Todavía esperamos la confirmación de Stripe.' : 'Estado consultado.'}
       </p>}
-      {gestion && (conciliacionPendiente || (modificar && !gestion.cancelacion_programada)) && <div className="flex flex-wrap gap-2">
+      {gestion && (conciliacionPendiente || (modificar && (!gestion.cancelacion_programada || (cancelacionVigente && !reanudacionPendiente)))) && <div className="flex flex-wrap gap-2">
         {conciliacionPendiente && <Button size="sm" variant="outline" disabled={!enLinea || revisando} loading={revisando}
           onClick={() => { setRevisionSolicitada(revision + 1); actualizar() }}>
           {tr(revisando ? 'Consultando…' : 'Consultar estado del pago')}
         </Button>}
         {modificar && !gestion.cancelacion_programada && <Button size="sm" variant="outline" disabled={!enLinea || !!ocupada || consultandoGestion}
           onClick={() => { setError(''); setConfirmacion({ tipo: 'cancelacion' }) }}><Texto>{"Cancelar renovación"}</Texto></Button>}
+        {modificar && cancelacionVigente && !reanudacionPendiente && <Button size="sm" icon={<Icono nombre="repeat" tamano={20} />}
+          loading={ocupada === 'reanudacion'} disabled={!enLinea || !!ocupada || consultandoGestion}
+          onClick={() => void ejecutar({ tipo: 'reanudacion' })}>{tr('Reanudar renovación')}</Button>}
       </div>}
     </section>
 

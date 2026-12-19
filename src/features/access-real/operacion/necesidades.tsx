@@ -134,7 +134,7 @@ function BaldosaTipo({ nombre, tamano = 40 }: { nombre: string; tamano?: 32 | 40
 
 /** Estado y prioridad en una línea: punto de color + texto (el color nunca va solo). */
 function EstadoPrioridad({ necesidad, className }: { necesidad: Pick<Necesidad, 'estado' | 'prioridad'>; className?: string }) {
-  return <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-0.5 text-ayuda text-ink-2', className)}>
+  return <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-1 text-ayuda text-ink-2', className)}>
     <span className="inline-flex items-center gap-1.5"><Punto clase={puntoPrioridad(necesidad.prioridad)} />{tr("Prioridad ")}{necesidad.prioridad.toLocaleLowerCase('es')}</span>
     <span aria-hidden>·</span>
     <span className="inline-flex items-center gap-1.5"><Punto clase={ESTADOS[necesidad.estado].punto} />{ESTADOS[necesidad.estado].nombre}</span>
@@ -325,9 +325,9 @@ function DetalleNecesidad({ base, token, cuenta, usuarioId, id, reciente, cola, 
       </section>}
       {necesidad.envejeciente_estado !== 'activo' &&
         <Aviso tipo="info">{tr("Los cambios requieren un expediente activo.")}</Aviso>}
-      {puedeEditar && !gestion && <div className="flex flex-col gap-3 md:max-w-md">
-        <Button fullWidth disabled={!enLinea && !puedeSinConexion} onClick={() => fijarGestion('estado')}>{tr("Cambiar estado")}</Button>
-        <Button variant="outline" fullWidth disabled={!enLinea} onClick={() => fijarGestion('prioridad')}>{tr("Editar prioridad y responsable")}</Button>
+      {puedeEditar && !gestion && <div className="flex flex-col gap-3 md:flex-row md:flex-wrap">
+        <Button disabled={!enLinea && !puedeSinConexion} onClick={() => fijarGestion('estado')}>{tr("Cambiar estado")}</Button>
+        <Button variant="outline" disabled={!enLinea} onClick={() => fijarGestion('prioridad')}>{tr("Editar prioridad y responsable")}</Button>
       </div>}
     </>}
     {puedeEditar && gestion === 'prioridad' && <EditarNecesidad base={base} token={token} ruta={ruta} necesidad={necesidad} titulo={titulo}
@@ -339,21 +339,20 @@ function DetalleNecesidad({ base, token, cuenta, usuarioId, id, reciente, cola, 
   </>
 }
 
+/**
+ * Fila de necesidad (R4): baldosa del tipo, título, meta, estado como punto + texto y chevrón; toda la fila abre el detalle.
+ * En el tablero la misma fila va dentro de una tarjeta con borde (sin botón «Ver necesidad» aparte).
+ */
 function TarjetaNecesidad({ necesidad, abrir, tablero = false }: { necesidad: Necesidad; abrir: (id: string) => void; tablero?: boolean }) {
-  if (tablero) return <article className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-surface-2 bg-surface p-3">
-    <div className="flex min-w-0 items-start gap-3"><BaldosaTipo nombre={necesidad.tipo_necesidad_nombre} /><div className="min-w-0 flex-1"><p className="text-ayuda text-muted">{tr(necesidad.tipo_necesidad_nombre)}</p><h3 className="text-tarjeta text-ink wrap-anywhere">{necesidad.necesidad_nombre}</h3></div></div>
-    <p className="text-ayuda text-ink-2 wrap-anywhere">{necesidad.envejeciente_nombre}</p>
-    <EstadoNecesidad valor={necesidad.estado} />
-    <Button variant="outline" fullWidth aria-label={tr(`Ver necesidad: ${necesidad.necesidad_nombre}, ${necesidad.envejeciente_nombre}`)} onClick={() => abrir(necesidad.envejeciente_necesidad_id)}>{tr('Ver necesidad')}</Button>
-  </article>
   return (
     <button type="button" aria-label={`Ver necesidad: ${necesidad.necesidad_nombre}, ${necesidad.envejeciente_nombre}`}
       onClick={() => abrir(necesidad.envejeciente_necesidad_id)}
-      className="flex h-full min-h-[76px] w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-blue-100/40 md:rounded-2xl">
+      className={cn('flex w-full min-w-0 items-center gap-4 px-4 py-4 text-left hover:bg-blue-100/40',
+        tablero ? 'rounded-xl border border-surface-2 bg-surface' : 'h-full min-h-[88px] md:rounded-2xl')}>
       <BaldosaTipo nombre={necesidad.tipo_necesidad_nombre} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-tarjeta text-ink wrap-anywhere">{necesidad.tipo_necesidad_nombre} · {necesidad.necesidad_nombre}</span>
-        <span className="text-ayuda text-muted wrap-anywhere">{necesidad.envejeciente_nombre} · {necesidad.responsable ?? 'Sin responsable'}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-tarjeta text-ink wrap-anywhere">{tablero ? necesidad.necesidad_nombre : `${necesidad.tipo_necesidad_nombre} · ${necesidad.necesidad_nombre}`}</span>
+        <span className="text-ayuda text-muted wrap-anywhere">{tablero ? `${tr(necesidad.tipo_necesidad_nombre)} · ` : ''}{necesidad.envejeciente_nombre}{tablero ? '' : ` · ${necesidad.responsable ?? 'Sin responsable'}`}</span>
         <EstadoPrioridad necesidad={necesidad} />
       </span>
       <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
@@ -460,7 +459,7 @@ function ListaNecesidades({ base, token, adultoId, abrir, revision }: Pick<Opera
         <h2 className="text-seccion text-ink wrap-anywhere">{ORDENES.find((item) => item.value === orden)?.titulo}</h2>
         <span className="flex-none text-seccion text-muted" aria-label={`${consulta.datos?.meta.total ?? necesidades.length} en total`}>{consulta.datos?.meta.total ?? necesidades.length}</span>
       </div>
-      <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:gap-3 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:grid-cols-2 lg:grid-cols-3" aria-label={tr("Necesidades")}>
+      <ul className="grid grid-cols-1 overflow-hidden rounded-2xl border border-surface-2 bg-surface md:gap-4 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:grid-cols-2 lg:grid-cols-3" aria-label={tr("Necesidades")}>
         {necesidades.map((necesidad) => <li key={necesidad.envejeciente_necesidad_id}
           className="min-w-0 border-b border-surface-2 last:border-b-0 md:rounded-2xl md:border md:bg-surface md:last:border-b">
           <TarjetaNecesidad necesidad={necesidad} abrir={() => abrir(necesidad)} />

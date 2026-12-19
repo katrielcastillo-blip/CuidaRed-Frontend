@@ -81,7 +81,7 @@ async function preparar(page: Page, opciones: {
   const catalogo = crearCatalogo(cuenta.tipo)
   const solicitudes = {
     gestion: 0, historial: 0, checkout: [] as Array<{ cuerpo: unknown; autorizacion?: string }>,
-    cambios: [] as unknown[], cotizaciones: [] as unknown[], cancelaciones: 0,
+    cambios: [] as unknown[], cotizaciones: [] as unknown[], cancelaciones: 0, reanudaciones: 0,
   }
   const sesion = await simular(page, {
     cuentas: [cuenta],
@@ -111,6 +111,11 @@ async function preparar(page: Page, opciones: {
   await page.route(`${cuentaApi}/suscripcion/cancelacion`, (ruta) => {
     solicitudes.cancelaciones++
     gestion.cancelacion_programada = true
+    return ruta.fulfill({ status: 204 })
+  })
+  await page.route(`${cuentaApi}/suscripcion/reanudacion`, (ruta) => {
+    solicitudes.reanudaciones++
+    gestion.cancelacion_programada = false
     return ruta.fulfill({ status: 204 })
   })
   await page.route(`${cuentaApi}/suscripcion/cotizaciones`, (ruta) => {
@@ -476,7 +481,110 @@ test('confirma la cancelación al fin del período y conserva el acceso operativ
   await dialogo.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByText('Cancelación programada', { exact: true })).toBeVisible()
   await expect(page.getByText('Operativo', { exact: true })).toBeVisible()
+  await expect(page.getByText(/^Cancelaste la renovación\. Tu plan sigue activo hasta que termine el período pagado\./)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reanudar renovación' })).toBeVisible()
   expect(sim.solicitudes.cancelaciones).toBe(1)
+  expect(sim.solicitudes.reanudaciones).toBe(0)
+})
+
+/** Suscripción activa con la renovación cancelada y el período pagado vigente hasta el 18/01/2030. */
+function conCancelacionProgramada(gestion: GestionSuscripcion, titular = true) {
+  Object.assign(gestion, {
+    estado: 'activa', acceso_operativo: true, suscripcion_stripe: true, puede_modificar: titular,
+    cancelacion_programada: true, vigencia_hasta: '2030-01-18T16:00:00Z',
+  })
+  gestion.ofertas[0]!.actual = true
+  gestion.ofertas.push({ ...gestion.ofertas[0]!, codigo: 'operacion_base_anual', periodicidad: 'anual', importe_centavos: 99000, actual: false })
+}
+const avisoTitular = 'Cancelaste la renovación. Tu plan sigue activo hasta el 18 de enero de 2030. Puedes reanudar la renovación en cualquier momento antes de esa fecha; después podrás elegir un plan nuevo.'
+
+test('el titular ve hasta cuándo sigue su plan y reanuda la renovación una sola vez', async ({ page }) => {
+  const sim = await preparar(page)
+  conCancelacionProgramada(sim.gestion)
+  let responder: () => void = () => {}
+  const respuesta = new Promise<void>((resolver) => { responder = resolver })
+  const peticiones: Array<{ metodo: string; autorizacion?: string; cuerpo: string | null }> = []
+  await page.route(`${cuentaApi}/suscripcion/reanudacion`, async (ruta) => {
+    sim.solicitudes.reanudaciones++
+    peticiones.push({ metodo: ruta.request().method(), autorizacion: ruta.request().headers().authorization, cuerpo: ruta.request().postData() })
+    await respuesta
+    sim.gestion.cancelacion_programada = false
+    return ruta.fulfill({ status: 204 })
+  })
+  await iniciarSesion(page, sim.correo)
+  await page.getByRole('link', { name: 'Ver planes' }).click()
+  const estado = page.getByRole('region', { name: 'Estado de la suscripción' })
+  await expect(estado.getByText(avisoTitular, { exact: true })).toBeVisible()
+  await expect(estado.getByText('Cancelación programada', { exact: true })).toBeVisible()
+  await expect(estado.getByRole('button', { name: 'Cancelar renovación' })).toHaveCount(0)
+  const planBase = page.getByRole('article', { name: 'Operación Base' })
+  await planBase.getByRole('radio', { name: 'Anual' }).click()
+  await expect(page.getByRole('button', { name: /Cambiar a|Elegir/ })).toHaveCount(0)
+
+  const reanudar = estado.getByRole('button', { name: 'Reanudar renovación' })
+  await reanudar.dblclick()
+  await expect(reanudar).toBeDisabled()
+  responder()
+  await expect(page.getByText('Reanudaste la renovación. El plan se renovará automáticamente al final del período pagado.')).toBeVisible()
+  await expect(estado.getByText(/Cancelaste la renovación/)).toHaveCount(0)
+  await expect(estado.getByText('Cancelación programada', { exact: true })).toHaveCount(0)
+  await expect(reanudar).toHaveCount(0)
+  await expect(estado.getByRole('button', { name: 'Cancelar renovación' })).toBeVisible()
+  await expect(planBase.getByRole('button', { name: 'Cambiar a Operación Base (anual)' })).toBeVisible()
+  expect(sim.solicitudes.reanudaciones).toBe(1)
+  expect(peticiones).toEqual([{ metodo: 'POST', autorizacion: `Bearer ${sim.token}`, cuerpo: null }])
+})
+
+test('quien no es titular solo recibe la explicación de la cancelación programada', async ({ page }) => {
+  const sim = await preparar(page, { titular: false })
+  conCancelacionProgramada(sim.gestion, false)
+  await iniciarSesion(page, sim.correo)
+  await page.getByRole('link', { name: 'Ver planes' }).click()
+  const estado = page.getByRole('region', { name: 'Estado de la suscripción' })
+  await expect(estado.getByText('La persona titular canceló la renovación. El plan sigue activo hasta el 18 de enero de 2030. Hasta esa fecha, la persona titular puede reanudar la renovación; después podrá elegir un plan nuevo.', { exact: true })).toBeVisible()
+  await expect(estado.getByText(/Cancelaste la renovación/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Reanudar renovación' })).toHaveCount(0)
+  expect(sim.solicitudes.reanudaciones).toBe(0)
+})
+
+test('si el período terminó, explica el rechazo y actualiza el estado sin ofrecer reanudar', async ({ page }) => {
+  const sim = await preparar(page)
+  conCancelacionProgramada(sim.gestion)
+  await page.route(`${cuentaApi}/suscripcion/reanudacion`, (ruta) => {
+    sim.solicitudes.reanudaciones++
+    sim.gestion.vigencia_hasta = '2026-01-18T16:00:00Z'
+    return ruta.fulfill({ status: 409, json: { error: { code: 'RENEWAL_RESUME_NOT_ALLOWED', message: 'No permitido.' } } })
+  })
+  await iniciarSesion(page, sim.correo)
+  await page.getByRole('link', { name: 'Ver planes' }).click()
+  const estado = page.getByRole('region', { name: 'Estado de la suscripción' })
+  const consultas = sim.solicitudes.gestion
+  await estado.getByRole('button', { name: 'Reanudar renovación' }).click()
+  await expect(estado.getByRole('alert')).toContainText('Ya no se puede reanudar la renovación: la cancelación no está programada o el período pagado terminó.')
+  await expect(estado.getByText(/Cancelaste la renovación/)).toHaveCount(0)
+  await expect(estado.getByRole('button', { name: 'Reanudar renovación' })).toHaveCount(0)
+  expect(sim.solicitudes.gestion).toBeGreaterThan(consultas)
+  expect(sim.solicitudes.reanudaciones).toBe(1)
+})
+
+test('mientras CuidaRed concilia la reanudación lo indica y no repite la solicitud', async ({ page }) => {
+  const sim = await preparar(page)
+  conCancelacionProgramada(sim.gestion)
+  await page.route(`${cuentaApi}/suscripcion/reanudacion`, (ruta) => {
+    sim.solicitudes.reanudaciones++
+    return ruta.fulfill({ status: 204 })
+  })
+  await iniciarSesion(page, sim.correo)
+  await page.getByRole('link', { name: 'Ver planes' }).click()
+  const estado = page.getByRole('region', { name: 'Estado de la suscripción' })
+  await estado.getByRole('button', { name: 'Reanudar renovación' }).click()
+  await expect(estado.getByText('Stripe confirmó la reanudación de la renovación. El estado se actualizará en unos segundos.')).toBeVisible()
+  await expect(estado.getByRole('button', { name: 'Reanudar renovación' })).toHaveCount(0)
+  sim.gestion.cancelacion_programada = false
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(estado.getByText(/Stripe confirmó la reanudación/)).toHaveCount(0)
+  await expect(estado.getByRole('button', { name: 'Cancelar renovación' })).toBeVisible()
+  expect(sim.solicitudes.reanudaciones).toBe(1)
 })
 
 test('explica el cargo proporcional de un plan más caro y abre la factura de prueba de Stripe', async ({ page }) => {

@@ -1,8 +1,8 @@
-/* Candidatos para asignar visitas. © 2026 Equipo CuidaRed – INTEC. */
+/* Candidatos para asignar visitas: voluntarios, coordinadores (visitas.md) y cuidadores con perfil de cuidador vigente. © 2026 Equipo CuidaRed – INTEC. */
 import type { Candidato } from './visitas'
 
 export function responsablesVisita(candidatos: Candidato[] = []) {
-  const disponibles = candidatos.filter(({ rol, cuidador_id }) => rol === 'voluntario' || (rol === 'cuidador' && !!cuidador_id))
+  const disponibles = candidatos.filter(({ rol, cuidador_id }) => rol === 'voluntario' || rol === 'coordinador' || (rol === 'cuidador' && !!cuidador_id))
   return { disponibles, faltanPerfiles: candidatos.some(({ rol, cuidador_id }) => rol === 'cuidador' && !cuidador_id) }
 }
 

@@ -8,7 +8,7 @@ import { tr } from '@/i18n/traducir'
  */
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Aviso as AvisoKit, ButtonLink, Checkbox, RequisitosContrasena, type RequisitoContrasenaDatos, type TipoAviso } from '@/components/ui'
+import { Aviso as AvisoKit, ButtonLink, Checkbox, Icono, RequisitosContrasena, type RequisitoContrasenaDatos, type TipoAviso } from '@/components/ui'
 import { REGLAS_PASSWORD } from '@/domain/seguridad'
 
 /* ───────────── Avisos ───────────── */
@@ -33,6 +33,21 @@ export function Acciones({ children }: { children: ReactNode }) {
 /** Párrafo introductorio centrado. */
 export function Lead({ children }: { children: ReactNode }) {
   return <p className="text-pretty text-center leading-normal text-ink-2">{tr(children)}</p>
+}
+
+/** Regreso de las pantallas públicas sin barra del portal (R1): solo la flecha, de 48 px, con su texto accesible. */
+export function BotonVolver({ to, etiqueta, state, className }: { to: string; etiqueta: string; state?: unknown; className?: string }) {
+  return (
+    <Link
+      to={to}
+      state={state}
+      aria-label={tr(etiqueta)}
+      title={tr(etiqueta)}
+      className={'grid size-12 flex-none place-items-center rounded-sm text-navy hover:bg-blue-100 focus-visible:outline-blue' + (className ? ' ' + className : '')}
+    >
+      <Icono nombre="arrow_back" />
+    </Link>
+  )
 }
 
 /** Enlace de texto subrayado con área táctil de 48 px. */

@@ -1,5 +1,16 @@
 # Cambios actuales
 
+## 18/12/2026 — Observaciones de la revisión del frontend
+
+- Se aplicaron las observaciones del documento «Revisiones frontend – corregido»: 27 hechas, 7 ya resueltas en la versión actual, 1 en parte y 1 pendiente de decisión (fotos de perfil). Detalle en el PDF «Respuesta a las revisiones del frontend».
+- Criterios comunes: flecha de volver solo con ícono, un único título por pantalla (`TituloPantalla`), botones de 48 px con texto de 16 px, listas con una estructura base (fila completa con flecha y estado con punto) y filtros como pastillas.
+- Páginas públicas: el logo lleva a la portada, cada página abre desde arriba (`RestauracionScroll`) y los enlaces van subrayados.
+- Marco: logo del menú en negativo, barra con «persona · rol», accesos rápidos compactos en escritorio y «Plan y pago» también con la cuenta vencida.
+- Módulos: expediente del adulto más espaciado, detalle de visita en dos columnas, «Hoy» junto a la fecha en la agenda, Miembros con menos espacio vacío y Configuración con acceso a «Plan y suscripción».
+- Suscripción: aviso de cancelación programada y botón «Reanudar renovación» (nueva ruta del backend).
+- Correcciones: al autorizar solicitudes y programar visitas ya aparecen voluntarios y coordinadores; la agenda revisa hasta 100 candidatos; el logo del PDF usa la variante para fondo claro.
+- Pruebas: entorno de componentes con almacenamiento en memoria cuando Node no trae `localStorage`. Pasaron la comprobación de tipos, el lint, 286 pruebas de componentes, la compilación y la suite de acceso completa (739 pasan, 0 fallan).
+
 ## 16/12/2026 — Integración de la rama de desarrollo en el PR #12
 
 - Se resuelven los conflictos con `Katriel-Cuidared-Desarrollo` (base `d4fb74f`) conservando el rediseño y las correcciones de sesión, datos consultados, agenda y captura sin conexión.

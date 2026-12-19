@@ -51,7 +51,7 @@ export function PanelCuentas({ cuentas, activa, onCambiar, pagina, totalPaginas,
           <h2 id="titulo-cuentas" className="text-seccion text-ink"><Texto>{"No tienes cuentas activas"}</Texto></h2>
           <p className="text-ayuda text-ink-2"><Texto>{"Tu perfil sigue disponible. Si tu acceso fue desactivado, pide a la persona administradora que lo revise."}</Texto></p>
         </div>
-        <ButtonLink to="/crear-cuenta" state={{ retornoCuenta: pathname === '/cuenta' ? '/cuenta' : '/inicio' }} size="sm" fullWidth icon={<Icono nombre="add_business" tamano={20} />}><Texto>{"Crear una cuenta"}</Texto></ButtonLink>
+        <ButtonLink to="/crear-cuenta" state={{ retornoCuenta: pathname === '/cuenta' ? '/cuenta' : '/inicio' }} size="sm" fullWidth className="md:w-auto" icon={<Icono nombre="add_business" tamano={20} />}><Texto>{"Crear una cuenta"}</Texto></ButtonLink>
       </section>
     )
   }

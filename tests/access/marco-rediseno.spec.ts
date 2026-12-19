@@ -485,3 +485,36 @@ test.describe('sin desborde horizontal', () => {
     expect(fallos, `Desborde con texto Muy grande en: ${fallos.join(', ')}`).toEqual([])
   })
 })
+
+test.describe('cabecera y acceso permanente al plan', () => {
+  test('pantallas principales: la barra muestra la cuenta y, debajo, la persona con su rol (móvil y escritorio)', async ({ page }) => {
+    await abrir(page, 'cuenta', { rol: 'administrador' })
+    await expect(page.getByRole('banner').getByRole('heading', { level: 1, name: 'Cuenta de prueba' })).toBeVisible()
+    await expect(page.getByRole('banner').getByText('Laura Díaz · Administrador')).toBeVisible()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(page.getByRole('banner').getByText('Laura Díaz · Administrador')).toBeVisible()
+    // El pie del menú lateral usa la misma jerarquía: cuenta y, debajo, persona · rol (ya no «Organización»).
+    const menu = page.getByRole('navigation', { name: 'Módulos de la cuenta' })
+    await expect(menu.getByText('Laura Díaz · Administrador')).toBeVisible()
+    await expect(menu.getByText('Administrador · Organización')).toHaveCount(0)
+  })
+
+  test('las pantallas secundarias no repiten el título: la barra lo muestra y no lleva subtítulo', async ({ page }) => {
+    await abrir(page, 'notificaciones', { rol: 'administrador' })
+    await expect(page.getByRole('banner').getByRole('heading', { level: 1, name: 'Notificaciones' })).toBeVisible()
+    await expect(page.getByRole('banner').getByText('Laura Díaz · Administrador')).toHaveCount(0)
+  })
+
+  test('cuenta sin acceso operativo: «Plan y pago» sigue en la hoja «Más» y en el menú lateral', async ({ page }) => {
+    const cuenta = cuentaCompleta({ rol: 'administrador', nombre: 'Cuenta de prueba', es_titular: true, acceso_operativo: false, estado_suscripcion: 'vencida' })
+    const { sim } = await montar(page, { cuenta })
+    await page.setViewportSize(MOVIL)
+    await iniciarSesion(page, sim.correo)
+    await page.goto(`${ruta}/cuenta`)
+    await barraInferior(page).getByRole('button', { name: 'Más' }).click()
+    await expect(page.getByRole('dialog', { name: 'Más opciones' }).getByRole('link', { name: 'Plan y pago' })).toBeVisible()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.keyboard.press('Escape')
+    await expect(barraInferior(page).getByRole('link', { name: 'Plan y pago' })).toBeVisible()
+  })
+})

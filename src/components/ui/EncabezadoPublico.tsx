@@ -6,13 +6,10 @@ import { tr } from '@/i18n/traducir'
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 import { cn } from '@/lib/cn'
-import { Icono } from './Icono'
+import { BotonVolver } from './BotonVolver'
 
 export type TonoEncabezado = 'azul' | 'verde'
-
-const BOTON_VOLVER = 'grid size-12 flex-none place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-white'
 
 export function EncabezadoPublico({
   titulo,
@@ -35,7 +32,6 @@ export function EncabezadoPublico({
   children?: ReactNode
   className?: string
 }) {
-  const flecha = <Icono nombre="arrow_back" tamano={24} />
   return (
     <header
       className={cn(
@@ -45,15 +41,7 @@ export function EncabezadoPublico({
       )}
     >
       <div className="flex min-h-12 w-full items-start justify-between">
-        {volver ? (
-          <Link to={volver} className={BOTON_VOLVER} aria-label={tr(etiquetaVolver)}>
-            {tr(flecha)}
-          </Link>
-        ) : onVolver ? (
-          <button type="button" onClick={onVolver} className={BOTON_VOLVER} aria-label={tr(etiquetaVolver)}>
-            {tr(flecha)}
-          </button>
-        ) : null}
+        {volver ? <BotonVolver to={volver} etiqueta={etiquetaVolver} /> : onVolver ? <BotonVolver onClick={onVolver} etiqueta={etiquetaVolver} /> : null}
       </div>
       <h1 className="w-full px-2 text-center text-pantalla wrap-anywhere">{tr(titulo)}</h1>
       {tr(children)}

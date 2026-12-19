@@ -5,7 +5,7 @@ import { tr } from '@/i18n/traducir'
  */
 import type { MouseEvent, ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Icono } from '@/components/ui'
+import { BotonVolver, Icono } from '@/components/ui'
 import { iniciales } from './modulos'
 
 const BOTON_BASE = 'relative grid size-11 flex-none place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
@@ -50,11 +50,15 @@ export function AccionesCabecera({ raiz, enLinea, mostrarAvisos, pendientes, nom
   </div>
 }
 
-/** Vuelve a Inicio o, en las pantallas que se abren desde cualquier parte, a la pantalla anterior. */
-export function EnlaceVolver({ destino, historial, accion }: { destino: string; historial?: boolean; accion?: () => void }) {
+/**
+ * Control de regreso de la barra secundaria (regla R1): solo la flecha, de 48 px, con nombre accesible («Volver» o, si la
+ * pantalla lo indica, «Volver a Visitas»). Vuelve a Inicio o, en las pantallas que se abren desde cualquier parte, a la
+ * pantalla anterior.
+ */
+export function EnlaceVolver({ destino, historial, accion, etiqueta = 'Volver' }: { destino: string; historial?: boolean; accion?: () => void; etiqueta?: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
-  const volver = (event: MouseEvent<HTMLAnchorElement>) => {
+  const volver = (event: MouseEvent<HTMLElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     if (accion) {
       event.preventDefault()
@@ -65,40 +69,49 @@ export function EnlaceVolver({ destino, historial, accion }: { destino: string; 
     event.preventDefault()
     navigate(-1)
   }
-  return <Link to={destino} onClick={volver} aria-label={tr("Volver")}
-    className="grid size-12 flex-none place-items-center rounded-full text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-    <Icono nombre="arrow_back" />
-  </Link>
+  return <BotonVolver to={destino} onClick={volver} etiqueta={etiqueta} />
 }
 
 const TITULO = 'min-w-0 flex-1 truncate text-tarjeta text-white'
 
-/** Móvil, pantallas principales: nombre de la cuenta y acciones. */
-export function BarraSuperior({ titulo, ...datos }: DatosCabecera & { titulo: string }) {
+/**
+ * Título de la barra de una pantalla principal: nombre de la cuenta y, debajo, la persona con su rol
+ * («Edgardo Santos · Administrador»). En las secundarias es solo el título de la pantalla.
+ */
+function TituloBarra({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
+  if (!subtitulo) return <h1 className={TITULO}>{tr(titulo)}</h1>
+  return <div className="grid min-w-0 flex-1 leading-tight">
+    <h1 className="truncate text-tarjeta text-white">{tr(titulo)}</h1>
+    <p className="truncate text-ayuda text-blue-100">{tr(subtitulo)}</p>
+  </div>
+}
+
+/** Móvil, pantallas principales: nombre de la cuenta, persona y rol, y acciones. */
+export function BarraSuperior({ titulo, subtitulo, ...datos }: DatosCabecera & { titulo: string; subtitulo?: string }) {
   return <header className="bg-navy pt-[var(--safe-top)] shadow-1 md:hidden">
     <div className="flex min-h-16 items-center gap-2 ps-4 pe-2">
-      <h1 className={TITULO}>{tr(titulo)}</h1>
+      <TituloBarra titulo={titulo} subtitulo={subtitulo} />
       <AccionesCabecera {...datos} />
     </div>
   </header>
 }
 
 /** Móvil, pantallas secundarias: volver y título, sin barra inferior. */
-export function BarraSecundaria({ titulo, destino, historial, accion }: { titulo: string; destino: string; historial?: boolean; accion?: () => void }) {
+export function BarraSecundaria({ titulo, destino, historial, accion, etiquetaVolver }: { titulo: string; destino: string; historial?: boolean; accion?: () => void; etiquetaVolver?: string }) {
   return <header className="bg-grad-encabezado pt-[var(--safe-top)] shadow-1 md:hidden">
     <div className="flex min-h-16 items-center gap-1 ps-2 pe-4">
-      <EnlaceVolver destino={destino} historial={historial} accion={accion} />
+      <EnlaceVolver destino={destino} historial={historial} accion={accion} etiqueta={etiquetaVolver} />
       <h1 className={TITULO}>{tr(titulo)}</h1>
     </div>
   </header>
 }
 
 /** Tablet y escritorio: una sola cabecera de contenido con las acciones de la barra superior. */
-export function CabeceraEscritorio({ titulo, volver, ...datos }: DatosCabecera & { titulo: string; volver?: ReactNode }) {
+export function CabeceraEscritorio({ titulo, subtitulo, volver, ...datos }: DatosCabecera & { titulo: string; subtitulo?: string; volver?: ReactNode }) {
   return <header className="hidden bg-navy shadow-1 md:block">
     <div className="mx-auto flex min-h-[var(--appbar-h)] max-w-[calc(var(--content-max)+var(--gutter)*2)] items-center gap-3 px-[var(--gutter)]">
       {tr(volver)}
-      <h1 className={TITULO}>{tr(titulo)}</h1>
+      <TituloBarra titulo={titulo} subtitulo={subtitulo} />
       <AccionesCabecera {...datos} />
     </div>
   </header>

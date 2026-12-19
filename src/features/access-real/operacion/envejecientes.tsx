@@ -240,9 +240,9 @@ function Contactos({ base, ruta, token, perfil, refrescar, volver }: Pick<Operac
           await (editado ? guardar : altaSinDuplicar(guardar, 'el nuevo contacto', 'los contactos de emergencia'))
           guardado()
         }} />
-      {editado && !editado.es_principal && <div className="grid grid-cols-1 gap-3">
-        <Button variant="outline" fullWidth onClick={() => setAccion({ tipo: 'principal', contacto: editado })}><Texto>{"Hacer principal"}</Texto></Button>
-        {contactos.length > 1 && <Button variant="danger-soft" fullWidth onClick={() => setAccion({ tipo: 'eliminar', contacto: editado })}><Texto>{"Eliminar contacto"}</Texto></Button>}
+      {editado && !editado.es_principal && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <Button variant="outline" onClick={() => setAccion({ tipo: 'principal', contacto: editado })}><Texto>{"Hacer principal"}</Texto></Button>
+        {contactos.length > 1 && <Button variant="danger-soft" onClick={() => setAccion({ tipo: 'eliminar', contacto: editado })}><Texto>{"Eliminar contacto"}</Texto></Button>}
       </div>}
     </div>
   }
@@ -275,7 +275,7 @@ function Contactos({ base, ruta, token, perfil, refrescar, volver }: Pick<Operac
         </a>
       </div>)}
     </Panel>}
-    {contactos.length < 5 && <Button fullWidth onClick={() => setAccion({ tipo: 'nuevo' })}><Texto>{"Añadir contacto"}</Texto></Button>}
+    {contactos.length < 5 && <Button className="md:justify-self-start" onClick={() => setAccion({ tipo: 'nuevo' })}><Texto>{"Añadir contacto"}</Texto></Button>}
   </section>
 }
 
@@ -313,7 +313,7 @@ function Indicador({ icono, color, valor, etiqueta, onClick, to, nombre: nombreA
   const contenido = <>
     <Icono nombre={icono} tamano={24} className={color} />
     <span className="break-words text-ayuda font-bold text-ink sm:text-cuerpo">{tr(valor)}</span>
-    <span className="break-words text-[12px] leading-4 text-muted sm:text-ayuda">{tr(etiqueta)}</span>
+    <span className="break-words text-ayuda text-muted">{tr(etiqueta)}</span>
   </>
   const clases = 'flex min-w-0 flex-1 flex-col items-start gap-0.5 px-2 py-3 text-left sm:px-3'
   if (to) return <Link to={to} aria-label={tr(nombreAccesible)} className={cn(clases, 'hover:bg-blue-100/40')}>{tr(contenido)}</Link>
@@ -438,22 +438,24 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
     ] },
   ].map((g) => ({ ...g, items: g.items.filter((i): i is Exclude<typeof i, false> => !!i) })).filter((g) => g.items.length > 0)
 
+  const hayAcciones = puedeProgramar || grupos.length > 0
   return <section className="grid grid-cols-1 gap-5">
     <Estado consulta={consulta} />
-    {perfil && seccion && <>
-      <section className="flex items-start gap-4" aria-label={tr("Resumen del adulto mayor")}>
+    {perfil && seccion && <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-x-4 md:gap-y-8">
+      {/* O23: la cabecera del perfil queda separada del resto con su propio recuadro y más aire alrededor. */}
+      <section className={cn('flex items-start gap-4 rounded-2xl border border-surface-2 bg-surface p-4 sm:items-center sm:gap-5 sm:p-5', !hayAcciones && 'md:col-span-2')} aria-label={tr("Resumen del adulto mayor")}>
         <span aria-hidden className="flex-none"><Avatar nombre={nombreAdulto} size={80} /></span>
-        <div className="grid min-w-0 flex-1 grid-cols-1 gap-1">
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-2">
           <h2 className="wrap-anywhere text-seccion text-ink">{tr(nombreAdulto)}</h2>
           <p className="text-ayuda text-muted wrap-anywhere">{[perfil.fecha_nacimiento ? `${edad(perfil.fecha_nacimiento)} años` : '', [perfil.zona, perfil.municipio_nombre].filter(Boolean).join(', ')].filter(Boolean).join(' · ')}</p>
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ayuda text-ink">
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ayuda text-ink">
             {riesgo.datos?.nivel_vigente ? <IndicadorNivel nivel={riesgo.datos.nivel_vigente} /> : riesgo.datos && <span><Texto>{"Sin evaluación vigente"}</Texto></span>}
             <IndicadorEstado estado={perfil.estado} />
           </p>
         </div>
       </section>
 
-      {(visitasDisponibles || verNecesidades || verAlertas) && <div className="flex divide-x divide-surface-2 overflow-hidden rounded-2xl border border-surface-2 bg-surface" aria-label={tr("Indicadores del expediente")} role="group">
+      {(visitasDisponibles || verNecesidades || verAlertas) && <div className="flex divide-x md:col-span-2 divide-surface-2 overflow-hidden rounded-2xl border border-surface-2 bg-surface" aria-label={tr("Indicadores del expediente")} role="group">
         {visitasDisponibles && <Indicador icono="calendar_month" color="text-blue-principal" etiqueta={tr("Última visita")}
           valor={dias !== undefined ? (dias <= 0 ? 'Hoy' : `Hace ${plural(dias, 'día', 'días')}`) : ultima.error ? 'Sin datos' : ultima.datos ? 'Sin visitas' : 'Consultando…'} />}
         {verNecesidades && <Indicador icono="volunteer_activism" color="text-warning-700" etiqueta={tr("Necesidades")} onClick={() => setPestana('necesidades')}
@@ -462,20 +464,20 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
           valor={pendientes !== undefined ? plural(pendientes, 'pendiente', 'pendientes') : alertas.error ? 'Sin datos' : 'Consultando…'} />}
       </div>}
 
-      <div className="flex items-stretch gap-3">
-        {puedeProgramar && <ButtonLink to={`${raiz}/visitas?accion=programar`} fullWidth={false} className="min-w-0 flex-1"><Texto>{"Programar visita"}</Texto></ButtonLink>}
+      {hayAcciones && <div className="flex items-stretch gap-3 md:col-start-2 md:row-start-1 md:items-center">
+        {puedeProgramar && <ButtonLink to={`${raiz}/visitas?accion=programar`} fullWidth={false} className="min-w-0 flex-1 md:flex-none md:px-6"><Texto>{"Programar visita"}</Texto></ButtonLink>}
         {grupos.length > 0 && <Button variant="outline" aria-label={tr("Más acciones")} aria-haspopup="dialog" fullWidth={false}
-          icon={<Icono nombre="more_vert" tamano={24} />} className={cn('flex-none px-0! size-14', !puedeProgramar && 'ms-auto')} onClick={() => setHoja(true)}>
+          icon={<Icono nombre="more_vert" tamano={24} />} className={cn('flex-none px-0! size-14 md:size-12', !puedeProgramar && 'ms-auto md:ms-0')} onClick={() => setHoja(true)}>
           <span className="sr-only"><Texto>{"Más acciones"}</Texto></span>
         </Button>}
-      </div>
+      </div>}
 
-      <PestanasPerfil etiqueta={tr("Secciones del expediente")} valor={actual} alCambiar={setPestana} opciones={pestanas} />
+      <div className="min-w-0 md:col-span-2"><PestanasPerfil etiqueta={tr("Secciones del expediente")} valor={actual} alCambiar={setPestana} opciones={pestanas} /></div>
 
-      <div ref={contenido} tabIndex={-1} className="min-w-0 outline-none" role="tabpanel" id={`panel-${actual}`} aria-labelledby={`pestana-${actual}`}>
-        {actual === 'resumen' && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:items-start">
-          <div className="grid grid-cols-1 gap-5">
-            {perfil.contacto_principal && <section className="grid grid-cols-1 gap-3" aria-label={tr("Contacto de emergencia")}>
+      <div ref={contenido} tabIndex={-1} className="min-w-0 outline-none md:col-span-2" role="tabpanel" id={`panel-${actual}`} aria-labelledby={`pestana-${actual}`}>
+        {actual === 'resumen' && <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start lg:gap-10">
+          <div className="grid grid-cols-1 gap-8">
+            {perfil.contacto_principal && <section className="grid grid-cols-1 gap-4" aria-label={tr("Contacto de emergencia")}>
               <TituloBloque><Texto>{"Contacto de emergencia"}</Texto></TituloBloque>
               <Panel className="py-0">
                 <FilaDato icono="contact_emergency" tono="rojo" etiqueta={`${nombre(perfil.contacto_principal)} · ${tr(perfil.contacto_principal.parentesco)}`}
@@ -483,7 +485,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
                     aria-label={tr(`Llamar a ${nombre(perfil.contacto_principal)}`)} className="grid size-12 flex-none place-items-center rounded-full bg-teal text-white hover:brightness-95"><Icono nombre="call" /></a>} />
               </Panel>
             </section>}
-            <section className="grid grid-cols-1 gap-3" aria-label={tr("Cuidado")}>
+            <section className="grid grid-cols-1 gap-4" aria-label={tr("Cuidado")}>
               <TituloBloque><Texto>{"Cuidado"}</Texto></TituloBloque>
               <Panel className="py-0">
                 <FilaDato icono="volunteer_activism" tono="verde" etiqueta={tr("Cuidador asignado")} onClick={() => setPantalla('asignar')}
@@ -500,7 +502,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
               </Panel>
             </section>
           </div>
-          <section className="grid grid-cols-1 gap-3" aria-label={tr("Datos personales")}>
+          <section className="grid grid-cols-1 gap-4" aria-label={tr("Datos personales")}>
             <TituloBloque><Texto>{"Datos personales"}</Texto></TituloBloque>
             <Panel className="py-0">
               {perfil.cedula && <FilaDato icono="badge" etiqueta={tr("Cédula")} valor={cedulaVisible(perfil.cedula)} />}
@@ -537,7 +539,7 @@ function Expediente({ id, volver, revision, refrescar, ...props }: OperacionProp
         </section>)}
         {gestionarEstado && <Button variant="danger-soft" fullWidth disabled={!enLinea} onClick={() => abrir('retirar')}><Texto>{"Registrar retiro del consentimiento"}</Texto></Button>}
       </Sheet>
-    </>}
+    </div>}
   </section>
 }
 
@@ -601,7 +603,7 @@ export function Envejecientes(props: OperacionProps & { cola: ColaOperaciones })
         <h2 className="text-pantalla text-ink wrap-anywhere"><Texto>{"Adultos mayores"}</Texto></h2>
         {listado.datos && <p className="text-cuerpo text-muted">{tr(plural(listado.datos.meta.total, 'expediente', 'expedientes'))}</p>}
       </header>
-      {puedeCrear && <Button onClick={() => setVista({ tipo: 'alta' })}><Texto>{"Registrar adulto mayor"}</Texto></Button>}
+      {puedeCrear && <Button className="md:justify-self-start" onClick={() => setVista({ tipo: 'alta' })}><Texto>{"Registrar adulto mayor"}</Texto></Button>}
       <div className="grid grid-cols-1 gap-3 md:max-w-xl">
         <SearchInput value={busqueda} onChange={(event) => setBusqueda(event.currentTarget.value)} placeholder={tr("Nombre o sector")} aria-label={tr("Buscar por nombre o sector en esta página")} />
         {!!listado.datos && listado.datos.meta.totalPages > 1 && <p className="-mt-1 text-ayuda text-muted"><Texto>{"La búsqueda recorre los adultos de la página actual."}</Texto></p>}
@@ -622,8 +624,8 @@ export function Envejecientes(props: OperacionProps & { cola: ColaOperaciones })
             <span aria-hidden className="flex-none"><Avatar nombre={nombre(adulto)} size={48} /></span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-tarjeta text-ink wrap-anywhere">{nombre(adulto)}</span>
-              <span className="text-ayuda text-muted wrap-anywhere"><span className="text-ink"><IndicadorEstado estado={adulto.estado} /></span>
-                {[adulto.fecha_nacimiento ? tr(`${edad(adulto.fecha_nacimiento)} años`) : '', adulto.zona].filter(Boolean).map((parte) => ` · ${parte}`)}</span>
+              <span className="text-ayuda text-muted wrap-anywhere">{[adulto.fecha_nacimiento ? tr(`${edad(adulto.fecha_nacimiento)} años`) : '', adulto.zona].filter(Boolean).join(' · ')}</span>
+              <span className="text-ayuda text-ink"><IndicadorEstado estado={adulto.estado} /></span>
             </span>
             <Icono nombre="chevron_right" tamano={24} className="flex-none text-muted" />
           </button>

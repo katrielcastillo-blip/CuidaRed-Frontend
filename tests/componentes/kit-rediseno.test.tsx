@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   Aviso,
   Avatar,
+  BotonVolver,
   Badge,
   Button,
   Checkbox,
@@ -238,15 +239,47 @@ describe('Botón', () => {
         <Button variant="ghost">Omitir</Button>
       </>,
     )
-    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveClass('w-full', 'md:w-auto', 'min-h-14')
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveClass('w-full', 'md:w-auto', 'min-h-12', 'text-base')
     expect(screen.getByRole('button', { name: 'Cancelar' })).not.toHaveClass('w-full')
-    // Texto: enlace subrayado de al menos 48 px.
+    // Texto: enlace subrayado con el mismo alto mínimo de 48 px que el resto de botones.
     expect(screen.getByRole('button', { name: 'Omitir' })).toHaveClass('underline', 'min-h-12')
+  })
+
+  it('regla R3: ningún tamaño usa texto de 18 px ni pasa de 48 px de alto', () => {
+    render(
+      <>
+        <Button>Normal</Button>
+        <Button size="sm">Pequeño</Button>
+        <Button variant="outline">Secundario</Button>
+        <Button variant="danger">Peligro</Button>
+      </>,
+    )
+    for (const nombre of ['Normal', 'Pequeño', 'Secundario', 'Peligro']) {
+      const boton = screen.getByRole('button', { name: nombre })
+      expect(boton).toHaveClass('text-base')
+      expect(boton).not.toHaveClass('text-tarjeta')
+      expect(boton).not.toHaveClass('min-h-14')
+    }
+    // Todos los tamaños comparten el alto mínimo de 48 px (objetivo táctil del equipo); «sm» solo reduce el relleno.
+    expect(screen.getByRole('button', { name: 'Pequeño' })).toHaveClass('min-h-12')
   })
 
   it('peligro (danger y danger-soft) usa fondo rojo pálido con borde rojo', () => {
     render(<Button variant="danger">Eliminar</Button>)
     expect(screen.getByRole('button', { name: 'Eliminar' })).toHaveClass('bg-danger-100', 'border-danger')
+  })
+})
+
+describe('BotonVolver (regla R1)', () => {
+  it('es solo la flecha, de 48 px, con nombre accesible; enlace con `to` y botón con `onClick`', async () => {
+    const alVolver = vi.fn()
+    enRouter(<><BotonVolver to="/visitas" etiqueta="Volver a Visitas" /><BotonVolver onClick={alVolver} /></>)
+    const enlace = screen.getByRole('link', { name: 'Volver a Visitas' })
+    expect(enlace).toHaveAttribute('href', '/visitas')
+    expect(enlace).toHaveClass('size-12')
+    expect(enlace).toHaveTextContent('')
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(alVolver).toHaveBeenCalled()
   })
 })
 

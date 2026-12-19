@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 import { useCallback,useEffect,useRef,useState,type ReactNode } from 'react'
 import { useLocation,useNavigate,useParams } from 'react-router-dom'
 import { logout,type CuentaMe } from '../client'
-import { datosCuentaAparte,puedeConsultarSuscripcion,recibeAvisosDeAlertas,tienePanelGestion } from '../cuentas-datos'
+import { datosCuentaAparte,puedeConsultarSuscripcion,recibeAvisosDeAlertas,ROL_TEXTO } from '../cuentas-datos'
 import { EVENTO_CAMBIO_CUENTA } from '../eventos-cuenta'
 import { MiembrosEnPanel } from '../miembros'
 import { PantallaSoporte as SoporteOrganizacion } from '../soporte'
@@ -29,7 +29,7 @@ import { PantallaConexion } from './marco/conexion'
 import { BarraInferior,HojaMas,MenuLateral } from './marco/menu'
 import { esPantallaMarco,idsPestanas,mas,PANTALLAS_MARCO,repartirModulos,secciones } from './marco/modulos'
 import { PantallaNotificaciones } from './marco/notificaciones'
-import { ContextoPantallaSecundaria,type PantallaSecundaria } from './marco/pantalla-secundaria'
+import { ContextoPantallaSecundaria,ContextoTituloEnBarra,type PantallaSecundaria } from './marco/pantalla-secundaria'
 import { PantallaAccesibilidad,PantallaAprende,PantallaIdioma,PantallaInstalar,PantallaPreguntas,PantallaSoporte,PantallaTema } from './marco/pantallas-ayuda'
 import { Necesidades } from './necesidades'
 import { Reportes } from './reportes'
@@ -148,12 +148,16 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
     : datosCuenta ? 'Datos de la cuenta'
       : actual?.id === 'configuracion' && cuenta?.tipo === 'organizacion' ? 'Configurar organización'
         : actual?.titulo ?? 'Cuenta de CuidaRed'
+  // Pantalla principal: la barra muestra la cuenta y, debajo, la persona con su rol («Edgardo Santos · Administrador»).
+  const subtitulo = principal && cuenta ? [nombreUsuario.trim(), tr(ROL_TEXTO[cuenta.rol])].filter(Boolean).join(' · ') : undefined
   const cuidadosPendientes = cuidados.datos?.total ?? 0
   const datosCabecera: DatosCabecera = { raiz, enLinea, mostrarAvisos, pendientes, nombreUsuario, mostrarCuidados, cuidadosPendientes }
   // En el panel de gestión la suscripción y los datos de la cuenta ya no están en Inicio: se llega por «Más» (móvil) y el menú lateral.
   const conSuscripcion = puedeConsultarSuscripcion(cuenta) && !adicionales.some((modulo) => modulo.id === 'suscripcion')
   const conDatosCuenta = !!cuenta && datosCuentaAparte(cuenta)
-  const hayMas = adicionales.length > 0 || seccion === 'mas' || (!!cuenta && tienePanelGestion(cuenta) && (conSuscripcion || conDatosCuenta))
+  // «Plan y pago» es un acceso permanente (menú lateral y hoja «Más»), también en una cuenta sin acceso operativo o con el plan
+  // vencido, donde Inicio es el único módulo y, sin esto, la suscripción solo se alcanzaría por el aviso de Inicio.
+  const hayMas = adicionales.length > 0 || seccion === 'mas' || conSuscripcion || conDatosCuenta
   const barraInferior = cuenta && principal ? <BarraInferior raiz={raiz} pestanas={pestanas} hayMas={hayMas}
     masActivo={adicionales.some((modulo) => modulo.id === seccion)} masAbierto={masAbierto} alAbrirMas={() => setMasLocal(navegacion)} masRef={masRef} /> : null
   const complementos = cuenta && principal && <>
@@ -163,13 +167,14 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
       rol={cuenta.rol} esOrganizacion={cuenta.tipo === 'organizacion'} alCerrarSesion={() => { void logout({ access_token: token }) }} />
   </>
 
-  return <ContextoPantallaSecundaria value={fijarSubvista}><div className={cn('min-h-dvh bg-bg', cuenta && 'md:grid md:grid-cols-[80px_minmax(0,1fr)] lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]')}>
+  // En las pantallas secundarias la barra ya muestra el título: los módulos dejan su encabezado solo para lectores (TituloPantalla).
+  return <ContextoPantallaSecundaria value={fijarSubvista}><ContextoTituloEnBarra value={!principal}><div className={cn('min-h-dvh bg-bg', cuenta && 'md:grid md:grid-cols-[80px_minmax(0,1fr)] lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]')}>
     <a href="#contenido-operativo" className="sr-only z-50 rounded-md bg-surface p-3 text-navy focus:not-sr-only focus:fixed focus:left-2 focus:top-2"><Texto>{"Saltar al contenido"}</Texto></a>
-    {cuenta && <MenuLateral raiz={raiz} cuenta={cuenta} modulos={visible} conSuscripcion={puedeConsultarSuscripcion(cuenta)} conDatosCuenta={conDatosCuenta} />}
+    {cuenta && <MenuLateral raiz={raiz} cuenta={cuenta} modulos={visible} nombreUsuario={nombreUsuario} conSuscripcion={puedeConsultarSuscripcion(cuenta)} conDatosCuenta={conDatosCuenta} />}
     <div className={cn('min-w-0', principal ? 'pb-[calc(var(--bottomnav-h)+var(--safe-bottom)+88px)] md:pb-24' : 'pb-[calc(var(--safe-bottom)+96px)] md:pb-24')}>
-      {principal ? <BarraSuperior titulo={tr(titulo)} {...datosCabecera} /> : <BarraSecundaria titulo={tr(titulo)} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} />}
-      <CabeceraEscritorio titulo={tr(titulo)} {...datosCabecera}
-        volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/${pantalla === 'preguntas' ? 'aprende' : 'cuenta'}`} historial={!!pantalla && pantalla !== 'preguntas' && !subvista} accion={subvista?.accion} />} />
+      {principal ? <BarraSuperior titulo={tr(titulo)} subtitulo={subtitulo} {...datosCabecera} /> : <BarraSecundaria titulo={tr(titulo)} destino={subvista?.ruta ?? `${raiz}/cuenta`} historial={!!pantalla && !subvista} accion={subvista?.accion} etiquetaVolver={subvista?.etiquetaVolver} />}
+      <CabeceraEscritorio titulo={tr(titulo)} subtitulo={subtitulo} {...datosCabecera}
+        volver={principal ? undefined : <EnlaceVolver destino={subvista?.ruta ?? `${raiz}/${pantalla === 'preguntas' ? 'aprende' : 'cuenta'}`} historial={!!pantalla && pantalla !== 'preguntas' && !subvista} accion={subvista?.accion} etiqueta={subvista?.etiquetaVolver} />} />
       <main ref={contenido} id="contenido-operativo" tabIndex={-1} className="mx-auto grid w-full max-w-[calc(var(--content-max)+var(--gutter)*2)] gap-5 px-[var(--gutter)] py-5 focus:outline-none sm:py-6">
         {!base ? <p role="alert"><Texto>{"No se encontró la cuenta."}</Texto></p> : !cuenta && <Estado consulta={contexto} />}
         {props && <div key={props.cuenta.cuenta_id} className="grid min-w-0 grid-cols-1 gap-5">
@@ -205,5 +210,5 @@ export function Portal({ token, usuarioId, nombreUsuario = '', cola, invitacione
     </div>
     {cuenta && <AyudaFlotante key={`${usuarioId}:${cuenta.cuenta_id}:${cuenta.rol}:${cuenta.permisos.join('|')}`} raiz={raiz} asistente={{ cuenta, token }} sinBarraInferior={!principal} />}
     {tr(complementos)}
-  </div></ContextoPantallaSecundaria>
+  </div></ContextoTituloEnBarra></ContextoPantallaSecundaria>
 }

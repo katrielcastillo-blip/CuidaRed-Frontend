@@ -33,10 +33,11 @@ const VARIANTES: Record<Variant, string> = {
   light: 'bg-blue-100 text-navy border-blue',
 }
 
-// Objetivo táctil mínimo de 48 px en todos los tamaños (RF-06 · WCAG 2.5.5). El tamaño md es el del Figma:
-// 56 px de alto y texto de 18/24 (text-tarjeta).
+// Regla R3 (revisión de diseño): ningún botón pasa de 48 px de alto ni lleva texto de 18 px. Todos los tamaños usan texto de
+// 16 px (text-base) y respetan el objetivo táctil mínimo de 44 px (WCAG 2.5.5):
+//   md (por defecto) → 48 px · sm → 44 px · ghost (enlace de texto) → 44 px.
 const TAMANOS = {
-  md: 'min-h-14 px-6 py-3 rounded-md text-tarjeta',
+  md: 'min-h-12 px-5 py-2.5 rounded-md text-base leading-6',
   sm: 'min-h-12 px-4 py-2 rounded-[10px] text-base leading-6',
 }
 

@@ -19,6 +19,7 @@ import { PantallaEspera } from '@/components/ui/PantallaEspera'
 import { useEffect,useState } from 'react'
 import { BrowserRouter,Navigate,Route,Routes,useLocation,useNavigate } from 'react-router-dom'
 import { AuthScreen } from '../auth/components/AuthScreen'
+import { RestauracionScroll } from '../auth/components/RestauracionScroll'
 import { GuiasPublicas } from '../auth/pages/GuiasPublicas'
 import { Privacidad,Terminos } from '../auth/pages/Legal'
 import { listarCuentas,listarInvitaciones } from './api/cuentas'
@@ -60,6 +61,9 @@ function cadaIntervaloYAlVolver(intervalo: number, tarea: () => void) {
     document.removeEventListener('visibilitychange', quizas)
   }
 }
+
+/** El portal de operación gestiona su propio scroll; en las demás rutas cada pantalla nueva abre desde arriba. */
+const rutaDelPortal = (pathname: string) => pathname.startsWith('/operacion/')
 
 /** Cuenta de una ruta del portal (/operacion/:cuentaId/:seccion), con el mismo formato de id que valida el portal. */
 const cuentaDeLaRuta = (pathname: string) => /^\/operacion\/([1-9][0-9]{0,18})\/[^/]+$/.exec(pathname)?.[1]
@@ -406,6 +410,8 @@ function AccessRoutes() {
   ) : aInicio
 
   return (
+    <>
+    <RestauracionScroll omitir={rutaDelPortal} />
     <Routes>
       <Route path="/inicio" element={inicio} />
       <Route path="/registro" element={session ? <Navigate to="/cuenta" replace /> : <InvitationForm onSession={abrirSesion} />} />
@@ -434,6 +440,7 @@ function AccessRoutes() {
       <Route path="/privacidad" element={<Privacidad />} />
       <Route path="*" element={<Navigate to="/inicio" replace />} />
     </Routes>
+    </>
   )
 }
 

@@ -4,6 +4,7 @@
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 export { Button, ButtonLink } from './Button'
+export { BotonVolver } from './BotonVolver'
 export { Icono, type NombreIcono } from './Icono'
 export { TextField, PasswordField, SelectField, TextareaField, SearchInput, Checkbox, CheckboxGroup, Switch, ChoicePills, INPUT } from './Fields'
 export {
