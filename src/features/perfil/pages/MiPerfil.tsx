@@ -1,7 +1,10 @@
+import { Texto } from '@/i18n/Texto'
+import { tr } from '@/i18n/traducir'
 /*
- * MiPerfil.tsx — Mi perfil: datos de la persona usuaria y menú de configuración común a los 4 roles
- * (editar perfil, contraseña, conexión, ayuda, Acerca de, avisos legales, datos de demostración, cerrar sesión).
- * Módulo: perfil (SRS §18.3 "Acerca de accesible desde el menú de configuración" · §8.2.2.1.8.2 · RF-10).
+ * MiPerfil.tsx — Mi perfil: datos de la persona usuaria y menú de configuración común a los 5 roles
+ * (mis cuentas, editar perfil, contraseña, desactivar cuenta, conexión, ayuda, Acerca de, avisos legales, datos
+ * de demostración y cerrar sesión con confirmación).
+ * Módulo: perfil (CU-01 · HU-01 · RF-1.4 · SRS §18.3 "Acerca de accesible desde el menú de configuración" · RF-10).
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  */
 import { useCallback, useState, type ReactNode } from 'react'
@@ -15,14 +18,14 @@ import {
   LogOut,
   Mail,
   Phone,
-  RefreshCcw,
   RotateCcw,
   ShieldCheck,
   UserPen,
+  UserRoundX,
   Wifi,
   WifiOff,
-} from 'lucide-react'
-import { Badge, Button, ButtonLink, InfoRow, Sheet, useToast } from '@/components/ui'
+} from '@/components/icons'
+import { Badge, Button, InfoRow, Sheet, useToast } from '@/components/ui'
 import { logout, nombreCompleto, ROL_LABEL, useSession } from '@/domain/auth'
 import { useEnLinea } from '@/domain/conectividad'
 import { resetDemo } from '@/domain/store'
@@ -31,6 +34,8 @@ import type { Organizacion, Usuario } from '@/domain/types'
 import { Page, useShell } from '@/layouts/AppShell'
 import { cn } from '@/lib/cn'
 import { CambiarPassword } from '../components/CambiarPassword'
+import { CerrarSesion } from '../components/CerrarSesion'
+import { MisCuentas } from '../components/MisCuentas'
 import { PerfilCabecera } from '../components/PerfilCabecera'
 import { muestraCedula } from '../lib/rol'
 
@@ -41,13 +46,13 @@ function ContenidoFila({ icono, titulo, detalle, extra, tono }: { icono: ReactNo
   return (
     <>
       <span className={cn('grid size-10 flex-none place-items-center rounded-md', tono === 'danger' ? 'bg-danger-100 text-danger' : 'bg-blue-100 text-navy')} aria-hidden>
-        {icono}
+        {tr(icono)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={cn('font-semibold', tono === 'danger' ? 'text-danger' : 'text-ink')}>{titulo}</span>
-        {detalle && <span className="text-sm leading-snug text-muted">{detalle}</span>}
+        <span className={cn('font-semibold', tono === 'danger' ? 'text-danger' : 'text-ink')}>{tr(titulo)}</span>
+        {detalle && <span className="text-sm leading-snug text-muted">{tr(detalle)}</span>}
       </span>
-      {extra}
+      {tr(extra)}
       <ChevronRight size={20} className="flex-none text-muted" aria-hidden />
     </>
   )
@@ -76,9 +81,9 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <h2 id={id} className="px-1 text-sm font-bold uppercase tracking-[0.06em] text-muted">
-        {titulo}
+        {tr(titulo)}
       </h2>
-      <ul className="overflow-hidden rounded-md border border-line-soft bg-surface shadow-1">{children}</ul>
+      <ul className="overflow-hidden rounded-md border border-line-soft bg-surface shadow-1">{tr(children)}</ul>
     </section>
   )
 }
@@ -97,11 +102,6 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
   const cerrarSalida = useCallback(() => setConfirmarSalida(false), [])
   const cerrarReinicio = useCallback(() => setConfirmarReinicio(false), [])
 
-  const salir = () => {
-    logout()
-    navigate('/inicio', { replace: true })
-  }
-  const pedirSalida = () => (pendientes.length > 0 ? setConfirmarSalida(true) : salir())
   const reiniciar = () => {
     logout()
     resetDemo()
@@ -110,7 +110,7 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
   }
 
   return (
-    <Page title="Mi perfil" back={base} hideAvatar>
+    <Page title={tr("Mi perfil")} back={base} hideAvatar>
       <div className="flex flex-col gap-6 md:rounded-lg md:border md:border-line-soft md:bg-surface md:px-10 md:py-8 md:shadow-1">
         <PerfilCabecera
           nombre={nombreCompleto(user)}
@@ -122,99 +122,78 @@ function Vista({ user, org }: { user: Usuario; org: Organizacion | null }) {
         />
 
         <section aria-labelledby="perfil-info" className="flex flex-col gap-4">
-          <h2 className="section-title" id="perfil-info">
-            Información personal
-          </h2>
+          <h2 className="section-title" id="perfil-info"><Texto>{"Información personal"}</Texto></h2>
           <div className="grid gap-4 md:grid-cols-2 md:gap-x-8">
-            <InfoRow icon={<Mail size={22} aria-hidden />} label="Correo electrónico" value={user.email} />
-            <InfoRow icon={<Phone size={22} aria-hidden />} label="Teléfono" value={user.telefono || 'Sin registrar'} />
+            <InfoRow icon={<Mail size={22} aria-hidden />} label={tr("Correo electrónico")} value={user.email} />
+            <InfoRow icon={<Phone size={22} aria-hidden />} label={tr("Teléfono")} value={user.telefono || 'Sin registrar'} />
           </div>
         </section>
 
-        <Grupo titulo="Cuenta">
-          <Fila to={`${base}/perfil/editar`} icono={<UserPen size={20} />} titulo="Editar perfil" detalle="Nombre, correo, teléfono y foto" />
-          <Fila onClick={() => setCambiando(true)} icono={<KeyRound size={20} />} titulo="Cambiar contraseña" detalle="Actualiza tu contraseña de acceso" />
+        <MisCuentas />
+
+        <Grupo titulo={tr("Cuenta")}>
+          <Fila to={`${base}/perfil/editar`} icono={<UserPen size={20} />} titulo={tr("Editar perfil")} detalle="Nombre, teléfono y foto" />
+          <Fila onClick={() => setCambiando(true)} icono={<KeyRound size={20} />} titulo={tr("Cambiar contraseña")} detalle="Actualiza tu contraseña de acceso" />
+          <Fila
+            to={`${base}/perfil/desactivar`}
+            icono={<UserRoundX size={20} />}
+            titulo={tr("Desactivar mi cuenta")}
+            detalle="Cierra tu acceso; tu historial se conserva"
+            tono="danger"
+          />
         </Grupo>
 
-        <Grupo titulo="Aplicación">
+        <Grupo titulo={tr("Aplicación")}>
           <Fila
             to={`${base}/sincronizacion`}
             icono={enLinea ? <Wifi size={20} /> : <WifiOff size={20} />}
-            titulo="Conexión y sincronización"
+            titulo={tr("Conexión y sincronización")}
             detalle={enLinea ? 'En línea' : 'Sin conexión'}
-            extra={pendientes.length > 0 ? <Badge tone="warning">{pendientes.length} pendiente{pendientes.length === 1 ? '' : 's'}</Badge> : undefined}
+            extra={pendientes.length > 0 ? <Badge tone="warning">{tr(pendientes.length)}<Texto>{" pendiente"}</Texto>{tr(pendientes.length === 1 ? '' : 's')}</Badge> : undefined}
           />
-          <Fila to={`${base}/ayuda`} icono={<CircleHelp size={20} />} titulo="Ayuda" detalle="Guía rápida para usar CuidaRed" />
-          <Fila to={`${base}/acerca`} icono={<Info size={20} />} titulo="Acerca de CuidaRed" detalle="Versión, equipo y créditos" />
+          <Fila to={`${base}/ayuda`} icono={<CircleHelp size={20} />} titulo={tr("Ayuda")} detalle="Guía rápida para usar CuidaRed" />
+          <Fila to={`${base}/acerca`} icono={<Info size={20} />} titulo={tr("Acerca de CuidaRed")} detalle="Versión, equipo y créditos" />
         </Grupo>
 
-        <Grupo titulo="Avisos legales">
-          <Fila to="/terminos" icono={<FileText size={20} />} titulo="Términos y Condiciones" />
-          <Fila to="/privacidad" icono={<ShieldCheck size={20} />} titulo="Política de Privacidad" detalle="Tus datos y cómo ejercer tus derechos" />
+        <Grupo titulo={tr("Avisos legales")}>
+          <Fila to="/terminos" icono={<FileText size={20} />} titulo={tr("Términos y Condiciones")} />
+          <Fila to="/privacidad" icono={<ShieldCheck size={20} />} titulo={tr("Política de Privacidad")} detalle="Tus datos y cómo ejercer tus derechos" />
         </Grupo>
 
-        <Grupo titulo="Demostración">
+        <Grupo titulo={tr("Demostración")}>
           <Fila
             onClick={() => setConfirmarReinicio(true)}
             icono={<RotateCcw size={20} />}
-            titulo="Restablecer datos de demostración"
+            titulo={tr("Restablecer datos de demostración")}
             detalle="Vuelve a los datos iniciales del prototipo"
           />
         </Grupo>
 
-        <Button variant="danger-soft" fullWidth icon={<LogOut size={22} aria-hidden />} onClick={pedirSalida}>
-          Cerrar sesión
-        </Button>
+        <Button variant="danger-soft" fullWidth icon={<LogOut size={22} aria-hidden />} onClick={() => setConfirmarSalida(true)}><Texto>{"Cerrar sesión"}</Texto></Button>
       </div>
 
       <CambiarPassword open={cambiando} onClose={cerrarPassword} user={user} />
 
-      <Sheet
-        open={confirmarSalida}
-        onClose={cerrarSalida}
-        title="Tienes registros sin sincronizar"
-        footer={
-          <>
-            <ButtonLink to={`${base}/sincronizacion`} variant="outline" size="sm" icon={<RefreshCcw size={18} aria-hidden />}>
-              Sincronizar
-            </ButtonLink>
-            <Button variant="danger" size="sm" onClick={salir}>
-              Cerrar sesión igualmente
-            </Button>
-          </>
-        }
-      >
-        <p className="leading-normal text-ink-2">
-          Hay <strong className="text-ink">{pendientes.length}</strong> registro{pendientes.length === 1 ? '' : 's'} guardado{pendientes.length === 1 ? '' : 's'} solo en este
-          dispositivo. Si cierras sesión ahora, seguirán aquí y se enviarán la próxima vez que inicies sesión con conexión.
-        </p>
-        <p className="text-sm leading-normal text-warning-700">No borres los datos del navegador ni uses otro dispositivo hasta sincronizarlos, o podrían perderse.</p>
-      </Sheet>
+      <CerrarSesion open={confirmarSalida} onClose={cerrarSalida} base={base} />
 
       <Sheet
         open={confirmarReinicio}
         onClose={cerrarReinicio}
-        title="Restablecer datos de demostración"
+        title={tr("Restablecer datos de demostración")}
         footer={
           <>
-            <Button variant="outline" size="sm" onClick={cerrarReinicio}>
-              Cancelar
-            </Button>
-            <Button variant="danger" size="sm" onClick={reiniciar}>
-              Sí, restablecer
-            </Button>
+            <Button variant="outline" size="sm" onClick={cerrarReinicio}><Texto>{"Cancelar"}</Texto></Button>
+            <Button variant="danger" size="sm" onClick={reiniciar}><Texto>{"Sí, restablecer"}</Texto></Button>
           </>
         }
       >
-        <p className="leading-normal text-ink-2">
-          Se borrarán todos los cambios hechos en este dispositivo (incluidos los registros pendientes de sincronizar) y se cerrará la sesión. Esta acción no se puede deshacer.
-        </p>
+        <p className="leading-normal text-ink-2"><Texto>{"Se borrarán todos los cambios hechos en este dispositivo (incluidos los registros pendientes de sincronizar) y se cerrará la sesión. Esta acción no se puede deshacer."}</Texto></p>
       </Sheet>
     </Page>
   )
 }
 
-/** Mi perfil — compartido por los 4 roles. */
+/** Mi perfil — compartido por los 5 roles. */
 export default function MiPerfil() {
   const { user, org } = useSession()
   if (!user) return null

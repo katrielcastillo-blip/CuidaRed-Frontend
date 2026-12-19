@@ -11,6 +11,9 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*
@@ -27,3 +30,10 @@ shots/
 # Pruebas
 playwright-report/
 test-results/
+test-results*/
+
+# Salidas reproducibles; no forman parte del código ni de los recursos PWA.
+/dev-dist/
+/capturas/
+/coverage/
+*.tsbuildinfo

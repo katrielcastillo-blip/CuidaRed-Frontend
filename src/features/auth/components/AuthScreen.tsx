@@ -1,34 +1,45 @@
+import { tr } from '@/i18n/traducir'
 /*
  * AuthScreen.tsx — Esqueleto de las pantallas públicas (inicio de sesión, activación, recuperación, avisos legales).
  * Módulo: auth.
  * © 2026 Equipo CuidaRed – INTEC. Todos los derechos reservados.
  *
- *  - Móvil: pantalla completa fiel al Figma (cabecera con degradado + tarjeta redondeada).
- *  - ≥768 px: tarjeta centrada (~460 px) sobre el fondo de círculos.
- *  - ≥1100 px: panel de marca a la izquierda.
+ *  - Móvil: pantalla completa fiel al Figma (encabezado con degradado + hoja redondeada, 16 px de margen lateral).
+ *  - ≥768 px: el diseño es solo de teléfono, así que el contenido se centra en una columna de ~520 px (encabezado
+ *    incluido, dentro de la misma tarjeta) sobre el fondo de círculos.
+ *  - Sin título (inicio de sesión): pantalla "plana" con los círculos del Figma detrás del formulario.
  */
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, BellRing, HeartHandshake, Users } from 'lucide-react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { EncabezadoPublico, Icono } from '@/components/ui'
 import { cn } from '@/lib/cn'
 import { Circulos } from './Circulos'
+import { LogoBadge } from './LogoBadge'
+import { BotonVolver } from './Piezas'
 
 type Volver = string | true | (() => void)
 
 interface Props {
-  /** Con título: cabecera con degradado + tarjeta (registro, recuperar…). Sin título: pantalla "plana" (login). */
+  /** Con título: encabezado con degradado + hoja (registro, recuperar…). Sin título: pantalla "plana" (login). */
   title?: string
   /** string → ruta · true → historial (o /inicio si se entró directo) · función → acción propia. */
   back?: Volver
-  /** registro: azul → navy (Figma Registrarse/Términos) · auth: azul → verde (Figma Recuperar/Restablecer). */
+  backLabel?: string
+  /** registro: azul → navy (Figma Crear cuenta/Términos) · auth: azul → verde (Figma Recuperar contraseña). */
   gradient?: 'registro' | 'auth'
-  /** Textos legales: tarjeta más ancha y sin panel de marca. */
+  /** Textos legales: columna más ancha. */
   wide?: boolean
+  /** Acceso visible a la portada desde los recorridos de acceso y registro (al pie de la hoja). */
+  homeLink?: boolean
+  fitViewport?: boolean
   children: ReactNode
 }
 
-export function AuthScreen({ title, back, gradient = 'registro', wide, children }: Props) {
+export function AuthScreen({ title, back, backLabel = 'Volver', gradient = 'registro', wide, homeLink, fitViewport, children }: Props) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const retorno = (location.state as { retornoPortada?: unknown } | null)?.retornoPortada
+  const portada = typeof retorno === 'string' && /^\/(?:#[a-z][a-z0-9-]*)?$/.test(retorno) ? retorno : '/'
 
   const volver = () => {
     if (typeof back === 'function') return back()
@@ -41,78 +52,45 @@ export function AuthScreen({ title, back, gradient = 'registro', wide, children 
   const conCabecera = title !== undefined
 
   return (
-    <div className="relative isolate min-h-dvh overflow-clip bg-bg">
-      <Circulos />
-      <div
-        className={cn(
-          'relative z-[1] flex min-h-dvh flex-col',
-          'md:items-center md:justify-center md:px-6 md:py-10',
-          'lg:mx-auto lg:w-full lg:max-w-[1180px] lg:flex-row lg:gap-[clamp(56px,7vw,120px)]',
-        )}
-      >
-        {!wide && (
-          <aside
-            className="hidden lg:flex lg:max-w-[480px] lg:flex-1 lg:basis-0 lg:flex-col lg:gap-6 lg:rounded-[28px] lg:bg-white/95 lg:p-10 lg:shadow-[0_12px_40px_-16px_rgba(12,59,110,0.25)]"
-            aria-label="CuidaRed"
-          >
-            <img src="/brand/logo.png" alt="CuidaRed · Seguimiento Comunitario" width={517} height={192} className="h-auto w-[min(100%,340px)]" />
-            <p className="text-xl font-semibold leading-[1.45] text-navy">
-              Una red que conecta a organizaciones, voluntarios y familias para acompañar a los adultos mayores de tu comunidad.
-            </p>
-            <ul className="flex flex-col gap-3.5 text-ink-2">
-              <li className="flex items-center gap-3">
-                <HeartHandshake size={22} className="flex-none text-teal" aria-hidden /> Visitas de seguimiento y necesidades al día
-              </li>
-              <li className="flex items-center gap-3">
-                <BellRing size={22} className="flex-none text-teal" aria-hidden /> Alertas de riesgo para actuar a tiempo
-              </li>
-              <li className="flex items-center gap-3">
-                <Users size={22} className="flex-none text-teal" aria-hidden /> Familias y voluntarios siempre conectados
-              </li>
-            </ul>
-            <p className="text-sm text-muted">Proyecto académico del Instituto Tecnológico de Santo Domingo (INTEC).</p>
-          </aside>
-        )}
-
+    <div data-auth-fit={fitViewport || undefined} className="relative isolate min-h-dvh overflow-clip bg-bg">
+      <Circulos compacto={fitViewport} />
+      {homeLink && fitViewport && <Link to={portada} aria-label={tr("Volver a la portada")} title={tr("Volver a la portada")} className="absolute left-2 top-[max(24px,var(--safe-top))] z-10 grid size-12 place-items-center rounded-sm text-navy hover:bg-blue-100"><Icono nombre="arrow_back" /></Link>}
+      <div className={cn('relative z-[1] mx-auto flex min-h-dvh w-full flex-col md:items-center md:justify-center md:px-6', fitViewport ? 'md:py-2' : 'md:py-10')}>
         <section
           className={cn(
             'flex w-full min-w-0 flex-1 flex-col',
-            'md:flex-none md:overflow-hidden md:rounded-[28px] md:bg-bg md:shadow-[0_28px_60px_-16px_rgba(12,59,110,0.32),0_4px_14px_rgba(12,59,110,0.1)]',
-            wide ? 'md:max-w-[860px] lg:flex-[0_1_860px]' : 'md:max-w-auth lg:flex-[0_0_460px]',
+            'md:flex-none md:overflow-hidden md:rounded-[28px] md:bg-bg',
+            fitViewport ? 'md:border md:border-surface-2 md:shadow-[0_12px_36px_rgba(12,59,110,0.12)]' : 'md:shadow-[0_28px_60px_-16px_rgba(12,59,110,0.32),0_4px_14px_rgba(12,59,110,0.1)]',
+            wide ? 'md:max-w-[760px]' : fitViewport ? 'md:max-w-[456px]' : 'md:max-w-[520px]',
           )}
         >
           {conCabecera && (
-            <header
-              className={cn(
-                'relative flex flex-col items-center px-[var(--gutter)] pb-[71px] pt-[calc(var(--safe-top)+41px)] text-white md:px-7 md:pt-7',
-                gradient === 'auth' ? 'bg-grad-auth' : 'bg-[linear-gradient(180deg,#378add_0%,#0c3b6e_150%)]',
-              )}
+            <EncabezadoPublico
+              titulo={tr(title)}
+              className={fitViewport ? 'md:relative md:pb-10 md:pt-2 md:[&>div]:absolute md:[&>div]:left-2 md:[&>div]:top-1 md:[&>div]:w-12 md:[&>h1]:min-h-12 md:[&>h1]:content-center md:[&>h1]:px-12 md:[&>h1]:text-seccion' : undefined}
+              tono={gradient === 'auth' ? 'verde' : 'azul'}
+              onVolver={back !== undefined ? volver : undefined}
+              etiquetaVolver={backLabel}
             >
-              {back !== undefined && (
-                <button
-                  type="button"
-                  className="-ml-2 grid size-12 place-items-center self-start rounded-full text-white transition hover:bg-white/15 focus-visible:outline-white"
-                  onClick={volver}
-                  aria-label="Volver"
-                >
-                  <ArrowLeft size={28} />
-                </button>
-              )}
-              <h1 className="mt-1 text-balance text-center text-[28px] font-bold leading-tight text-white">{title}</h1>
-            </header>
+              {fitViewport && <LogoBadge className="absolute right-3 top-3 hidden size-8 md:block" />}
+            </EncabezadoPublico>
           )}
           <div
             className={cn(
-              'relative flex flex-1 flex-col px-[clamp(24px,8.4vw,36px)]',
+              'relative flex flex-1 flex-col',
+              fitViewport ? 'px-5 md:px-8' : 'px-4 md:px-10',
               conCabecera
-                ? '-mt-[46px] rounded-t-[46px] bg-bg pb-[max(32px,calc(var(--safe-bottom)+24px))] pt-6'
-                : 'pb-[max(24px,calc(var(--safe-bottom)+16px))] pt-[max(calc(min(100vw,100vh)/428*262),clamp(40px,calc(100dvh_-_640px),263px))]',
-              'md:px-10 md:pb-10',
-              !conCabecera && 'md:pt-11',
+                ? cn('-mt-8 rounded-t-[32px] bg-bg pb-[max(32px,calc(var(--safe-bottom)+24px))] pt-6', fitViewport ? 'md:pt-4 md:pb-4 md:[&_.text-cuerpo]:text-base md:[&_.text-ayuda]:text-sm md:[&_form]:gap-3 md:[&_form]:mt-3 md:[&_form>h2]:text-lg'  : 'md:pb-10')
+                : fitViewport ? 'pb-[max(20px,var(--safe-bottom))] pt-[max(64px,calc(var(--safe-top)+48px))] md:pt-6 md:pb-6' : 'pb-[max(24px,calc(var(--safe-bottom)+16px))] pt-[calc(min(100vw,100vh)/428*215)] md:pb-10 md:pt-11',
               wide && 'md:px-[clamp(40px,6vw,72px)]',
             )}
           >
-            {children}
+            {tr(children)}
+            {homeLink && !fitViewport && (
+              <nav aria-label={tr("Navegación pública")} className="mt-4 flex justify-center">
+                <BotonVolver to={portada} etiqueta="Volver a la portada" />
+              </nav>
+            )}
           </div>
         </section>
       </div>
